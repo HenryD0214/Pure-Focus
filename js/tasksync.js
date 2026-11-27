@@ -18,7 +18,7 @@
      TaskSync.blocksFor(taskID)            → linked local blocks (not hidden), by start
      TaskSync.nextBlock(taskID)            → the current or next linked block | null
      TaskSync.slotLabel(block)             → "2:00–2:50 PM" · "Now · until 2:50 PM" · "Thu 2:00 PM"
-     TaskSync.sectionOf(task)              → 'today' | 'pastdue' | 'upcoming' | 'done' (the current task is always
+     TaskSync.sectionOf(task)              → 'today' | 'pastdue' | 'upcoming' | 'later' | 'done' (the current task is always
                                            'today'; 'pastdue' = overdue and not on today's calendar — not shown)
      TaskSync.dueLabel(task)               → {text, title, overdue} | null
      TaskSync.schedule(taskID)             → the first created block | null (CalendarView.scheduleTask when present)
@@ -142,8 +142,21 @@ const TaskSync = (() => {
     return blocksFor(taskID).some((b) => dayKey(new Date(b.start)) === tk);
   }
 
+  /* How far ahead Upcoming reaches. The setting is synced with the account; 7 days by default. */
+  function upcomingDays() {
+    try {
+      const n = Number(typeof Store.settings === 'function' ? Store.settings().upcomingDays : 7);
+      return Number.isFinite(n) ? Math.max(0, Math.min(365, Math.floor(n))) : 7;
+    } catch (_) { return 7; }
+  }
+  function beyondHorizon(key) {
+    if (!key) return false;
+    return key > dayKey(addDays(new Date(), upcomingDays()));
+  }
+
   /* Today = due today/overdue, scheduled today, or added without a later date.
-     Upcoming = due on a later day, or scheduled only on later days. */
+     Upcoming = due or scheduled within the user's horizon (7 days by default).
+     'later' = beyond that horizon: kept in the account, but out of Today's Tasks. */
   function sectionOf(t) {
     if (!t) return 'today';
     if (t.isDone) return 'done';
@@ -155,12 +168,13 @@ const TaskSync = (() => {
     const cur = typeof Store.activeTask === 'function' ? Store.activeTask() : null;
     if (cur && sameID(cur.id, t.id)) return 'today';
     if (t.dueDate && t.dueDate <= tk) return 'today';
-    // a "PUREFOCUS:" event asked for this task to be on your list, whatever day the event is
-    if (t.externalSource === 'calendar') return 'today';
     if (hasBlockToday(t.id)) return 'today';
-    if (t.dueDate && t.dueDate > tk) return 'upcoming';
+    if (t.dueDate && t.dueDate > tk) return beyondHorizon(t.dueDate) ? 'later' : 'upcoming';
     const nb = nextBlock(t.id);
-    if (nb && dayKey(new Date(nb.start)) > tk) return 'upcoming';
+    if (nb) {
+      const k = dayKey(new Date(nb.start));
+      if (k > tk) return beyondHorizon(k) ? 'later' : 'upcoming';
+    }
     return 'today';
   }
 

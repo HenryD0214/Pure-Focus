@@ -7,7 +7,7 @@
 :root {
   color-scheme: dark;
 
-  /* Theme preset (Ember). home.js swaps these live. */
+  /* Ember defaults; themes.css and home.js swap these live via data-pf-theme. */
   --accent: #ff6b35;
   --focus-tint: #e8482b;
   --break-tint: #2aa198;
@@ -1440,3 +1440,131 @@ main, .footer { position: relative; z-index: 1; }
   background: rgba(255, 255, 255, 0.72);
   color: var(--text-secondary);
 }
+
+/* ── light mode, done properly ───────────────────────────────────────────
+   The old light treatment turned the photographs into almost-white textures
+   and left the live demo using dark-theme paint on a light page, which made
+   every colour look washed out. Here the images keep their contrast and the
+   demo becomes a real, saturated light card (the graphic tints, not the dim
+   dark-theme tints, drive its ring). */
+:root[data-theme="light"] .hero-media { opacity: .72; }
+:root[data-theme="light"] .hero-scrim {
+  background:
+    radial-gradient(120% 90% at 78% 40%, transparent 0%, rgba(250, 242, 238, 0.14) 56%, rgba(250, 242, 238, 0.62) 100%),
+    linear-gradient(90deg, rgba(250, 242, 238, 0.93) 0%, rgba(250, 242, 238, 0.66) 38%, rgba(250, 242, 238, 0.16) 100%),
+    linear-gradient(180deg, rgba(250, 242, 238, 0.42) 0%, transparent 24%, transparent 68%, var(--page) 100%);
+}
+:root[data-theme="light"] .tile-scene .tile-bg { opacity: .62; }
+:root[data-theme="light"] .tile-scene:hover .tile-bg { opacity: .88; }
+:root[data-theme="light"] .tile-scene::after {
+  background: linear-gradient(180deg, rgba(250, 242, 238, 0.08), rgba(250, 242, 238, 0.6) 82%);
+}
+:root[data-theme="light"] .scene-btn img { opacity: .68; }
+:root[data-theme="light"] .scene-btn:hover img { opacity: .94; }
+:root[data-theme="light"] .scene-btn::after {
+  background: linear-gradient(180deg, rgba(250, 242, 238, 0.08), rgba(250, 242, 238, 0.62) 82%);
+}
+:root[data-theme="light"] .scene-dot img { opacity: .85; }
+
+:root[data-theme="light"] .demo {
+  --ring: var(--focus-graphic, var(--focus-tint));
+  color: var(--text-primary);
+  background:
+    radial-gradient(115% 85% at 88% 0%, color-mix(in srgb, var(--ring) 30%, transparent), transparent 58%),
+    radial-gradient(100% 80% at 0% 100%, color-mix(in srgb, var(--break-tint) 22%, transparent), transparent 62%),
+    linear-gradient(165deg, rgba(255, 255, 255, 0.96), rgba(255, 255, 255, 0.88));
+  border-color: rgba(23, 18, 16, 0.12);
+  box-shadow: 0 30px 70px -28px rgba(82, 55, 40, 0.4),
+    0 0 60px -32px color-mix(in srgb, var(--ring) 65%, transparent),
+    inset 0 1px 0 #fff;
+}
+:root[data-theme="light"] .demo[data-mode="shortBreak"] { --ring: var(--break-graphic, var(--break-tint)); }
+:root[data-theme="light"] .demo[data-mode="longBreak"] { --ring: var(--longbreak-graphic, var(--longbreak-tint)); }
+:root[data-theme="light"] .demo::after {
+  background: linear-gradient(155deg,
+    color-mix(in srgb, var(--ring) 82%, transparent),
+    rgba(23, 18, 16, 0.05) 38%,
+    rgba(23, 18, 16, 0.04) 62%,
+    color-mix(in srgb, var(--ring) 55%, transparent));
+}
+:root[data-theme="light"] .demo-badge { color: var(--text-secondary); }
+:root[data-theme="light"] .mode-chips {
+  background: rgba(23, 18, 16, 0.06);
+  border-color: rgba(23, 18, 16, 0.08);
+}
+:root[data-theme="light"] .mode-chip { color: var(--text-muted); }
+:root[data-theme="light"] .mode-chip:hover { color: var(--text-primary); }
+:root[data-theme="light"] .mode-chip.is-active {
+  color: #fff;
+  background: var(--ring);
+  box-shadow: 0 1px 4px color-mix(in srgb, var(--ring) 45%, transparent);
+}
+:root[data-theme="light"] .demo-ring::before {
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--ring) 44%, transparent), transparent);
+  opacity: .85;
+}
+:root[data-theme="light"] .demo-ring::after { border-color: color-mix(in srgb, var(--ring) 40%, transparent); }
+:root[data-theme="light"] .ring-track { stroke: rgba(23, 18, 16, 0.11); }
+:root[data-theme="light"] .ring-arc {
+  stroke: var(--ring);
+  filter: drop-shadow(0 2px 5px color-mix(in srgb, var(--ring) 45%, transparent));
+}
+:root[data-theme="light"] .ring-head {
+  fill: var(--ring);
+  filter: drop-shadow(0 1px 3px rgba(23, 18, 16, 0.25));
+}
+:root[data-theme="light"] .ring-mode {
+  color: color-mix(in srgb, var(--ring) 88%, #171210);
+}
+:root[data-theme="light"] .ring-time {
+  background: linear-gradient(180deg, #171210 28%, color-mix(in srgb, var(--ring) 78%, #171210));
+  -webkit-background-clip: text; background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+}
+:root[data-theme="light"] .ring-round { color: var(--text-secondary); }
+:root[data-theme="light"] .demo-toggle {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.22), transparent 60%), var(--ring);
+  border-color: color-mix(in srgb, var(--ring) 75%, #171210);
+  color: #fff;
+  box-shadow: 0 12px 26px -8px color-mix(in srgb, var(--ring) 75%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.32);
+}
+:root[data-theme="light"] .demo-toggle:hover {
+  background: var(--ring);
+  filter: brightness(1.06);
+  color: #fff;
+}
+:root[data-theme="light"] .demo-continue { color: color-mix(in srgb, var(--ring) 85%, #171210); }
+:root[data-theme="light"] .scene-switch-label { color: var(--text-secondary); }
+
+/* Scene photos, readable but no longer dimmed into mush. The old scrim covered most of the
+   image and the light theme's white caption text disappeared on the pale card. Keep the photo
+   at full strength and use a short gradient only behind the caption. */
+.tile-scene::after {
+  background: linear-gradient(180deg, rgba(8, 8, 12, 0.06) 34%, rgba(8, 8, 12, 0.32) 68%, rgba(8, 8, 12, 0.78) 100%);
+}
+.scene-btn::after {
+  background: linear-gradient(180deg, transparent 38%, rgba(6, 6, 9, 0.16) 62%, rgba(6, 6, 9, 0.8) 100%);
+}
+:root[data-theme="light"] .tile-scene .tile-bg { opacity: .92; }
+:root[data-theme="light"] .tile-scene:hover .tile-bg { opacity: 1; }
+:root[data-theme="light"] .tile-scene::after {
+  background: linear-gradient(180deg, transparent 30%, rgba(250, 242, 238, 0.16) 64%, rgba(250, 242, 238, 0.72) 100%);
+}
+:root[data-theme="light"] .scene-btn img { opacity: 1; }
+:root[data-theme="light"] .scene-btn:hover img { opacity: 1; transform: scale(1.04); }
+:root[data-theme="light"] .scene-btn::after {
+  background: linear-gradient(180deg, transparent 34%, rgba(250, 242, 238, 0.14) 62%, rgba(250, 242, 238, 0.76) 100%);
+}
+:root[data-theme="light"] .scene-mood {
+  background: rgba(255, 255, 255, 0.88);
+  border: 1px solid rgba(23, 18, 16, 0.08);
+}
+:root[data-theme="light"] .scene-hint { color: var(--text-secondary); }
+:root[data-theme="light"] .scene-badge {
+  background: rgba(23, 18, 16, 0.6);
+  border-color: rgba(255, 255, 255, 0.32);
+  color: #fff;
+}
+:root[data-theme="light"] .scene-dot { opacity: .9; }
+:root[data-theme="light"] .scene-dot img { opacity: 1; }

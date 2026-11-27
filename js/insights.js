@@ -32,14 +32,14 @@ const Insights = (() => {
   };
   /* H4: one plain sentence per card — what it measures. */
   const WHAT = {
-    fingerprint: 'When, where, with what music and on what kind of work your sessions go best — from your ratings over the last 8 weeks.',
-    works: 'Your average session rating (1–10) for each time of day, place, music and type of work. Longer bars = sessions you rated higher.',
+    fingerprint: 'When, where, with what music and on what kind of work your sessions go best — from every qualifying session in the last 8 weeks, including unrated ones.',
+    works: 'Your average session score (1–10) for each time of day, place, music and type of work. Unrated sessions use a score estimated from how they went; longer bars = sessions that went better.',
     kpis: 'The headline numbers for this period. Hover one to see exactly how it’s worked out.',
     planVsFocus: 'Of the focus time you planned on the Calendar, how much you actually did — day by day.',
     startDelay: 'How long after a calendar block’s start time you actually began.',
     bestWindows: 'Darker squares = more focus in that hour. Outlined = the hours your sessions go best (higher ratings, finished more often).',
     byCourse: 'Where your focus time went in this period.',
-    helps: 'Compares your session ratings (1–10) with and without each thing. Clear differences are shown first.',
+    helps: 'Compares session scores (1–10) with and without each thing. Unrated sessions use an estimated score; clear differences are shown first.',
     estimates: 'How many pomodoros finished tasks really took, compared with your estimate. ×1.0 = spot on, ×1.5 = took half again as long.',
     zone: 'The share of each day’s focus time you were active on this page. Only sessions with Focus Guard on.',
     distractions: 'Sites from your distraction list you spent time on during focus.',
@@ -132,6 +132,56 @@ const Insights = (() => {
   }
   function dayKey(ms) { const d = new Date(ms); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
 
+  /* Record what a session tells us on its own, so Insights doesn't depend on someone filling in
+     a check-in at the end. Subjective things (mood, sleep, caffeine) are never guessed; the rest —
+     time of day, place, a nearby deadline, a calendar plan, a break that day — is taken from the
+     session, its task and the calendar. Explicit check-ins are kept separately in `factors`. */
+  let enrichedKey = '', enriched = null;
+  function enrichSessions(onPlanIDs) {
+    const sessions = safe(() => Store.sessions(), []) || [];
+    const taskList = safe(() => Store.tasks(), []) || [];
+    const tasks = new Map(taskList.map((t) => [String(t.id).toLowerCase(), t]));
+    const blocks = safe(() => Store.blocks(), []) || [];
+    const last = sessions[sessions.length - 1];
+    // Include the contents that affect inference, not just collection lengths: a due date can
+    // change without the number of tasks changing, and two different plan sets can be the same size.
+    const key = JSON.stringify([
+      sessions.length, last ? [last.id, last.focusRating, last.planned] : null,
+      taskList.map((t) => [t.id, t.dueDate]),
+      blocks.length,
+      onPlanIDs ? [...onPlanIDs].sort() : '-',
+    ]);
+    if (enriched && key === enrichedKey) return enriched;
+    const planned = onPlanIDs || new Set(Object.keys((safe(() => CalCore.planScore(sessions,
+      blocks.filter((b) => !b.hidden && !b.readOnly && (b.source == null || b.source === 'local')), Date.now()), null) || {}).sessionBlock || {}).map((x) => String(x).toLowerCase()));
+    const breakDays = new Set();
+    for (const s of sessions) {
+      if (s.mode === 'shortBreak' || s.mode === 'longBreak') {
+        if (Number(s.minutes) >= 3) breakDays.add(dayKey(Date.parse(s.start)));
+      }
+    }
+    enriched = sessions.map((s) => {
+      const t = tasks.get(String(s.taskID || '').toLowerCase());
+      const inferred = [];
+      const start = Date.parse(s.start), hr = new Date(start).getHours();
+      if (hr >= 5 && hr < 12) inferred.push('morning');
+      else if (hr >= 17 && hr < 21) inferred.push('evening');
+      const places = sessionPlaces(s).map((p) => p.toLowerCase());
+      if (places.some((p) => /librar/.test(p))) inferred.push('library');
+      if (places.some((p) => /(^|\W)(home|house|dorm|flat)(\W|$)/.test(p))) inferred.push('home');
+      const isPlanned = s.planned == null ? planned.has(String(s.id).toLowerCase()) : !!s.planned;
+      if (isPlanned) inferred.push('plan');
+      const due = t && t.dueDate ? Date.parse(`${t.dueDate}T23:59:59`) : NaN;
+      if (Number.isFinite(due) && due >= start && due - start <= 2 * 86400000) inferred.push('deadline');
+      if (breakDays.has(dayKey(start))) inferred.push('breaks');
+      const score = s.focusRating == null || s.focusRating === '' ? null : Number(s.focusRating);
+      const estimated = score == null && s.mode === 'focus' ? safe(() => IC().inferredRating(IC().derive(s)), null) : null;
+      return { ...s, inferredFactors: inferred, planned: isPlanned, sessionScore: score == null ? estimated : score, scoreEstimated: score == null };
+    });
+    enrichedKey = key;
+    return enriched;
+  }
+
   function genreTitle(id) {
     const g = safe(() => (typeof Audio !== 'undefined' && Audio.genres ? Audio.genres() : []), []) || [];
     const hit = Array.isArray(g) ? g.find((x) => x && (x.id === id || x.genre === id)) : null;
@@ -205,15 +255,16 @@ const Insights = (() => {
   function compute(period) {
     const ic = IC();
     const r = range(period);
-    const sessions = Store.sessions(), tasks = Store.tasks();
+    const rawSessions = Store.sessions(), tasks = Store.tasks();
     const courses = coursesMap();
     const blocks = localFocusBlocks();
-    const score = safe(() => CalCore.planScore(sessions, blocks, r.now), null) || { blocks: {}, sessionBlock: {} };
+    const score = safe(() => CalCore.planScore(rawSessions, blocks, r.now), null) || { blocks: {}, sessionBlock: {} };
     const statuses = {};
     for (const [id, s] of Object.entries(score.blocks || {})) statuses[id] = { matchedSessionIDs: s.matched, progress: s.progress, status: s.status };
+    const onPlanIDs = new Set(Object.keys(score.sessionBlock || {}).map((x) => x.toLowerCase()));
+    const sessions = enrichSessions(onPlanIDs);      // inferred factors + per-session score
     const ds = ic.prepare(sessions);
     const inP = ds.filter((d) => d.startMs >= r.from && d.startMs <= r.to);
-    const onPlanIDs = new Set(Object.keys(score.sessionBlock || {}).map((x) => x.toLowerCase()));
 
     const ps = planStats(blocks, score, ds, r.from, r.to, r.now);
     const plan = ic.planAdherence([...ps.days.values()]);
@@ -233,11 +284,13 @@ const Insights = (() => {
     const breaks = ic.breakCompliance(sessions, r.from, r.to);
     const prevBreaks = ic.breakCompliance(sessions, r.prevFrom, r.prevTo);
     const deep = ic.deepWork(sessions, r.from, r.to, r.now);
-    const top = ic.topEffect(factors.effects.concat(methods));
+    const effects = factors.effects.concat(methods);
+    const top = ic.topEffect(effects);
+    const worst = ic.worstEffect(effects);
     const recent = ds.filter((d) => d.startMs >= r.now - 56 * 86400000).length;
     const ratedInP = inP.filter((d) => d.rating != null).length;
     return { period, r, plan, prevPlan, finishedBlocks: ps.finished, planDays: ps.days, latency, head, lead, bySrc, windows, work,
-      factors, methods, est, drift, prevDrift, breaks, prevBreaks, deep, top, recent, inP, ratedInP };
+      factors, methods, effects, est, drift, prevDrift, breaks, prevBreaks, deep, top, worst, recent, inP, ratedInP };
   }
 
   /* Which cards have enough data, and — for the locked row — what it takes to unlock them. */
@@ -247,7 +300,7 @@ const Insights = (() => {
     const needCheckins = needs.length ? Math.min(...needs) : 0;
     const u = {
       fingerprint: true,
-      works: focusPool(c.r.now - 56 * 86400000, c.r.now).some((x) => x.focusRating != null),
+      works: focusPool(c.r.now - 56 * 86400000, c.r.now).length >= 3,
       kpis: kpiTiles(c).length > 0,
       planVsFocus: c.finishedBlocks >= 3,
       startDelay: c.latency.n >= 3,
@@ -262,7 +315,7 @@ const Insights = (() => {
       ratingTrend: c.ratedInP > 0,
     };
     const hint = {
-      works: 'rate a session when it ends',
+      works: 'finish at least 3 focus sessions',
       kpis: 'focus a few sessions',
       planVsFocus: 'plan 3 focus blocks on the Calendar and do them',
       bestWindows: 'focus at your usual times for about 2 weeks',
@@ -425,11 +478,14 @@ const Insights = (() => {
   }
   function focusPool(fromMs, toMs) {
     const ic = IC();
-    return Store.sessions().filter((s) => {
-      if (s.mode !== 'focus') return false;
+    const list = enrichSessions();
+    // Qualification is shared with the engine and the other reports: a session that never really
+    // started (a Skip before any focus) isn't a data point in any of them.
+    const qualified = new Set(ic.prepare(list).map((d) => d.idLower));
+    return list.filter((s) => {
+      if (s.mode !== 'focus' || !qualified.has(String(s.id).toLowerCase())) return false;
       const t = Date.parse(s.start);
-      if (!(t >= fromMs && t <= toMs)) return false;
-      return Number(s.minutes) >= 1 && safe(() => ic.derive(s).qualified, true);
+      return t >= fromMs && t <= toMs;
     });
   }
   function dimensions(sessions, dim) {
@@ -439,15 +495,18 @@ const Insights = (() => {
       const keys = Array.isArray(raw) ? raw : [raw];
       const share = (Number(s.minutes) || 0) / Math.max(1, keys.length);
       for (const key of keys) {
-        const g = m.get(key) || { key, label: dimLabel(dim, key), n: 0, minutes: 0, ratings: [], finished: 0 };
+        const g = m.get(key) || { key, label: dimLabel(dim, key), n: 0, minutes: 0, ratings: [], scored: 0, rated: 0, finished: 0 };
         g.n++;
         g.minutes += share;
-        if (s.focusRating != null && s.focusRating !== '') g.ratings.push(Number(s.focusRating));
+        const score = s.sessionScore != null ? Number(s.sessionScore)
+          : s.focusRating != null && s.focusRating !== '' ? Number(s.focusRating) : null;
+        if (score != null && Number.isFinite(score)) { g.ratings.push(score); g.scored++; }
+        if (s.focusRating != null && s.focusRating !== '') g.rated++;
         if (finishedRun(s)) g.finished++;
         m.set(key, g);
       }
     }
-    return [...m.values()].map((g) => ({ key: g.key, label: g.label, n: g.n, minutes: g.minutes, rated: g.ratings.length,
+    return [...m.values()].map((g) => ({ key: g.key, label: g.label, n: g.n, minutes: g.minutes, rated: g.rated, scored: g.scored,
       avg: g.ratings.length ? g.ratings.reduce((a, b) => a + b, 0) / g.ratings.length : null, finished: g.finished }))
       .sort((a, b) => (a.key == null) - (b.key == null) || b.minutes - a.minutes);
   }
@@ -457,15 +516,15 @@ const Insights = (() => {
     const groups = dimensions(sessions, dim);
     const named = groups.filter((g) => g.key != null);
     const unset = groups.find((g) => g.key == null);
-    const comparable = named.filter((g) => g.rated >= 2);
+    const comparable = named.filter((g) => g.scored >= 2 && g.avg != null);
     if (comparable.length >= 2) {
       const best = comparable.slice().sort((a, b) => b.avg - a.avg || b.n - a.n)[0];
       const hasKey = (s) => {
         const k = dimKey(dim, s);
         return (Array.isArray(k) ? k : [k]).includes(best.key);
       };
-      const others = sessions.filter((s) => !hasKey(s) && s.focusRating != null);
-      const otherAvg = others.length ? others.reduce((t, s) => t + Number(s.focusRating), 0) / others.length : null;
+      const others = sessions.filter((s) => !hasKey(s) && s.sessionScore != null);
+      const otherAvg = others.length ? others.reduce((t, s) => t + Number(s.sessionScore), 0) / others.length : null;
       return { kind: 'best', g: best, otherAvg, groups, unset };
     }
     if (named.length) return { kind: 'most', g: named.slice().sort((a, b) => b.minutes - a.minutes)[0], groups, unset };
@@ -495,7 +554,8 @@ const Insights = (() => {
       const x = w.windows[0];
       out.push(['You focus best around ', hourRange(x.startHour, x.endHour), '.']);
     }
-    if (c.top) out.push(['Your sessions rate ', one(c.top.diff) + ' points', ' higher ' + effectPhrase(c.top) + '.']);
+    if (c.top) out.push(['Your session scores are ', one(c.top.diff) + ' points', ' higher ' + effectPhrase(c.top) + '.']);
+    if (c.worst) out.push(['Your session scores are ', one(-c.worst.diff) + ' points', ' lower ' + effectPhrase(c.worst) + '.']);
     const dw = c.deep;
     if (dw.deepBlocks > 0 && dw.longestRun) out.push([`Your longest deep run ${periodWord(c.period)}: `, fmtMin(dw.longestRun.minutes), '.']);
     else if (c.breaks.compliance != null && c.breaks.compliance >= 0.7 && c.breaks.ratingAfterBreak != null && c.breaks.ratingBackToBack != null &&
@@ -514,7 +574,7 @@ const Insights = (() => {
     k.el.classList.add('ins-fingerprint');
     const pool = focusPool(c.r.now - 56 * 86400000, c.r.now);
     if (pool.length < 3) {
-      k.body.appendChild(h('p', 'ins-fp-line', `Your fingerprint fills in after a few sessions — ${3 - pool.length} to go. Rate each one when it ends.`));
+      k.body.appendChild(h('p', 'ins-fp-line', `Your fingerprint fills in after a few focus sessions — ${3 - pool.length} to go.`));
       return k.el;
     }
     const grid = h('div', 'ins-fp-grid');
@@ -534,10 +594,12 @@ const Insights = (() => {
         const name = d.id === 'time' ? `${g.label} · ${daypartRange(g.key)}` : g.label;
         tile.appendChild(h('p', 'ins-fp-v', name));
         let sub;
+        const estimated = Math.max(0, (g.scored || 0) - (g.rated || 0));
         if (b.kind === 'best') {
-          sub = `Rated ${one(g.avg)} on average` + (b.otherAvg != null ? ` vs ${one(b.otherAvg)} otherwise` : '') + ` · ${g.n} session${g.n === 1 ? '' : 's'}`;
+          sub = `Scored ${one(g.avg)} on average` + (b.otherAvg != null ? ` vs ${one(b.otherAvg)} otherwise` : '') +
+            ` · ${g.n} session${g.n === 1 ? '' : 's'}` + (estimated ? ` · ${estimated} without a rating` : '');
         } else {
-          sub = `${fmtMin(g.minutes)} over ${g.n} session${g.n === 1 ? '' : 's'}` + (g.avg != null ? ` · rated ${one(g.avg)}` : '') + ' — rate more sessions to compare';
+          sub = `${fmtMin(g.minutes)} over ${g.n} session${g.n === 1 ? '' : 's'}` + (g.avg != null ? ` · scored ${one(g.avg)}` : '') + ' — focus at other times/places to compare';
         }
         tile.appendChild(h('p', 'ins-fp-sub', sub));
         const unsetShare = b.unset ? b.unset.n / pool.length : 0;
@@ -553,7 +615,7 @@ const Insights = (() => {
       k.body.appendChild(p);
     }
     const rated = pool.filter((s) => s.focusRating != null).length;
-    k.body.appendChild(h('p', 'ins-caption', `Based on your last 8 weeks · ${pool.length} sessions · ${rated} rated`));
+    k.body.appendChild(h('p', 'ins-caption', `Based on your last 8 weeks · ${pool.length} sessions · ${rated} rated · ${pool.length - rated} estimated`));
     return k.el;
   }
 
@@ -568,20 +630,22 @@ const Insights = (() => {
     const box = h('div', 'chart-wrap');
     const cap = h('p', 'ins-caption');
     const draw = () => {
-      const groups = dimensions(pool, worksDim).filter((g) => g.rated > 0);
+      const groups = dimensions(pool, worksDim).filter((g) => g.scored > 0);
       const data = groups.map((g) => ({
-        label: worksDim === 'time' ? g.label : g.label,
-        sublabel: `${g.rated} rated`,
+        label: g.label,
+        sublabel: `${g.scored} session${g.scored === 1 ? '' : 's'}${g.rated ? ` · ${g.rated} rated` : ' · estimated'}`,
         value: g.avg,
         color: g.key == null ? 'var(--text-muted)' : worksDim === 'type' ? safe(() => Store.categoryColor(g.key), 'var(--chart-1)') : 'var(--chart-1)',
       }));
-      if (!data.length) { box.textContent = ''; box.appendChild(Charts.emptyNote('Rate your sessions when they end and this fills in.')); }
-      else Charts.hbars(box, { data, valueFormat: (v) => one(v), ariaLabel: 'Average session rating by ' + worksDim });
-      Charts.table(k.tableEl, [{ label: (DIMS.find((d) => d.id === worksDim) || {}).label || '' }, { label: 'Avg rating' }, { label: 'Rated' }, { label: 'Sessions' }, { label: 'Focus' }, { label: 'Finished' }],
+      if (!data.length) { box.textContent = ''; box.appendChild(Charts.emptyNote('Finish a few focus sessions and this fills in.')); }
+      else Charts.hbars(box, { data, valueFormat: (v) => one(v), ariaLabel: 'Average session score by ' + worksDim });
+      Charts.table(k.tableEl, [{ label: (DIMS.find((d) => d.id === worksDim) || {}).label || '' }, { label: 'Avg score' }, { label: 'Rated' }, { label: 'Sessions' }, { label: 'Focus' }, { label: 'Finished' }],
         dimensions(pool, worksDim).map((g) => [g.label, g.avg == null ? '—' : one(g.avg), String(g.rated), String(g.n), fmtMin(g.minutes), `${g.finished}/${g.n}`]));
       const b = bestOf(pool, worksDim);
-      const few = groups.some((g) => g.rated < 3);
-      cap.textContent = (b.kind === 'best' ? `Your best: ${b.g.label} (${one(b.g.avg)}). ` : '') + (few ? 'Bars with only 1–2 rated sessions are a rough guide.' : '');
+      const few = groups.some((g) => g.scored < 3);
+      cap.textContent = (b.kind === 'best' ? `Your best: ${b.g.label} (${one(b.g.avg)}). ` : '') +
+        (c.worst ? `Harder: ${effectLabel(c.worst)} (${one(c.worst.mean)}). ` : '') +
+        (few ? 'Groups with only 1–2 sessions are a rough guide.' : 'Unrated sessions use an estimated score.');
     };
     for (const d of DIMS) {
       const b = h('button', 'seg-btn', d.label);
@@ -759,8 +823,8 @@ const Insights = (() => {
         row.appendChild(h('span', 'ins-help-name', effectLabel(e)));
         row.appendChild(h('span', 'ins-help-cmp', e.status === 'needMore' ? '' : `${e.mean.toFixed(1)} vs ${e.meanOthers.toFixed(1)}`));
         if (e.status === 'needMore') {
-          row.appendChild(h('span', 'ins-help-need', `needs ${e.need} more rated session${e.need === 1 ? '' : 's'}`));
-          row.title = 'Not enough rated sessions on both sides yet to compare.';
+          row.appendChild(h('span', 'ins-help-need', `needs ${e.need} more session${e.need === 1 ? '' : 's'}`));
+          row.title = 'Not enough sessions on both sides yet to compare.';
         } else {
           const bar = h('span', 'ins-help-bar');
           Charts.diverging(bar, { value: e.diff || 0, scale: 3, width: 96, ariaLabel: `${e.diff > 0 ? '+' : ''}${one(e.diff || 0)} points` });
@@ -776,7 +840,7 @@ const Insights = (() => {
     }
     if (!list.children.length) list.appendChild(h('p', 'ins-caption', 'No clear differences yet. “Show all” lists everything being compared.'));
     k.body.appendChild(list);
-    k.body.appendChild(h('p', 'ins-caption', 'Columns: rating with vs without · difference in rating points · ● clear difference, ◐ possible'));
+    k.body.appendChild(h('p', 'ins-caption', 'Columns: score with vs without · difference in points · ● clear difference, ◐ possible. Unrated sessions use an estimated score.'));
     const foot = h('div', 'ins-foot');
     foot.appendChild(h('span', 'ins-caption', 'Patterns from your own sessions, not proof.'));
     const more = h('button', 'link-btn', helpsAll ? 'Show fewer' : 'Show all');
@@ -788,7 +852,7 @@ const Insights = (() => {
     set.addEventListener('click', () => safe(() => { App.showView('settings'); Settings.open('guard'); }));
     foot.append(more, set);
     k.body.appendChild(foot);
-    Charts.table(k.tableEl, [{ label: 'What' }, { label: 'Sessions (with vs without)' }, { label: 'Rating (with vs without)' }, { label: 'Difference' }],
+    Charts.table(k.tableEl, [{ label: 'What' }, { label: 'Sessions (with vs without)' }, { label: 'Score (with vs without)' }, { label: 'Difference' }],
       all.map(({ e }) => [effectLabel(e), `${e.n} vs ${e.nOthers}`, e.mean == null ? '—' : `${e.mean.toFixed(1)} vs ${e.meanOthers.toFixed(1)}`,
         e.status === 'needMore' ? `needs ${e.need} more` : `${e.diff > 0 ? '+' : ''}${one(e.diff)} (${e.status === 'none' ? 'no real difference' : e.status === 'clear' ? 'clear' : 'possible'})`]));
     return k.el;
@@ -1069,12 +1133,12 @@ const Insights = (() => {
   function topEffectSentence(period) {   // eslint-disable-line no-unused-vars
     return safe(() => {
       const now = Date.now();
-      const s = Store.sessions();
+      const s = enrichSessions();
       const f = IC().factorEffects(s, now);
       const score = safe(() => CalCore.planScore(s, localFocusBlocks(), now), null) || { sessionBlock: {} };
       const onPlanIDs = new Set(Object.keys(score.sessionBlock || {}).map((x) => x.toLowerCase()));
       const top = IC().topEffect(f.effects.concat(IC().methodEffects(s, now, { genreOf: (x) => x, onPlanIDs })));
-      return top ? `You rate sessions ${one(top.diff)} points higher ${effectPhrase(top)}.` : null;
+      return top ? `Your session scores are ${one(top.diff)} points higher ${effectPhrase(top)}.` : null;
     }, null);
   }
 
@@ -1133,5 +1197,5 @@ const Insights = (() => {
   }
 
   const _debug = { compute, unlockState, kpiTiles, fingerprintSentences, effectLabel, effectPhrase, hourRange, hourMinutes, noteUnlocks };
-  return { init, render, topEffectSentence, bestHoursRow, dimensions: (sessions, dim) => dimensions(sessions, dim), dimLabel, finishedRun, _debug };
+  return { init, render, topEffectSentence, bestHoursRow, focusPool, dimensions: (sessions, dim) => dimensions(sessions, dim), dimLabel, finishedRun, _debug };
 })();

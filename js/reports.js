@@ -98,10 +98,11 @@ const Reports = (() => {
     return { start, end: now };
   }
 
-  // Focus sessions in the period. A "session" under half a minute is a Skip pressed before any
-  // focus (recorded by older versions) — not a session.
+  // Focus sessions in the period. Use the same qualified pool as Insights/Breakdown so the
+  // numbers agree (a Skip pressed before any focus is not a session in either place).
   function focusSessions() {
     const { start, end } = range();
+    if (typeof Insights !== 'undefined' && Insights.focusPool) return Insights.focusPool(start.getTime(), end.getTime());
     return Store.sessions().filter((s) => s.mode === 'focus' && Number(s.minutes) >= 0.5 && new Date(s.start) >= start && new Date(s.start) <= end);
   }
   // finished = ran its whole length; cut short = ended early with Skip
@@ -841,8 +842,9 @@ const Reports = (() => {
     const summary = $('#breakdown-summary');
     summary.textContent = '';
 
-    const all = sessionsInRange().filter((s) => s.mode !== 'focus' || Number(s.minutes) >= 0.5);
     const focus = focusSessions();
+    const focusIDs = new Set(focus.map((s) => String(s.id).toLowerCase()));
+    const all = sessionsInRange().filter((s) => s.mode !== 'focus' || focusIDs.has(String(s.id).toLowerCase()));
     const breaks = all.filter((s) => s.mode !== 'focus');
 
     const rows = document.createElement('div');

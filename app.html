@@ -598,6 +598,16 @@ try{var m=window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)');
               </label>
               <label class="toggle"><input type="checkbox" id="s-switchsound"><span class="switch"></span><span class="toggle-text">Play a soft sound when switching modes</span></label>
               <label class="toggle"><input type="checkbox" id="s-showdone"><span class="switch"></span><span class="toggle-text">Show completed tasks in the list</span></label>
+              <label class="field">
+                <span class="field-label">Upcoming events on Today’s Tasks</span>
+                <select id="s-upcoming" class="text-input" aria-label="How far ahead upcoming events are shown">
+                  <option value="0">Today only</option>
+                  <option value="3">3 days ahead</option>
+                  <option value="7" selected>7 days ahead</option>
+                  <option value="14">2 weeks ahead</option>
+                  <option value="30">1 month ahead</option>
+                </select>
+              </label>
             </div>
           </details>
         </div>
@@ -614,7 +624,10 @@ try{var m=window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)');
         <div class="two-col" data-settings-section="sounds" data-order="10">
           <div class="glass card settings-card">
             <div class="card-header"><h3 class="card-title">Alarm</h3></div>
+            <p class="muted-note">When a focus session ends</p>
             <div class="sound-grid" id="alarm-grid"></div>
+            <p class="muted-note" style="margin-top:18px">When a break ends</p>
+            <div class="sound-grid" id="break-alarm-grid"></div>
             <label class="field">
               <span class="field-label">Alarm volume <span class="field-value" id="v-alarmvol">80%</span></span>
               <input type="range" id="s-alarmvol" min="0" max="100" step="5" value="80">

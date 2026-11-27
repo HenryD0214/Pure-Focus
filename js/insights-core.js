@@ -105,7 +105,14 @@ const InsightsCore = (() => {
         return out;
       })(),
       sceneID: s.sceneID ? String(s.sceneID) : null,
-      factors: Array.isArray(s.factors) ? s.factors.map(String) : null,
+      // The check-in answers stay separate from factors we can infer from the session itself
+      // (time of day, place, deadline, plan…). Both feed the same comparisons; only the check-in
+      // answers count as "check-ins" in the UI.
+      factors: (Array.isArray(s.factors) || Array.isArray(s.inferredFactors))
+        ? Array.from(new Set((Array.isArray(s.factors) ? s.factors : []).concat(Array.isArray(s.inferredFactors) ? s.inferredFactors : []).map(String)))
+        : null,
+      checkedIn: Array.isArray(s.factors),
+      planned: s.planned == null ? null : !!s.planned,
       drift: dr,
       focusRatio: dr && Number.isFinite(Number(dr.focusRatio)) ? Number(dr.focusRatio) : null,
       blocker: dr && Array.isArray(dr.signals) ? dr.signals.indexOf('block') >= 0 : null,
@@ -139,6 +146,17 @@ const InsightsCore = (() => {
     w += C.Q_W_COMPLETE; q += C.Q_W_COMPLETE * (d.completed ? 1 : Math.min(1, d.cm / 100 / d.sched));
     if (d.focusRatio != null) { w += C.Q_W_FOCUS; q += C.Q_W_FOCUS * Math.min(1, Math.max(0, d.focusRatio)); }
     return q / w;
+  }
+
+  /* An unrated session still says a lot about how it went: did it run its full length, and was
+     attention on task? This is a 1–10 estimate, never shown as a user rating, so comparisons can
+     use every session instead of only the ones someone remembered to rate at the end. */
+  function inferredRating(d) {
+    const sched = Math.max(1, d.sched);
+    const done = d.completed ? 1 : Math.min(1, d.cm / 100 / sched);
+    const attn = d.focusRatio != null ? Math.min(1, Math.max(0, d.focusRatio)) : null;
+    const v = attn == null ? done : 0.6 * done + 0.4 * attn;
+    return r1(Math.min(10, Math.max(1, 1 + 9 * v)));
   }
 
   // ── 1. best focus windows + heatmap ──
@@ -428,16 +446,21 @@ const InsightsCore = (() => {
   }
   function effectBase(sessions, nowMs) {
     const fromKey = E.addDays(keyOf(nowMs), -(C.EFFECT_DAYS - 1));
-    return prepare(sessions).filter((d) => d.key >= fromKey && d.startMs <= nowMs && d.rating != null);
+    return prepare(sessions)
+      .filter((d) => d.key >= fromKey && d.startMs <= nowMs)
+      .map((d) => Object.assign(d, {
+        score: d.rating != null ? d.rating : inferredRating(d),
+        inferred: d.rating == null,
+      }));
   }
   function factorEffects(sessions, nowMs) {
     const base = effectBase(sessions, nowMs).filter((d) => d.factors !== null);
     const out = FACTORS.map((f, i) => {
       const a = [], b = [];
-      for (const d of base) (d.factors.indexOf(f) >= 0 ? a : b).push(d.rating);
+      for (const d of base) (d.factors.indexOf(f) >= 0 ? a : b).push(d.score);
       return Object.assign({ factor: f, order: i }, compareRatings(a, b));
     });
-    return { checkIns: base.length, effects: sortEffects(out) };
+    return { checkIns: base.filter((d) => !d.inferred).length, estimated: base.filter((d) => d.inferred).length, effects: sortEffects(out) };
   }
   function lengthBucket(sched) { return sched <= 25 ? 'upTo25' : sched <= 45 ? '26to45' : 'over45'; }
   function timeOfDay(ms) { const h = new Date(ms).getHours(); return h >= 5 && h < 12 ? 'morning' : h < 17 && h >= 12 ? 'afternoon' : h >= 17 && h < 21 ? 'evening' : 'night'; }
@@ -454,7 +477,8 @@ const InsightsCore = (() => {
         : (d.location ? [d.location.toLowerCase()] : null)),
       length: (d) => lengthBucket(d.sched),
       timeOfDay: (d) => timeOfDay(d.startMs),
-      planned: (d) => (c.onPlanIDs ? (c.onPlanIDs.has(d.idLower) ? 'planned' : 'unplanned') : null),
+      planned: (d) => (c.onPlanIDs ? (c.onPlanIDs.has(d.idLower) ? 'planned' : 'unplanned')
+        : (d.planned == null ? null : d.planned ? 'planned' : 'unplanned')),
       blocker: (d) => (d.blocker === null ? null : d.blocker ? 'on' : 'off'),
     };
     const out = []; let order = 0;
@@ -466,7 +490,7 @@ const InsightsCore = (() => {
         for (const v of values) {
           if (v == null) continue;
           if (!groups.has(v)) groups.set(v, []);
-          groups.get(v).push(d.rating);
+          groups.get(v).push(d.score);
         }
       }
       if (groups.size < 2) continue;
@@ -542,6 +566,15 @@ const InsightsCore = (() => {
       if (!best || e.diff > best.diff) best = e;
     }
     return best;
+  }
+  /* The matching "what gets in the way" side of the same comparison. */
+  function worstEffect(effects) {
+    let worst = null;
+    for (const e of effects || []) {
+      if (!e || e.status !== 'clear' || !(e.diff < 0)) continue;
+      if (!worst || e.diff < worst.diff) worst = e;
+    }
+    return worst;
   }
 
   // ── 10. by course / by source ──
@@ -636,6 +669,6 @@ const InsightsCore = (() => {
 
   return { C, FACTORS, DIMENSIONS, derive, prepare, quality, bestWindows, startLatency, headStart, estimateAccuracy,
     breakCompliance, deepWork, driftSummary, compareRatings, factorEffects, methodEffects, planAdherence, planningLead,
-    planBySource, topEffect, byCourse,
+    planBySource, topEffect, worstEffect, inferredRating, byCourse,
     courseKey, sourceKey, guardInit, guardStep, guardRespond, guardSnapshot };
 })();

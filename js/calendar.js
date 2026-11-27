@@ -372,7 +372,20 @@ const CalendarView = (() => {
   const clone = (b) => JSON.parse(JSON.stringify(b));
   const lowerEq = (a, b) => a != null && b != null && String(a).toLowerCase() === String(b).toLowerCase();
 
-  function localBlocks() { return Store.blocks().filter((b) => !b.hidden); }
+  function localBlocks() { return Store.blocks().filter((b) => !b.hidden && !b.importedOverride); }
+  /* A local copy of an imported event. It has the feed event's id, so the feed original can be
+     hidden while this one — which the user can move, rename, delete or restore — is drawn instead.
+     A hidden copy is a tombstone: the original stays out of the calendar until it is restored. */
+  const overrideKey = (e) => String((e && (e.id || e.sourceCalendarEventID || e.externalID || e.icalUID)) || '').toLowerCase();
+  function importedOverrides() { return Store.blocks().filter((b) => b && b.importedOverride); }
+  function overrideMap() {
+    const m = new Map();
+    for (const b of importedOverrides()) {
+      if (b.hidden) m.set(overrideKey(b), b);
+      else if (!m.has(overrideKey(b))) m.set(overrideKey(b), b);
+    }
+    return m;
+  }
 
   const isSchoolFeed = (f) => !!f && (f.provider === 'canvas' || f.provider === 'blackbaud');
 
@@ -400,9 +413,13 @@ const CalendarView = (() => {
   function importedEvents() {
     if (typeof Feeds === 'undefined' || !Feeds.events) return [];
     const fm = feedMap();
+    const overrides = overrideMap();
     const out = [];
     const dueNums = shownAssignmentNumbers(fm);
     for (const raw of Feeds.events()) {
+      // An edited or removed event has a local copy with the same id; draw that one (or nothing,
+      // for a tombstone) instead of the feed's read-only version.
+      if (overrides.has(overrideKey(raw))) continue;
       const f = fm.get(raw.calendarID);
       if (!f || f.isVisible === false) continue;
       const b = Feeds.toBlock(raw, f);
@@ -427,7 +444,9 @@ const CalendarView = (() => {
 
   function displayItems() {
     const list = prefs().showLocalBlocks === false ? [] : localBlocks();
-    return list.concat(importedEvents());
+    // Local overrides are always shown, even when ordinary Pure Focus blocks are hidden — they
+    // stand in for imported events, not extra local plans.
+    return list.concat(importedOverrides().filter((b) => !b.hidden), importedEvents());
   }
 
   let itemsMemo = null;
@@ -624,6 +643,74 @@ const CalendarView = (() => {
       b.plannedFocusMinutes = 0;
     }
     return b;
+  }
+
+  /* ── local overrides of imported events ─────────────────────────────────────────────────
+     Changing a Google/Canvas event in its source is not always possible (and should never be
+     required). The copy is a normal, editable Pure Focus block that shadows the feed item by
+     id. Feed refreshes can never overwrite it; restoring it brings the original back. */
+  function makeImportedOverride(e) {
+    const b = clone(e);
+    const id = overrideKey(e) || Store.uid();
+    const now = new Date().toISOString();
+    b.id = id;
+    b.sourceCalendarEventID = String(e.id || e.sourceCalendarEventID || e.externalID || e.icalUID || id);
+    b.importedOverride = true;
+    b.removedLocally = false;
+    b.readOnly = false;          // Store rejects read-only blocks in the user file
+    b.hidden = false;
+    b.taskID = null;
+    b.isTask = false;
+    b.kind = 'event';
+    b.pomodoros = 0;
+    b.plannedFocusMinutes = 0;
+    b.planWhy = null;
+    b.createdAt = e.createdAt || now;
+    b.plannedAt = e.plannedAt || now;
+    b.updatedAt = now;
+    return derive(b);
+  }
+  function editImported(e) {
+    const id = overrideKey(e);
+    if (!id || findLocal(id)) return;
+    const b = makeImportedOverride(e);
+    const step = commitBlocks('Edit imported event', (list) => { list.push(b); });
+    if (!step) return;
+    invalidate();
+    render();
+    openPopover(id, anchorFor(id));
+  }
+  /* Removing an imported event hides the feed original with a tombstone instead of deleting the
+     feed item. Undo restores the tombstone's visibility. */
+  function removeImported(e) {
+    const id = overrideKey(e);
+    if (!id) return;
+    const existing = findLocal(id);
+    const label = `Removed “${titleOf(e).slice(0, 40)}”`;
+    const step = existing
+      ? commitBlocks('Remove imported event', (list) => {
+        const b = list.find((x) => x.id === id);
+        if (!b) return false;
+        b.hidden = true; b.importedOverride = true; b.removedLocally = true; b.readOnly = false;
+      })
+      : commitBlocks('Remove imported event', (list) => { const b = makeImportedOverride(e); b.hidden = true; b.removedLocally = true; list.push(b); });
+    if (pop && pop.id === id) { const p = pop; pop = null; p.el.remove(); markActive(null); }
+    invalidate();
+    render();
+    if (step) undoToastFor(step, label);
+  }
+  function restoreImported(b, discardEdits = false) {
+    const id = b.id;
+    const step = commitBlocks(discardEdits ? 'Discard local changes' : 'Restore imported event', (list) => {
+      const i = list.findIndex((x) => x.id === id);
+      if (i < 0) return false;
+      if (discardEdits) list.splice(i, 1);
+      else { list[i].hidden = false; list[i].removedLocally = false; list[i].readOnly = false; }
+    });
+    invalidate();
+    render();
+    renderSettings();
+    if (step) toast(discardEdits ? 'Original event restored' : 'Event back on your calendar', 'success');
   }
 
   /* Validates one change against SPEC §1.2.3. Returns an error sentence or null; may fix up `next`. */
@@ -2646,6 +2733,7 @@ const CalendarView = (() => {
   function deleteEvent(id) {
     const e = findLocal(id);
     if (!e) return;
+    if (e.importedOverride) { removeImported(e); return; }   // keep the feed original hidden
     if (pop && pop.id === id) { pop.el.remove(); pop = null; markActive(null); }
     if (e.isTask && taskById(e.taskID) && typeof TaskSync !== 'undefined' && TaskSync.remove) {
       TaskSync.remove(e.taskID);
@@ -3498,9 +3586,20 @@ const CalendarView = (() => {
       kids.push(h('div', { class: 'cal-pop-row' }, icon('out', 'cal-pop-ic'),
         h('a', { class: 'cal-pop-link', href: e.htmlLink, target: '_blank', rel: 'noopener noreferrer', text: e.source === 'google' ? 'Open in Google Calendar' : 'Open link' })));
     }
-    kids.push(h('div', { class: 'cal-pop-foot is-ro' }, icon('lock', 'cal-pop-ic'),
-      h('span', { text: 'Read-only · change it in the original calendar' })));
-    return h('div', { class: 'cal-pop is-readonly', role: 'dialog', 'aria-label': titleOf(e) }, kids);
+    /* Imported events used to be locked to their source. You can now keep the original feed
+       untouched and still run your day from here: the first button makes an editable local copy,
+       the second hides this event in Pure Focus only. */
+    kids.push(h('div', { class: 'cal-pop-foot' },
+      h('button', {
+        class: 'btn btn-sm btn-primary', type: 'button', title: 'Edit a copy here — the original calendar is not changed',
+        onclick: () => { closePopover(); editImported(e); },
+      }, icon('notes'), 'Edit here'),
+      h('button', {
+        class: 'btn btn-sm', type: 'button', title: 'Hide this event in Pure Focus only',
+        onclick: () => removeImported(e),
+      }, icon('eyeOff'), 'Remove here')));
+    kids.push(h('p', { class: 'cal-pop-muted', text: 'Changes stay here. Your Google/Canvas calendar is not changed.' }));
+    return h('div', { class: 'cal-pop', role: 'dialog', 'aria-label': titleOf(e) }, kids);
   }
 
   function sourceName(a) {
@@ -3900,11 +3999,24 @@ const CalendarView = (() => {
       h('div', { class: 'card-header' },
         h('span', { class: 'card-icon' }, icon('calendar')),
         h('h2', { class: 'card-title', text: 'Calendars' })),
-      h('p', { class: 'cal-set-sub', text: 'Bring in classes and events from other calendars. Imported events are read-only and stay in this browser.' }),
+      h('p', { class: 'cal-set-sub', text: 'Bring in classes and events from other calendars. You can edit or remove imported events here without changing the original calendar.' }),
       h('div', { class: 'cal-set-actions' },
         h('button', { class: 'btn btn-sm', type: 'button', onclick: () => openAdd() }, icon('plus'), 'Add a calendar'),
         h('button', { class: 'btn btn-sm', type: 'button', onclick: pickFiles }, icon('file'), 'Import .ics file')),
       feedList,
+      ...(importedOverrides().length ? [h('p', { class: 'cal-set-sub', text: 'Events you changed or removed here' }),
+        h('div', { class: 'cal-set-feeds' }, importedOverrides().map((b) => h('div', { class: 'cal-set-feed' },
+          h('span', { class: 'cal-set-dot', vars: { '--ev': colorOf(b) || 'var(--text-muted)' } }),
+          h('span', { class: 'cal-set-name', text: titleOf(b) }),
+          h('span', { class: 'cal-set-meta', text: b.hidden ? 'Removed here' : 'Edited here' }),
+          h('button', {
+            class: 'icon-btn small', type: 'button', title: 'Bring this event back',
+            'aria-label': `Restore ${titleOf(b)}`, onclick: () => restoreImported(b),
+          }, icon('refresh')),
+          h('button', {
+            class: 'icon-btn small', type: 'button', title: 'Discard your local changes and use the original event',
+            'aria-label': `Discard local changes to ${titleOf(b)}`, onclick: () => restoreImported(b, true),
+          }, icon('x'))))) ] : []),
       h('div', { class: 'cal-set-foot' },
         h('span', { class: 'cal-set-label', text: 'Week starts on' }),
         weekSeg)));
@@ -3978,7 +4090,7 @@ const CalendarView = (() => {
     Store.on('change', (event) => {
       invalidate();
       if (['tasks', 'settings', 'reset', 'blocks', 'calendar', 'bulk', 'remote', 'sessions'].includes(event) && isVisible() && !pop) scheduleRender();
-      if (event === 'calendar' || event === 'reset' || event === 'remote' || event === 'bulk') renderSettings();
+      if (['calendar', 'blocks', 'reset', 'remote', 'bulk'].includes(event)) renderSettings();
     });
     // event counts in Settings › Calendars follow the cache (a new or refreshed feed)
     Store.on('calcache', () => { invalidate(); if (isVisible() && !pop) scheduleRender(); renderSettingsSoon(); });

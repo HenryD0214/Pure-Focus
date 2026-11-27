@@ -654,15 +654,6 @@ const CloudUI = (() => {
       }
     };
     sheetUpdate();
-    const p = Cloud.prefs();
-    const sw = (label, hint, on, fn) => {
-      const input = h('input', { type: 'checkbox', role: 'switch', 'aria-label': label });
-      input.checked = on;
-      input.addEventListener('change', () => fn(input.checked));
-      return h('div', { class: 'pfc-c-switch' },
-        h('div', { class: 'pfc-acct-idtext' }, h('span', { class: 'pfc-acct-label', text: label }), h('span', { class: 'pfc-acct-hint', text: hint })),
-        h('label', { class: 'toggle pfc-switch' }, input, h('span', { class: 'switch', 'aria-hidden': 'true' })));
-    };
     const syncNow = h('button', { type: 'button', class: 'pfc-textbtn' }, 'Sync now');
     syncNow.addEventListener('click', async () => { syncNow.disabled = true; await Cloud.syncNow(); syncNow.disabled = false; if (sheetUpdate) sheetUpdate(); });
     const code = Cloud.setupCode();
@@ -670,9 +661,7 @@ const CloudUI = (() => {
       code ? h('button', { type: 'button', class: 'pfc-textbtn', title: 'Paste it on your other device', on: { click: () => copy(code, 'Setup code copied · paste it on your other device') } }, 'Copy setup code') : null);
     const more = h('details', { class: 'pfc-disc pfc-c-more' }, h('summary', null, 'More'), h('div', { class: 'pfc-disc-body pfc-c-morebody' }, moreActions(api)));
     put(body, head, statusBlock, parkedEl,
-      h('div', { class: 'pfc-c-switches' },
-        sw('Sync calendar links', 'Your Canvas, Blackbaud and other calendar links work on every device. They’re private links, stored in your own cloud project.', p.syncLinks, (v) => Cloud.setSyncLinks(v)),
-        sw('Sync focus insights', 'Apps, sites and check-in answers from Focus Guard.', p.syncInsights, (v) => Cloud.setSyncInsights(v))),
+      h('p', { class: 'pfc-note pfc-small' }, 'Everything syncs automatically: tasks, sessions, settings, calendar links and focus insights. Nothing to switch on.'),
       actions, more, configLine());
   }
   function attentionCopy(a) {
@@ -692,13 +681,9 @@ const CloudUI = (() => {
     const progress = h('p', { class: 'pfc-note pfc-small', 'aria-live': 'polite' });
     const signOut = h('button', { type: 'button', class: 'pfc-textbtn' }, 'Sign out on this device');
     signOut.addEventListener('click', async () => { await Cloud.signOut(); api.close(); toast('Signed out. Your data stays on this device.'); });
-    const disc = h('button', { type: 'button', class: 'pfc-textbtn' }, 'Disconnect this project');
-    disc.addEventListener('click', () => confirmBox(box, 'Stop syncing here? Your data stays on this device and in the cloud.', 'Disconnect', async () => {
-      await Cloud.disconnect(); api.close(); toast('Sync is off on this device');
-    }));
     const del = h('button', { type: 'button', class: 'pfc-textbtn pfc-quiet-danger' }, 'Delete my cloud data…');
     del.addEventListener('click', () => typedConfirm(box, progress, api));
-    put(box, signOut, disc, del, progress);
+    put(box, signOut, del, progress);
     return box;
   }
   function confirmBox(host, text, label, run) {

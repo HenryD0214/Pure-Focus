@@ -567,6 +567,32 @@ const Settings = (() => {
     }
   }
 
+  function renderBreakAlarms() {
+    const grid = $('#break-alarm-grid');
+    if (!grid) return;
+    grid.textContent = '';
+    const current = Store.settings().selectedBreakAlarm || 'chime';
+    const list = [{ id: 'none', name: 'No sound' }].concat(Store.ALARMS);
+    for (const a of list) {
+      const chip = document.createElement('button');
+      chip.className = 'sound-chip';
+      chip.type = 'button';
+      chip.classList.toggle('is-active', a.id === current);
+      chip.setAttribute('aria-pressed', String(a.id === current));
+      const dot = document.createElement('span');
+      dot.className = 'sc-dot';
+      const label = document.createElement('span');
+      label.textContent = a.name;
+      chip.append(dot, label);
+      chip.addEventListener('click', () => {
+        Store.setSetting('selectedBreakAlarm', a.id);
+        if (a.id !== 'none') Audio.previewBreakAlarm(a.id);
+        renderBreakAlarms();
+      });
+      grid.appendChild(chip);
+    }
+  }
+
   function renderAmbiences() {
     const grid = $('#ambience-grid');
     grid.textContent = '';
@@ -978,6 +1004,7 @@ const Settings = (() => {
     check('s-switchsound', s.switchToBreakSound);
     check('s-reduce', s.reduceMotion);
     check('s-showdone', s.showCompletedTasks);
+    set('s-upcoming', s.upcomingDays == null ? 7 : s.upcomingDays);
     check('s-celebsounds', s.celebrationSounds !== false);
 
     syncChoices();
@@ -1045,6 +1072,12 @@ const Settings = (() => {
     toggle('s-switchsound', 'switchToBreakSound');
     toggle('s-reduce', 'reduceMotion', () => applyTheme());
     toggle('s-showdone', 'showCompletedTasks', () => Tasks.render());
+    const upcoming = $('#s-upcoming');
+    if (upcoming) upcoming.addEventListener('change', () => {
+      Store.setSetting('upcomingDays', Math.max(0, Math.min(365, Number(upcoming.value) || 0)));
+      if (typeof Tasks !== 'undefined') Tasks.render();
+      if (typeof CalendarTasks !== 'undefined') CalendarTasks.sync();
+    });
     toggle('s-celebsounds', 'celebrationSounds');
 
     bindChoices();
@@ -1099,6 +1132,7 @@ const Settings = (() => {
       syncControls();
       renderThemes();
       renderAlarms();
+      renderBreakAlarms();
       renderAmbiences();
       applyTheme();
       Timer.reset();
@@ -1125,6 +1159,7 @@ const Settings = (() => {
     renderThemes();
     if (typeof Plan !== 'undefined' && Plan.onChange) Plan.onChange(() => { applyTheme(); renderThemes(); });
     renderAlarms();
+    renderBreakAlarms();
     renderAmbiences();
     initRegistry();
   }

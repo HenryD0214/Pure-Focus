@@ -611,7 +611,7 @@ const GoogleSync = (() => {
     openPopover(a, 'dialog', state.configured ? buildSignInPopover : buildSetupPopover);
   }
 
-  function signOut() {
+  function signOut(quiet = false) {
     const g = gis();
     try { if (g && g.id) g.id.disableAutoSelect(); } catch (_) {}
     if (pending) settle('reject', { type: 'superseded' });
@@ -625,7 +625,19 @@ const GoogleSync = (() => {
     } catch (_) {}
     closePopover();
     renderAll();
-    toast('Signed out of Google');
+    if (!quiet) toast('Signed out of Google');
+  }
+
+  /* The account menu's only action: leave every account in one go. Your tasks, sessions and
+     settings stay in your account and come back when you sign in again. */
+  async function signOutEverywhere() {
+    try {
+      if (typeof Cloud !== 'undefined' && Cloud.isSignedIn && Cloud.isSignedIn()) await Cloud.signOut();
+    } catch (err) { console.error('Cloud sign-out failed', err); }
+    try { if (state.profile) signOut(true); } catch (err) { console.error('Google sign-out failed', err); }
+    closePopover();
+    renderAll();
+    toast('Signed out · your data stays safe in your account');
   }
 
   // ───────────────────────────── DOM helpers ─────────────────────────────
@@ -860,9 +872,8 @@ const GoogleSync = (() => {
       h('span', null, 'Read-only. Pure Focus reads your calendars and tasks to show them here. Nothing leaves this browser.'));
   }
 
-  /* The top-bar account menu (USER-HOTFIX-1 H1/H3; W6 owns it this run). One avatar is the only
-     trailing control in the top bar, signed in or not. Menu: who you are · sign in / sync ·
-     one-click Light mode / Dark mode · Settings · (Google imports + Sign out when signed in). */
+  /* The account menu is deliberately tiny: who you are, and Sign out. Everything else syncs
+     automatically, so there are no import/sync/settings toggles to hunt through here. */
   function cloudState() {
     try {
       if (typeof Cloud === 'undefined' || !Cloud || !Cloud.isConfigured || !Cloud.isConfigured()) return { configured: false, user: null };
@@ -909,34 +920,16 @@ const GoogleSync = (() => {
           h('span', { class: 'gs-id-email' }, 'Everything is saved in this browser.')));
     }
     const rows = [head, sep()];
-
-    // sign in / sync
-    if (cs.configured) {
-      rows.push(item('sync', cs.user ? 'Sync & account…' : 'Sign in to sync…', () => { try { Cloud.openSheet(); } catch (_) {} }));
-    } else if (!p && state.configured) {
-      rows.push(item('user', 'Sign in with Google…', () => {
+    if (p || cs.user) {
+      // One action signs out of both the Pure Focus account and Google. No other choices.
+      rows.push(item('signout', 'Sign out', () => { void signOutEverywhere(); }, { danger: true }));
+    } else if (cs.configured || state.configured) {
+      rows.push(item('user', 'Sign in…', () => {
+        if (cs.configured) { try { Cloud.openSheet('B'); } catch (_) {} return; }
         const a = document.querySelector('#account-root .gs-avatar-btn');
         if (a) setTimeout(() => openPopover(a, 'dialog', buildSignInPopover), 0);
       }, { keepOpen: true }));
     }
-    if (p) {
-      rows.push(
-        item('calendar', state.busy.calendar ? 'Importing calendar…' : 'Import Google Calendar', () => importCalendar(), { busy: state.busy.calendar }),
-        item('tasks', state.busy.tasks ? 'Importing tasks…' : 'Import Google Tasks', () => importTasks(), { busy: state.busy.tasks }));
-    }
-
-    // appearance + settings
-    const light = currentScheme() === 'light';
-    rows.push(
-      item(light ? 'moon' : 'sun', light ? 'Dark mode' : 'Light mode', () => toggleScheme(),
-        { title: light ? 'Switch to the dark look' : 'Switch to the light look' }),
-      item('gear', 'Settings', () => { try { App.showView('settings'); window.scrollTo({ top: 0 }); } catch (_) {} }));
-    if (!cs.configured && !state.configured && !p) {
-      rows.push(item('calendar', 'Connect a calendar…', () => {
-        try { if (typeof Settings !== 'undefined' && Settings.open) Settings.open('calendar'); else App.showView('settings'); } catch (_) {}
-      }, { title: 'Settings › Calendar & Accounts' }));
-    }
-    if (p) rows.push(sep(), item('signout', 'Sign out of Google', () => signOut(), { danger: true }));
     el.append(...rows);
   }
 

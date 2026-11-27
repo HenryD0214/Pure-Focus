@@ -45,7 +45,9 @@ const Cloud = (() => {
   };
   const DEBOUNCE_MS = 4000, MAX_WAIT_MS = 30000, SESSION_DELAY_MS = 2000, VISIBLE_STALE_MS = 60000, TIMER_MS = 300000;
   const BOARD_STALE_MS = 300000, REPORT_THROTTLE_MS = 60000, CAPS_TTL_MS = 86400000, CAPS_NEGATIVE_TTL_MS = 60000;
-  const PREFS_DEFAULT = { syncLinks: true, syncInsights: false };
+  // Everything syncs. There is no longer a per-kind switch to turn off: a signed-in user
+  // always gets tasks, sessions, settings, calendar links and focus insights on every device.
+  const PREFS_DEFAULT = { syncLinks: true, syncInsights: true };
 
   const ns = () => { try { return Profile.ns(); } catch (_) { return ''; } };
   const K = {
@@ -828,14 +830,16 @@ const Cloud = (() => {
 
   function prefs() {
     const p = readJSON(K.prefs(), null);
-    return { ...PREFS_DEFAULT, ...(p && typeof p === 'object' ? p : {}) };
+    // Old preferences that turned insights off are ignored: sync is all-or-nothing now.
+    return { ...PREFS_DEFAULT, ...(p && typeof p === 'object' ? p : {}), ...PREFS_DEFAULT };
   }
   function setPref(k, v) {
+    if (k in PREFS_DEFAULT) return;              // always on; nothing to toggle
     writeJSON(K.prefs(), { ...prefs(), [k]: !!v });
     if (canSync()) schedule(0, false);
   }
-  function setSyncLinks(on) { setPref('syncLinks', on); }
-  function setSyncInsights(on) { setPref('syncInsights', on); }
+  function setSyncLinks() { /* always on */ }
+  function setSyncInsights() { /* always on */ }
 
   /* cycleCore(L, store, backend, opts) — store: {cloudSnapshot, applyCloud, cloudDedupe};
      backend: async {push, pull, fetch, pageSize}; opts: {supportedKinds, wireOpts, now(), saveLedger(L)}. */

@@ -115,6 +115,7 @@ const Store = (() => {
     alarmVolume: 0.8,
     ambienceVolume: 0.6,      // v2-sound: slider position (amplitude = v²)
     selectedAlarm: 'bell',
+    selectedBreakAlarm: 'chime',   // the sound that marks the end of a break
     selectedAmbience: 'none',
     selectedMusic: '',        // genre id · 'station:<id>' · ''
     musicVolume: 0.7,         // v2-sound: slider position (amplitude = v²)
@@ -123,6 +124,7 @@ const Store = (() => {
     sceneDim: -1,
     sceneQuality: 'auto',
     dailyGoalMinutes: 120,
+    upcomingDays: 7,              // how far ahead Today's Tasks shows events (0 = today only)
     showCompletedTasks: false,
     auroraIntensity: 0.6,
     reduceMotion: false,

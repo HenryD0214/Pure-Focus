@@ -88,13 +88,16 @@ window.Home = (() => {
   }
 
   function applyTheme(id) {
-    const t = THEMES[id] || THEMES.ember;
-    const root = document.documentElement.style;
-    root.setProperty('--accent', t.accent);
-    root.setProperty('--focus-tint', t.focus);
-    root.setProperty('--break-tint', t.brk);
-    root.setProperty('--longbreak-tint', t.long);
-    $$('.swatch').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.theme === id)));
+    const selected = THEMES[id] ? id : 'ember';
+    const t = THEMES[selected];
+
+    /* themes.css owns the preset variables, including the light-mode graphic
+       colours the live demo uses. Updating the preset lets the swatches restyle
+       the whole page (ring, chips, button and glow) instead of leaving the demo
+       stuck on the initially painted theme. */
+    document.documentElement.dataset.pfTheme = selected;
+
+    $$('.swatch').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.theme === selected)));
     const name = $('#theme-name');
     if (name) name.textContent = t.name;
     syncThemeColor();

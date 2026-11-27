@@ -185,7 +185,13 @@ const Tasks = (() => {
     if (ts) return ts.sectionOf(t);
     if (t.isDone) return 'done';
     if (t.dueDate && t.dueDate < todayKey()) return 'pastdue';
-    return t.dueDate && t.dueDate > todayKey() ? 'upcoming' : 'today';
+    if (t.dueDate && t.dueDate > todayKey()) {
+      const days = Number(Store.settings().upcomingDays);
+      const limit = new Date(); limit.setDate(limit.getDate() + (Number.isFinite(days) ? days : 7));
+      const tk = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      return t.dueDate > tk(limit) ? 'later' : 'upcoming';
+    }
+    return 'today';
   }
   function dueLabel(t) {
     const ts = TS();
@@ -384,6 +390,7 @@ const Tasks = (() => {
     const today = [], upcoming = [], pastdue = [], done = [];
     for (const t of all) {
       const s = sectionOf(t);
+      if (s === 'later') continue;        // beyond the Upcoming horizon — not shown here
       (s === 'done' ? done : s === 'pastdue' ? pastdue : s === 'upcoming' ? upcoming : today).push(t);
     }
     // Overdue tasks are now visible in Past due, so the current task can stay current even

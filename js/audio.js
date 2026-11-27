@@ -1599,6 +1599,22 @@ const Audio = (() => {
     playBuffer(`${SOUND_DIR}${def.file}`, clamp01(s.alarmVolume == null ? 0.85 : s.alarmVolume) * PFSound.dbToGain(alarmGainDb(def.id)), 'alarm');
   }
 
+  /* A break has its own bell, so the end of a rest reads differently from the end of focus. */
+  function playBreakAlarm() {
+    const s = settings();
+    const id = s.selectedBreakAlarm || 'chime';
+    const def = Store.ALARMS.find((a) => a.id === id) || Store.ALARMS.find((a) => a.id === 'chime') || Store.ALARMS[0];
+    if (!def || id === 'none') return;
+    playBuffer(`${SOUND_DIR}${def.file}`, clamp01(s.alarmVolume == null ? 0.85 : s.alarmVolume) * PFSound.dbToGain(alarmGainDb(def.id)), 'alarm');
+  }
+  function previewBreakAlarm(id) {
+    const def = Store.ALARMS.find((a) => a.id === id);
+    if (!def || id === 'none') return;
+    unlock();
+    const s = settings();
+    playBuffer(`${SOUND_DIR}${def.file}`, clamp01(s.alarmVolume == null ? 0.85 : s.alarmVolume) * PFSound.dbToGain(alarmGainDb(def.id)), 'alarm');
+  }
+
   // ── ticking (never ducks) ──
 
   let ticking = null;
@@ -2007,7 +2023,7 @@ const Audio = (() => {
     unlock, stations, source, setSource, upNext, musicStatus, retryMusic, like, isLiked, hide, isHidden, hiddenTracks, level, duck, sessionMusicGenre, sessionMusicStats, credits, playShot,
     // v1 names
     loadCatalogue, tracks, genres, trackById, tracksOfGenre,
-    playAlarm, previewAlarm,
+    playAlarm, previewAlarm, playBreakAlarm, previewBreakAlarm,
     startTicking, stopTicking,
     startAmbience, pauseAmbience, stopAmbience, previewAmbience,
     playMusic, pauseMusic, stopMusic, toggleMusic, nextMusic, previousMusic, previewMusic,

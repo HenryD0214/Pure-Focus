@@ -30,7 +30,11 @@ const CalendarTasks = (() => {
 
   const PREFIX = /^\s*pure\s*focus\s*[:：]\s*/i;
   const MAP_BASE = 'purefocus.calendarTasks.v1';   // event key → {taskId, at}
-  const AHEAD_DAYS = 14;
+  // The same horizon Today's Tasks uses (7 days by default), set in Settings › Timer.
+  function aheadDays() {
+    try { const n = Number(Store.settings().upcomingDays); return Number.isFinite(n) ? Math.max(0, Math.min(365, Math.floor(n))) : 7; }
+    catch (_) { return 7; }
+  }
 
   const lower = (x) => String(x == null ? '' : x).toLowerCase();
   function mapKey() { try { if (typeof Profile !== 'undefined' && Profile.key) return Profile.key(MAP_BASE); } catch (_) {} return MAP_BASE; }
@@ -182,11 +186,11 @@ const CalendarTasks = (() => {
     return t;
   }
 
-  // Every "PUREFOCUS:" event from today to two weeks ahead, from the imported calendars and Pure Focus's own.
+  // Every "PUREFOCUS:" event inside the Upcoming horizon, from imported calendars and Pure Focus's own.
   function candidates() {
     const out = [];
     const t0 = new Date(); t0.setHours(0, 0, 0, 0);
-    const from = t0.getTime(), to = from + (AHEAD_DAYS + 1) * 86400000;
+    const from = t0.getTime(), to = from + (aheadDays() + 1) * 86400000;
     const consider = (e) => {
       if (!e || !matches(e.title)) return;
       if (e.source !== 'local') {                 // a hidden calendar adds nothing, nor one that's gone
@@ -236,7 +240,13 @@ const CalendarTasks = (() => {
           const f = fieldsOf(e);
           const { title, day, minutes, notes, url, type, location } = f;
           const due = day < today ? today : day;  // a multi-day event already under way: earlier would hide it
-          const rec = map[key] || movedRecord(key, map, inUse, today);
+          let rec = map[key] || movedRecord(key, map, inUse, today);
+          // If the local map was lost (restore, browser cleanup, a merge), an event task can
+          // still be recognised by the id stamped on the task itself. No duplicate is created.
+          if (!rec) {
+            const adopted = tasks.find((t) => t && t.externalSource === 'calendar' && t.externalID === key);
+            if (adopted) { rec = { taskId: adopted.id, at: new Date().toISOString() }; map[key] = rec; }
+          }
           const existing = rec ? byId.get(lower(rec.taskId)) : null;
           if (existing) {
             if (existing.isDone) continue;
@@ -279,10 +289,22 @@ const CalendarTasks = (() => {
     try {
       Store.on('calcache', soon);                 // a calendar link or Google refreshed
       Store.on('blocks', soon);                   // the Pure Focus calendar changed
-      // everything was cleared: events added back are new, not tasks you deleted
-      Store.on('change', (kind) => { if (kind === 'reset' && !Store.tasks().length) saveMap({}); });
+      Store.on('settings', soon);                 // the Upcoming horizon changed
+      // Any store change can be the moment an event lands: cloud pull, import, task edit,
+      // calendar link refresh. The debounce and the `running` guard absorb our own writes.
+      Store.on('change', (kind) => {
+        if (kind === 'reset' && !Store.tasks().length) saveMap({});
+        else if (['tasks', 'settings', 'remote', 'bulk', 'calcache', 'blocks'].indexOf(kind) >= 0) soon();
+      });
     } catch (_) {}
     document.addEventListener('visibilitychange', () => { if (!document.hidden) soon(); });
+    window.addEventListener('focus', soon);
+    // A tab left open overnight must pick up the new day and its events without a reload.
+    let lastDay = dayKey(new Date());
+    setInterval(() => {
+      const k = dayKey(new Date());
+      if (k !== lastDay) { lastDay = k; soon(); }
+    }, 30000);
     soon();
   }
 

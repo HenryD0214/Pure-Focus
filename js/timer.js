@@ -358,9 +358,14 @@ const Timer = (() => {
     // Extras know the run's actual length, so a music extra can require that music played
     // for the majority of the session rather than a few seconds.
     const extras = collectExtras({ mode: 'focus', runID, task, skipped: !!skipped, minutes, scheduledMinutes });
+    // Snapshot everything the app knows about this run, not just what someone remembers to tap
+    // afterwards: the scene, the ambience and whether it came from a Calendar focus block.
+    const onPlan = !!plan;
     const session = Store.logSession({
       ambience: s.selectedAmbience === 'none' ? null : s.selectedAmbience,
       alarm: s.selectedAlarm,
+      sceneID: s.sceneID || null,
+      planned: onPlan,
       ...extras,
       start: sessionStart ? sessionStart.getTime() : Date.now(),
       end,
@@ -454,6 +459,7 @@ const Timer = (() => {
         });
         fire('log', { mode, runID, session });
       }
+      if (first && !finishingLate) Audio.playBreakAlarm();
       fire('complete', { mode, runID, session });
       runID = null;
       setMode('focus');
