@@ -201,7 +201,7 @@ const ProModal = (() => {
     setBusy(true);
     setMsg('Opening secure checkout…');
     try {
-      const origin = window.location.origin || (location.protocol + '//' + location.host);
+      const origin = (typeof Config !== 'undefined' && Config.SITE_URL) || window.location.origin || (location.protocol + '//' + location.host);
       const { data, code } = await withTimeout(Cloud.invokeFn('create-checkout', { plan: name, origin }), 25000);
       if (data && data.url) {
         goTo(data.url, win);
@@ -226,7 +226,7 @@ const ProModal = (() => {
     setBusy(true);
     setMsg('Opening billing…');
     try {
-      const origin = window.location.origin || (location.protocol + '//' + location.host);
+      const origin = (typeof Config !== 'undefined' && Config.SITE_URL) || window.location.origin || (location.protocol + '//' + location.host);
       const { data, code } = await withTimeout(Cloud.invokeFn('create-portal', { origin }), 25000);
       if (data && data.url) {
         goTo(data.url, win);

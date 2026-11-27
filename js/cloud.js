@@ -94,13 +94,19 @@ const Cloud = (() => {
   }
   function timeZone() { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'; } catch (_) { return 'UTC'; } }
   function mockMode() { try { return Profile.mockMode(); } catch (_) { return ''; } }
-  /* Where OAuth / email links come back to: this page without auth params or hash. */
+  function siteURL(path) {
+    const base = (typeof Config !== 'undefined' && Config.SITE_URL) || 'https://henryd0214.github.io/Pure-Focus/';
+    return base.replace(/\/?$/, '/') + String(path || '').replace(/^\//, '');
+  }
+  /* Where OAuth / email links come back to: the hosted page, without auth params or hash. */
   function returnURL() {
     try {
       const u = new URL(location.href);
       ['code', 'error', 'error_description', 'error_code', 'type'].forEach((k) => u.searchParams.delete(k));
-      u.hash = '';
-      return u.toString();
+      const page = u.pathname.split('/').pop();
+      const path = !page || page === 'index.html' ? '' : page;
+      return siteURL(path) + u.search;
+      // Local preview only: return u.toString();  (http://localhost:8765/...)
     } catch (_) { return ''; }
   }
 
@@ -1496,9 +1502,8 @@ const Cloud = (() => {
   function shareLink() {
     const p = st.profile;
     if (!p || !p.friendCode) return '';
-    let base = '';
-    try { base = location.origin + location.pathname.replace(/[^/]*$/, '') + 'app.html'; } catch (_) {}
-    return base + '#friend/' + R().formatFriendCode(p.friendCode);
+    // Always share the hosted app, never a localhost preview address.
+    return siteURL('app.html') + '#friend/' + R().formatFriendCode(p.friendCode);
   }
 
   /* After a cycle that pushed sessions: report this week's (and until Wednesday last week's)

@@ -323,7 +323,7 @@ const Insights = (() => {
       helps: needCheckins > 0 ? `rate ${needCheckins} more session${needCheckins === 1 ? '' : 's'} and tap “What helped?”` : 'rate your sessions and tap “What helped?” afterwards',
       estimates: 'finish 3 tasks that had an estimate',
       zone: 'turn on Focus Guard for 3 sessions',
-      distractions: 'turn on Focus Guard with the browser extension',
+      distractions: 'turn on Focus Guard during focus sessions (site blocking coming soon)',
       breaks: 'do 2 sessions in a row with a break between, a few times',
       deepWork: 'focus for 25+ minutes in one stretch',
       ratingTrend: 'rate a session',
