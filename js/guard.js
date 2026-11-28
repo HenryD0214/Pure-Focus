@@ -286,6 +286,8 @@ const Guard = (() => {
         clearSaved();
         hideNudge();
         renderZoneStat(session);
+        // The optional check-in belongs to the session, not to whether it was rated.
+        safe(() => maybeCheckIn(session && session.id), 'check-in');
         break;
       case 'discard':
         if (m === 'focus' || acc) discard();
@@ -882,7 +884,7 @@ const Guard = (() => {
 
     const segAsk = segmented('Ask what helped after a session', [['every', 'Every'], ['daily', 'Daily'], ['off', 'Off']],
       () => settings().factorsPrompt, (v) => Store.setSetting('factorsPrompt', v));
-    const askRow = prefRow('Ask what helped after a session', 'A few optional chips after you rate — they feed Insights', segAsk.el);
+    const askRow = prefRow('Ask what helped after a session', 'Optional chips after every focus session — they feed Insights', segAsk.el);
     askRow.row.id = 'gs-factors';
     mb.appendChild(askRow.row);
     syncs.push(segAsk.sync);
@@ -1134,17 +1136,14 @@ const Guard = (() => {
 
   function onRated(p) {
     clearZoneStat();
-    if (!p || p.skipped || p.rating == null) return;
-    safe(() => maybeCheckIn(p.sessionID), 'check-in');
   }
 
-  /* After a rating on a qualified focus session: every · once a day (default) · off. */
+  /* After a logged focus session — rated or not: every session (default) · once a day · off. */
   function maybeCheckIn(id) {
     const mode = settings().factorsPrompt;
     if (mode === 'off') return false;
     const s = Store.sessions().find((x) => sameID(x.id, id));
     if (!s || s.mode !== 'focus' || s.factors != null) return false;
-    if (!IC().derive(s).qualified) return false;
     const today = localDay(new Date());
     if (mode === 'daily' && askedDay() === today) return false;
     const day = localDay(new Date(s.start));

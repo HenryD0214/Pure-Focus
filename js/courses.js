@@ -6,7 +6,7 @@
 
    const Courses = {
      init()            registers CalendarView.registerSidebarSection({id:'courses', …}) and the
-                       Study coach card (Settings.registerCard('calendar', {id:'coach', …}))
+                       Planner & courses card (Settings.registerCard('calendar', {id:'coach', …}))
      list()            → [Course] (Store.courses())
      open(id?, tab?)   opens the Course sheet (a new course when id is omitted)
      manage()          the "Courses…" list sheet (suggestions, every course, Add course)
@@ -839,11 +839,8 @@ const Courses = (() => {
   }
 
   // ───────────────── Planner & courses card (Settings › Calendar & Accounts; H14) ─────────────────
-  /* Everything works without a key. The AI key is one optional, collapsed row (USER-HOTFIX-2 H14). */
-  const PRIVACY = 'Files are read only when you press a button. They are sent to Anthropic to be read and are not kept by Pure Focus. Anthropic deletes API data within 30 days and doesn’t train on it. Your key stays on this device.';
   function renderCard(el) {
     cardEls.add(el);
-    const wasOpen = !!el.querySelector('details.pf-ai-optional[open]');
     el.textContent = '';
     el.classList.add('glass', 'card', 'settings-card', 'pf-coach-card');
     el.id = 'pf-coach-card';
@@ -854,16 +851,6 @@ const Courses = (() => {
       h('div', { class: 'pf-card-actions' },
         h('button', { class: 'btn btn-sm', type: 'button', onclick: () => manage() }, n ? `Courses (${n})…` : 'Add a course…'),
         h('button', { class: 'btn btn-sm btn-quiet-danger pf-delete-courses', type: 'button', title: 'Removes every course and its graded items; your tasks stay', onclick: confirmDeleteAll }, 'Delete all course data')));
-    let hasKey = false;
-    try { hasKey = typeof AI !== 'undefined' && AI.hasKey(); } catch (_) {}
-    const more = h('details', { class: 'settings-more pf-ai-optional' },
-      h('summary', null, hasKey ? 'Optional: AI syllabus reading · on' : 'Optional: add an AI key for syllabus reading'));
-    more.open = wasOpen;
-    const body = h('div', { class: 'settings-more-body pf-coach-more' });
-    if (typeof AI !== 'undefined' && AI.renderKeyPanel) AI.renderKeyPanel(body, { privacy: PRIVACY, rerender: () => refreshCards() });
-    else body.appendChild(h('p', { class: 'pf-muted', text: 'Not available in this browser.' }));
-    more.appendChild(body);
-    el.appendChild(more);
   }
   function confirmDeleteAll() {
     const n = list().length;
@@ -897,5 +884,5 @@ const Courses = (() => {
 
   return { init, list, open, manage, mountSidebar, visible, suggestions, relink, deleteAll, refreshCards, colorOf, label, newCourse,
     _newCourse: newCourse, _newAssessment: newAssessment, _norm: norm, _addSuggested: addSuggested, _dismiss: dismissSuggestions, _save: save,
-    _sheet: () => sheet, PRIVACY };
+    _sheet: () => sheet };
 })();

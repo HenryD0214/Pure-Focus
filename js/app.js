@@ -371,6 +371,7 @@ const App = (() => {
   async function init() {
     Settings.applyTheme();
     try { Store.migrate('2026-10-29-session-accuracy', () => Store.repairSessionData()); } catch (err) { console.error(err); }
+    try { Store.migrate('2026-11-28-factors-every-session', () => Store.setSetting('factorsPrompt', 'every')); } catch (err) { console.error(err); }
 
     document.querySelectorAll('.tab').forEach((tab) => {
       tab.addEventListener('click', () => {

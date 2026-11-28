@@ -153,7 +153,7 @@ const Store = (() => {
     blockEnabled: false,
     blockPasses: 3,
     blockDuringBreaks: false,
-    factorsPrompt: 'daily',   // 'every' | 'daily' | 'off'
+    factorsPrompt: 'every',   // 'every' | 'daily' | 'off'; default: collect what helped after each session
     insightsHidden: [],
     // ── study coach (v2-ai §2.3) ──
     coachEnabled: false,
@@ -308,7 +308,7 @@ const Store = (() => {
     guardAutoPauseAfter: (v) => oneOf(Number(v), [180, 300, 600], 300),
     guardList: normalizeGuardList,
     blockPasses: (v) => intIn(v, 0, 5, 3),
-    factorsPrompt: (v) => oneOf(v, ['every', 'daily', 'off'], 'daily'),
+    factorsPrompt: (v) => oneOf(v, ['every', 'daily', 'off'], 'every'),
     insightsHidden: (v) => (Array.isArray(v) ? Array.from(new Set(v.filter((x) => INSIGHT_CARDS.includes(x)))) : []),
     coachTier: (v) => oneOf(v, ['best', 'economy'], 'best'),
     coachConnection: (v) => oneOf(v, ['auto', 'ownKey', 'cloud'], 'auto'),
