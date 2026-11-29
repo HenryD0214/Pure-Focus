@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+
+<script>
+  /* Same early paint and safe fallback as the homepage. */
+  (function () {
+    var h = location.hash;
+    if (/^#(focus|reports|settings|calendar|signin)$/.test(h)) location.replace('https://purefocus.me/app.html' + h);
+    document.documentElement.classList.add('js');
+    setTimeout(function () { if (typeof Home === 'undefined') document.documentElement.classList.remove('js'); }, 2500);
+  })();
+</script>
+
+<!-- Title, description, indexing -->
+<title>Google Calendar &amp; Google Tasks Pomodoro Timer — Time-Block with PUREFOCUS: | Pure Focus</title>
+<meta name="description" content="Time-block your day in Google Calendar and turn blocks into Pomodoro sessions with the PUREFOCUS: event prefix. Read-only Google Calendar and Google Tasks import, with Tasks children as subtasks.">
+<link rel="canonical" href="https://purefocus.me/google-calendar-pomodoro.html">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta name="google-site-verification" content="ejVJGEmU9W2wMa5ySn_UHkmbHn4Gif2k2d47VwXTcLs" />
+
+<!-- Browser UI -->
+<meta name="theme-color" content="#07070a">
+<meta name="color-scheme" content="light dark">
+<meta name="referrer" content="no-referrer-when-downgrade">
+
+<!-- Social sharing (Open Graph and Twitter/X) -->
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Pure Focus">
+<meta property="og:url" content="https://purefocus.me/google-calendar-pomodoro.html">
+<meta property="og:title" content="Google Calendar & Google Tasks Pomodoro Timer | Pure Focus">
+<meta property="og:description" content="Time-block with the PUREFOCUS: prefix. Read-only Calendar and Tasks import, with subtasks from Tasks children.">
+<meta name="twitter:card" content="summary_large_image">
+
+<!-- Icons (real files so Google can find them) -->
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+
+<!-- Performance: same fonts and shared stylesheet as the homepage -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800&display=swap">
+
+<script>/* Early paint (v2-themes §8.1.3): the visitor's theme before the CSS paints. */
+try{var d=JSON.parse(localStorage.getItem('purefocus.v1')||'{}').settings||{};document.documentElement.dataset.pfTheme=d.themeID||'ember';}catch(e){document.documentElement.dataset.pfTheme='ember';}
+try{var mq=window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)');document.documentElement.dataset.theme=(mq&&mq.matches)?'light':'dark';}catch(e){document.documentElement.dataset.theme='dark';}</script>
+
+<link rel="stylesheet" href="css/themes.css?v=10302145">
+<link rel="stylesheet" href="home.css?v=11051008">
+
+<!-- Structured data -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Article",
+      "headline": "Google Calendar & Google Tasks Pomodoro Timer: Time-Blocking with PUREFOCUS:",
+      "description": "How to turn Google Calendar time blocks and Google Tasks into Pomodoro sessions with a read-only import.",
+      "url": "https://purefocus.me/google-calendar-pomodoro.html",
+      "datePublished": "2026-11-28",
+      "author": { "@type": "Organization", "name": "Pure Focus" },
+      "publisher": { "@type": "Organization", "name": "Pure Focus", "url": "https://purefocus.me/" }
+    },
+    {
+      "@type": "WebSite",
+      "name": "Pure Focus",
+      "url": "https://purefocus.me/"
+    }
+  ]
+}
+</script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+
+<div class="aurora" aria-hidden="true">
+  <span class="blob blob-1"></span>
+  <span class="blob blob-2"></span>
+  <span class="blob blob-3"></span>
+</div>
+
+<!-- ─────────────────────────  NAV  ───────────────────────── -->
+<header class="nav" id="nav">
+  <div class="container nav-inner">
+    <a class="brand" href="#top" aria-label="Pure Focus — back to top">
+      <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
+        <circle cx="16" cy="16" r="11" fill="none" stroke="currentColor" stroke-opacity=".28" stroke-width="3.5"/>
+        <circle cx="16" cy="16" r="11" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="52 17.2" transform="rotate(-90 16 16)"/>
+        <circle cx="5" cy="15.8" r="2.7" fill="#fff"/>
+        <circle cx="16" cy="16" r="2.3" fill="currentColor"/>
+      </svg>
+      <span class="brand-name">Pure Focus</span>
+    </a>
+    <nav class="nav-links" aria-label="Google page sections">
+      <a href="#prefix">PUREFOCUS:</a>
+      <a href="#readonly">Read-only</a>
+      <a href="#tasks">Tasks &amp; subtasks</a>
+      <a href="#steps">Get started</a>
+      <a href="#faq">FAQ</a>
+    </nav>
+    <a class="btn btn-primary btn-sm nav-cta" href="https://purefocus.me/app.html" data-returning="Continue to your timer">Open the app</a>
+  </div>
+</header>
+
+<main id="main">
+
+  <!-- ─────────────────────────  HERO  ───────────────────────── -->
+  <section class="hero hero-science" id="top" aria-labelledby="hero-title">
+    <span class="hero-halo" aria-hidden="true"></span>
+
+    <div class="container hero-grid">
+      <div class="hero-copy">
+        <p class="eyebrow"><span class="spark" aria-hidden="true"></span>Google Calendar &amp; Google Tasks Pomodoro timer</p>
+        <h1 id="hero-title">Time-block your day. Then actually <span class="grad">work</span> the blocks.</h1>
+        <p class="lead hero-lead">Put <b>PUREFOCUS:</b> at the front of a Google Calendar event and it becomes a task in Pure Focus, with its length turned into Pomodoros. Open Google Tasks arrive too, with their children as subtasks. Access is read-only.</p>
+        <div class="cta-row">
+          <a class="btn btn-primary btn-lg" href="#prefix">
+            Learn the prefix
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11m-4.5-4.5L15 10l-4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </a>
+          <a class="btn btn-glass btn-lg" href="https://purefocus.me/app.html">Open Pure Focus</a>
+        </div>
+        <div class="chip-row" aria-label="What to expect">
+          <span class="chip">PUREFOCUS: event prefix</span>
+          <span class="chip">Read-only sync</span>
+          <span class="chip">Tasks → subtasks</span>
+        </div>
+        <p class="fine">Written November 2026 · About 6 minutes to read</p>
+      </div>
+
+      <div class="ring-card glass glass-blur" aria-hidden="true">
+        <div class="glow"></div>
+        <div class="ring">
+          <svg viewBox="0 0 120 120">
+            <circle cx="60" cy="60" r="52" fill="none" stroke="rgba(140,130,125,.28)" stroke-width="7"/>
+            <circle cx="60" cy="60" r="52" fill="none" stroke="var(--accent)" stroke-width="7" stroke-linecap="round" stroke-dasharray="230 327" style="filter:drop-shadow(0 0 8px var(--accent))"/>
+          </svg>
+          <div class="c"><small>Focus</small><b>25:00</b></div>
+        </div>
+        <span class="float f1"><i></i>PUREFOCUS: Draft</span>
+        <span class="float f2"><i></i>50 min → 2</span>
+        <span class="float f3"><i></i>Read-only</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ─────────────────────────  SUMMARY  ───────────────────────── -->
+  <section class="section sum" id="summary" aria-labelledby="summary-title">
+    <div class="container">
+      <header class="section-head reveal">
+        <p class="eyebrow"><span class="spark" aria-hidden="true"></span>The short version</p>
+        <h2 id="summary-title">A time block becomes a task with one word.</h2>
+        <p class="lead">You keep planning in Google the way you always have. Pure Focus reads the parts you mark as focus work and leaves the rest alone.</p>
+      </header>
+
+      <div class="sum-list">
+        <div class="sum-row glass reveal">
+          <span class="sum-num">01</span>
+          <div class="sum-copy">
+            <h3>PUREFOCUS: prefix</h3>
+            <p>Start an event title with it, and the rest of the title becomes the task. Capitalisation and spacing are forgiving.</p>
+          </div>
+          <span class="pill ev-good">One word</span>
+        </div>
+        <div class="sum-row glass reveal">
+          <span class="sum-num">02</span>
+          <div class="sum-copy">
+            <h3>Length becomes estimate</h3>
+            <p>A 50-minute block is about two 25-minute Pomodoros. All-day events get a single session until you change it.</p>
+          </div>
+          <span class="pill ev-promise">Automatic</span>
+        </div>
+        <div class="sum-row glass reveal">
+          <span class="sum-num">03</span>
+          <div class="sum-copy">
+            <h3>Description carries detail</h3>
+            <p>Notes, links, “Type: Study” and “Location: Library” fields move across with the event.</p>
+          </div>
+          <span class="pill ev-good">Context kept</span>
+        </div>
+        <div class="sum-row glass reveal">
+          <span class="sum-num">04</span>
+          <div class="sum-copy">
+            <h3>Google Tasks, read-only</h3>
+            <p>Open tasks arrive with due dates and notes. A task's children become subtasks, up to eight.</p>
+          </div>
+          <span class="pill ev-promise">One-way</span>
+        </div>
+        <div class="sum-row glass reveal">
+          <span class="sum-num">05</span>
+          <div class="sum-copy">
+            <h3>Edits follow the event</h3>
+            <p>Change the title, day, length or description in Google and the open task updates. Your own changes stay until that field changes.</p>
+          </div>
+          <span class="pill ev-good">Stays in step</span>
+        </div>
+        <div class="sum-row glass reveal">
+          <span class="sum-num">06</span>
+          <div class="sum-copy">
+            <h3>No writes back</h3>
+            <p>Finishing a session never edits your Google event or completes a Google Task for you.</p>
+          </div>
+          <span class="pill ev-depends">By design</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ─────────────────────────  PREFIX  ───────────────────────── -->
+  <section class="section" id="prefix" aria-labelledby="prefix-title">
+    <div class="container split">
+      <div class="split-copy reveal">
+        <p class="eyebrow">01 · The PUREFOCUS: prefix</p>
+        <h2 id="prefix-title">Mark the blocks you mean to work.</h2>
+        <p class="lead">A calendar full of meetings is not a to-do list. The prefix is a small, deliberate signal.</p>
+        <p class="body">In Google Calendar, name an event <b>PUREFOCUS: Draft project brief</b>. Pure Focus strips the prefix, makes “Draft project brief” the task title, uses the event's day as its due date and turns the event's length into a Pomodoro estimate. Matching is forgiving: <b>PUREFOCUS:</b>, <b>PureFocus:</b> and <b>Pure Focus:</b> all work, with either kind of colon.</p>
+        <p class="body">Events from today through your upcoming horizon — seven days by default — are picked up. Past events are left alone. The event stays on your calendar as an event, so you still see your day exactly as you planned it. If you delete the task, that event is remembered and will not recreate it until you press <b>Add to Today's Tasks</b> on the event.</p>
+        <div class="verdict"><span class="pill ev-promise">Only what you mark</span><span><b>Good to know:</b> ordinary events without the prefix stay on the calendar. They do not become tasks, which keeps your list from filling up with meetings.</span></div>
+      </div>
+      <figure class="viz glass reveal">
+        <ul class="mini-tasks">
+          <li class="is-active"><span class="check" aria-hidden="true"></span><span class="t">Draft project brief<small>PUREFOCUS: · 50 min · 2 Pomodoros</small></span><span class="cat c1">Study</span><span class="pips"><i class="on"></i><i class="on"></i></span></li>
+          <li><span class="check" aria-hidden="true"></span><span class="t">Problem set 4<small>PUREFOCUS: · 75 min · 3 Pomodoros</small></span><span class="cat c2">Math</span><span class="pips"><i class="on"></i><i class="on"></i><i class="on"></i></span></li>
+          <li><span class="check" aria-hidden="true"></span><span class="t">Read chapter 6<small>PUREFOCUS: · all day · 1 Pomodoro</small></span><span class="cat c3">Reading</span><span class="pips"><i class="on"></i></span></li>
+        </ul>
+        <figcaption>Illustrative tasks. The event title and length set the name and starting estimate; you can change either.</figcaption>
+      </figure>
+    </div>
+    <div class="container"><div class="uses glass reveal"><span class="tag">Description fields</span><p>Put <b>Type: Study</b> or <b>Location: Library</b> in an event's description and Pure Focus uses them for the task's category and focus spot. The rest of the description becomes the task's notes.</p></div></div>
+  </section>
+
+  <!-- ─────────────────────────  READ-ONLY  ───────────────────────── -->
+  <section class="section" id="readonly" aria-labelledby="readonly-title">
+    <div class="container split split-rev">
+      <figure class="viz glass reveal">
+        <svg viewBox="0 0 520 280" role="img" aria-label="Google Calendar data flows one way into Pure Focus, with no changes written back">
+          <rect x="30" y="96" width="150" height="88" rx="18" class="f-brk" opacity=".2"/>
+          <rect x="30" y="96" width="150" height="88" rx="18" fill="none" class="s-brk" stroke-width="2"/>
+          <text class="svg-t t-ink" x="105" y="132" text-anchor="middle">Google</text>
+          <text class="svg-t t-mut" x="105" y="154" text-anchor="middle">Calendar · Tasks</text>
+
+          <rect x="340" y="96" width="150" height="88" rx="18" class="f-acc" opacity=".16"/>
+          <rect x="340" y="96" width="150" height="88" rx="18" fill="none" class="s-acc" stroke-width="2"/>
+          <text class="svg-t t-ink" x="415" y="132" text-anchor="middle">Pure Focus</text>
+          <text class="svg-t t-mut" x="415" y="154" text-anchor="middle">Today's Tasks</text>
+
+          <path d="M184 121h148m-8-6 8 6-8 6" fill="none" class="s-acc" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M332 168H184m8-6-8 6 8 6" fill="none" stroke="var(--hairline-strong)" stroke-width="2.5" stroke-dasharray="6 6" stroke-linecap="round" stroke-linejoin="round"/>
+          <text class="svg-t t-mut" x="258" y="108" text-anchor="middle">read-only scopes</text>
+          <text class="svg-t t-mut" x="258" y="194" text-anchor="middle">no writes back</text>
+          <text class="svg-t t-ink" x="260" y="244" text-anchor="middle">Completing a block is your call</text>
+        </svg>
+        <figcaption>Illustration of the one-way boundary. Google access asks only for Calendar and Tasks read-only scopes.</figcaption>
+      </figure>
+      <div class="split-copy reveal">
+        <p class="eyebrow">02 · Read-only by design</p>
+        <h2 id="readonly-title">Google stays Google. Pure Focus stays yours.</h2>
+        <p class="lead">You sign in to read, not to let one app rewrite the other.</p>
+        <p class="body">Direct Google import uses a sign-in that asks for <b>calendar.readonly</b> and <b>tasks.readonly</b>. That is it. Pure Focus cannot create, move or delete an event in Google, and it cannot complete a Google Task. Everything imported is copied into your task list, where you decide what to do next.</p>
+        <p class="body">If you use a Google Calendar's secret iCal address instead of signing in, the same one-way rule applies. That address is a password: keep it private. Some school accounts hide it, in which case Google sign-in is the cleaner route.</p>
+        <div class="verdict"><span class="pill ev-good">Straight answer</span><span><b>Why not write back?</b> because two calendars fighting over the same event is worse than one calm copy. Imported tasks are always editable locally.</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ─────────────────────────  TASKS  ───────────────────────── -->
+  <section class="section" id="tasks" aria-labelledby="tasks-title">
+    <div class="container">
+      <header class="section-head reveal">
+        <p class="eyebrow">03 · Google Tasks</p>
+        <h2 id="tasks-title">Your task list arrives with its structure intact.</h2>
+        <p class="lead">Google Tasks children are not flattened into noise. They become subtasks you can tick off inside the focus task.</p>
+      </header>
+
+      <div class="bento" data-stagger>
+        <article class="tile glass tile-4 reveal">
+          <div class="tile-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5.5 12.5 4 4 9-9"/></svg></div>
+          <h3>Open tasks only</h3>
+          <p>Unfinished Google Tasks are imported with title, notes and due date. Tasks already completed upstream are skipped.</p>
+          <span class="why">No clutter from old work</span>
+        </article>
+        <article class="tile glass tile-4 reveal">
+          <div class="tile-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h12M6 10h8M6 15h8M9 20h6"/></svg></div>
+          <h3>Children become subtasks</h3>
+          <p>A task with children arrives as a parent task with up to eight subtasks. Further children become top-level tasks instead of being lost.</p>
+          <span class="why">Structure preserved</span>
+        </article>
+        <article class="tile glass tile-4 reveal">
+          <div class="tile-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M4 12h16"/><circle cx="12" cy="12" r="8.5" fill="none"/></svg></div>
+          <h3>Updates are careful</h3>
+          <p>Title, notes and due date follow Google when they change there. A subtask you added by hand stays; completions you undo locally are respected.</p>
+          <span class="why">Your edits are not overwritten</span>
+        </article>
+        <article class="tile glass tile-7 reveal">
+          <div class="tile-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="3"/><path d="M7 9h10M7 13h10M7 17h6"/></svg></div>
+          <h3>A task that leaves Google keeps its history</h3>
+          <p>If a task disappears from the imported list, Pure Focus detaches it rather than deleting it. Its title, date and focus history stay, and you decide what to do with it.</p>
+          <div class="tile-visual fp" aria-hidden="true">
+            <div><small>Parent</small><b>Launch prep</b><span>from Google Tasks</span></div>
+            <div><small>Subtask 1</small><b>Draft copy</b><span>from a child task</span></div>
+            <div><small>Subtask 2</small><b>Check assets</b><span>from a child task</span></div>
+            <div><small>Your own</small><b>+ Add subtask</b><span>stays on updates</span></div>
+          </div>
+          <em class="example">Illustrative</em>
+        </article>
+        <article class="tile glass tile-5 reveal">
+          <div class="tile-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2.8 19h18.4L12 3Z"/><path d="M12 9v5m0 3h.01"/></svg></div>
+          <h3>No account needed for links</h3>
+          <p>Prefer not to sign in? A public iCal link or an .ics file still brings calendar events in. Only the direct Google Tasks import needs sign-in.</p>
+          <span class="why">Two ways in</span>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- ─────────────────────────  STEPS  ───────────────────────── -->
+  <section class="section" id="steps" aria-labelledby="steps-title">
+    <div class="container">
+      <header class="section-head reveal">
+        <p class="eyebrow">Get started</p>
+        <h2 id="steps-title">Time-block, mark, focus.</h2>
+        <p class="lead">A workflow that fits the way productivity users already plan.</p>
+      </header>
+      <ol class="steps steps-5" data-stagger>
+        <li class="step glass reveal"><span class="step-num">01</span><h3>Block the work</h3><p>In Google Calendar, give the work a real time slot instead of a wish.</p></li>
+        <li class="step glass reveal"><span class="step-num">02</span><h3>Add the prefix</h3><p>Name it “PUREFOCUS: …”. Add Type: or Location: in the description if useful.</p></li>
+        <li class="step glass reveal"><span class="step-num">03</span><h3>Connect Google</h3><p>Sign in with read-only scopes, or paste a private iCal link. Import Tasks if you use them.</p></li>
+        <li class="step glass reveal"><span class="step-num">04</span><h3>Open Today's Tasks</h3><p>Blocks and tasks arrive with estimates, notes and subtasks.</p></li>
+        <li class="step glass reveal"><span class="step-num">05</span><h3>Run the block</h3><p>Start a Pomodoro, take the break, and mark the real work done.</p></li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- ─────────────────────────  FAQ  ───────────────────────── -->
+  <section class="section" id="faq" aria-labelledby="faq-title">
+    <div class="container faq">
+      <header class="section-head faq-head reveal">
+        <p class="eyebrow">FAQ</p>
+        <h2 id="faq-title">Quick answers.</h2>
+        <p class="lead">The practical questions about prefix, permissions and updates.</p>
+      </header>
+      <div class="faq-list" data-stagger>
+        <details class="qa reveal">
+          <summary>Does the prefix have to be exactly “PUREFOCUS:”?</summary>
+          <p>No. Matching ignores capitals and extra spaces, so “PureFocus:” and “Pure Focus:” work too. A full-width colon works as well.</p>
+        </details>
+        <details class="qa reveal">
+          <summary>How is the number of Pomodoros decided?</summary>
+          <p>From the event's length divided by your focus length, 25 minutes by default, capped at twelve. A 50-minute block becomes two sessions. All-day events start at one.</p>
+        </details>
+        <details class="qa reveal">
+          <summary>Can Pure Focus change my Google events?</summary>
+          <p>No. Sign-in asks only for read-only Calendar and Tasks access. Completing or editing a task in Pure Focus never writes back to Google.</p>
+        </details>
+        <details class="qa reveal">
+          <summary>What happens to a Google Task I delete?</summary>
+          <p>Its local copy is detached, not destroyed, so its title, date and focus history remain. You can delete it yourself if you no longer want it.</p>
+        </details>
+        <details class="qa reveal">
+          <summary>Do all my Google Tasks come in?</summary>
+          <p>Open tasks from your lists do, with notes and due dates. Completed tasks are skipped, and children become subtasks up to eight per parent.</p>
+        </details>
+        <details class="qa reveal">
+          <summary>Can I use this without connecting my Google account?</summary>
+          <p>Yes for calendar events: add a public iCal link or import an .ics file. The prefix works on those events too. Only the direct Google Tasks import needs Google sign-in.</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <!-- ─────────────────────────  FINAL CTA  ───────────────────────── -->
+  <section class="section final" aria-labelledby="final-title">
+    <div class="container final-inner reveal">
+      <div class="orbit" aria-hidden="true">
+        <svg viewBox="0 0 200 200"><circle cx="100" cy="100" r="84" class="t"/><circle cx="100" cy="100" r="84" class="p" transform="rotate(-90 100 100)"/></svg>
+        <span class="orbit-dot"></span>
+      </div>
+      <h2 id="final-title">Plan in Google. Focus in Pure Focus.</h2>
+      <p class="lead">One prefix is the whole handshake. Free to start.</p>
+      <a class="btn btn-primary btn-lg" href="https://purefocus.me/app.html" data-returning="Continue to your timer">Open Pure Focus</a>
+    </div>
+  </section>
+
+</main>
+
+<!-- ─────────────────────────  FOOTER  ───────────────────────── -->
+<footer class="footer">
+  <div class="container footer-grid">
+    <div class="footer-brand">
+      <a class="brand" href="#top">
+        <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
+          <circle cx="16" cy="16" r="11" fill="none" stroke="currentColor" stroke-opacity=".28" stroke-width="3.5"/>
+          <circle cx="16" cy="16" r="11" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="52 17.2" transform="rotate(-90 16 16)"/>
+          <circle cx="5" cy="15.8" r="2.7" fill="#fff"/>
+          <circle cx="16" cy="16" r="2.3" fill="currentColor"/>
+        </svg>
+        <span class="brand-name">Pure Focus</span>
+      </a>
+      <p>A calm Pomodoro timer for the web and macOS.</p>
+      <p class="copy">© 2026 Pure Focus</p>
+    </div>
+    <nav class="footer-links" aria-label="Footer">
+      <h3>Explore</h3>
+      <a href="https://purefocus.me/app.html">Open the app</a>
+      <a href="https://purefocus.me/">Home</a>
+      <a href="pomodoro-timer-calendar-sync.html">Calendar sync hub</a>
+      <a href="canvas-pomodoro-timer.html">Canvas timer</a>
+      <a href="student-assignment-timer.html">Student assignment timer</a>
+      <a href="gamification.html">Gamification</a>
+      <a href="science.html">The science</a>
+    </nav>
+    <div class="footer-credits">
+      <h3>Credits</h3>
+      <p>Music by <a href="https://incompetech.com" rel="noopener" target="_blank">Kevin MacLeod</a>, licensed under <a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener" target="_blank">CC BY 4.0</a>; <a href="https://freemusicarchive.org/music/holiznacc0" rel="noopener" target="_blank">HoliznaCC0</a> (CC0); Ken Berman (used with permission); Kimiko Ishizaka and Musopen (public domain). <a href="assets/music/CREDITS.txt" target="_blank">Full track credits</a>.</p>
+      <p>Background videos from <a href="https://mixkit.co" rel="noopener" target="_blank">Mixkit (mixkit.co)</a>, <a id="mixkit-license" href="https://mixkit.co/license/#videoFree" rel="noopener" target="_blank">Mixkit Stock Video Free License</a>.</p>
+      <p class="clip-credits" id="clip-credits" hidden></p>
+    </div>
+  </div>
+</footer>
+
+<script src="js/config.js?v=10311900"></script>
+<script src="home.js?v=11051003" defer></script>
+</body>
+</html>

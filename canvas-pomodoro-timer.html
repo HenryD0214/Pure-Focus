@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+
+<script>
+  /* Same early paint and safe fallback as the homepage. */
+  (function () {
+    var h = location.hash;
+    if (/^#(focus|reports|settings|calendar|signin)$/.test(h)) location.replace('https://purefocus.me/app.html' + h);
+    document.documentElement.classList.add('js');
+    setTimeout(function () { if (typeof Home === 'undefined') document.documentElement.classList.remove('js'); }, 2500);
+  })();
+</script>
+
+<!-- Title, description, indexing -->
+<title>Pomodoro Timer for Canvas — Turn Assignments into Focus Sessions | Pure Focus</title>
+<meta name="description" content="Import your Canvas calendar feed into a Pomodoro timer. Assignments arrive from .ics, get automatic Pomodoro estimates and course-level task tags, then become today's focus work.">
+<link rel="canonical" href="https://purefocus.me/canvas-pomodoro-timer.html">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta name="google-site-verification" content="ejVJGEmU9W2wMa5ySn_UHkmbHn4Gif2k2d47VwXTcLs" />
+
+<!-- Browser UI -->
+<meta name="theme-color" content="#07070a">
+<meta name="color-scheme" content="light dark">
+<meta name="referrer" content="no-referrer-when-downgrade">
+
+<!-- Social sharing (Open Graph and Twitter/X) -->
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Pure Focus">
+<meta property="og:url" content="https://purefocus.me/canvas-pomodoro-timer.html">
+<meta property="og:title" content="Pomodoro Timer for Canvas | Pure Focus">
+<meta property="og:description" content="Automatic .ics assignment imports, Pomodoro estimates that learn per course, and course-level tagging.">
+<meta name="twitter:card" content="summary_large_image">
+
+<!-- Icons (real files so Google can find them) -->
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+
+<!-- Performance: same fonts and shared stylesheet as the homepage -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800&display=swap">
+
+<script>/* Early paint (v2-themes §8.1.3): the visitor's theme before the CSS paints. */
+try{var d=JSON.parse(localStorage.getItem('purefocus.v1')||'{}').settings||{};document.documentElement.dataset.pfTheme=d.themeID||'ember';}catch(e){document.documentElement.dataset.pfTheme='ember';}
+try{var mq=window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)');document.documentElement.dataset.theme=(mq&&mq.matches)?'light':'dark';}catch(e){document.documentElement.dataset.theme='dark';}</script>
+
+<link rel="stylesheet" href="css/themes.css?v=10302145">
+<link rel="stylesheet" href="home.css?v=11051008">
+
+<!-- Structured data -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Article",
+      "headline": "Pomodoro Timer for Canvas: Assignments, Estimates and Course Tags",
+      "description": "How Pure Focus turns a Canvas .ics calendar feed into Pomodoro sessions with automatic estimates and course-level task tagging.",
+      "url": "https://purefocus.me/canvas-pomodoro-timer.html",
+      "datePublished": "2026-11-28",
+      "author": { "@type": "Organization", "name": "Pure Focus" },
+      "publisher": { "@type": "Organization", "name": "Pure Focus", "url": "https://purefocus.me/" }
+    },
+    {
+      "@type": "WebSite",
+      "name": "Pure Focus",
+      "url": "https://purefocus.me/"
+    }
+  ]
+}
+</script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+
+<div class="aurora" aria-hidden="true">
+  <span class="blob blob-1"></span>
+  <span class="blob blob-2"></span>
+  <span class="blob blob-3"></span>
+</div>
+
+<!-- ─────────────────────────  NAV  ───────────────────────── -->
+<header class="nav" id="nav">
+  <div class="container nav-inner">
+    <a class="brand" href="#top" aria-label="Pure Focus — back to top">
+      <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
+        <circle cx="16" cy="16" r="11" fill="none" stroke="currentColor" stroke-opacity=".28" stroke-width="3.5"/>
+        <circle cx="16" cy="16" r="11" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="52 17.2" transform="rotate(-90 16 16)"/>
+        <circle cx="5" cy="15.8" r="2.7" fill="#fff"/>
+        <circle cx="16" cy="16" r="2.3" fill="currentColor"/>
+      </svg>
+      <span class="brand-name">Pure Focus</span>
+    </a>
+    <nav class="nav-links" aria-label="Canvas page sections">
+      <a href="#feed">The feed</a>
+      <a href="#estimate">Estimates</a>
+      <a href="#courses">Courses</a>
+      <a href="#steps">Get started</a>
+      <a href="#faq">FAQ</a>
+    </nav>
+    <a class="btn btn-primary btn-sm nav-cta" href="https://purefocus.me/app.html" data-returning="Continue to your timer">Open the app</a>
+  </div>
+</header>
+
+<main id="main">
+
+  <!-- ─────────────────────────  HERO  ───────────────────────── -->
+  <section class="hero hero-science" id="top" aria-labelledby="hero-title">
+    <span class="hero-halo" aria-hidden="true"></span>
+
+    <div class="container hero-grid">
+      <div class="hero-copy">
+        <p class="eyebrow"><span class="spark" aria-hidden="true"></span>Pomodoro timer for Canvas students</p>
+        <h1 id="hero-title">Canvas assignments, already broken into <span class="grad">Pomodoros</span>.</h1>
+        <p class="lead hero-lead">Paste your Canvas Calendar Feed once. Assignments arrive from the .ics feed with their due date, an estimated number of sessions, a course tag and a link back to the assignment page in Canvas.</p>
+        <div class="cta-row">
+          <a class="btn btn-primary btn-lg" href="#feed">
+            See how the import works
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11m-4.5-4.5L15 10l-4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </a>
+          <a class="btn btn-glass btn-lg" href="https://purefocus.me/app.html">Open Pure Focus</a>
+        </div>
+        <div class="chip-row" aria-label="What to expect">
+          <span class="chip">Automatic .ics import</span>
+          <span class="chip">Course-level tags</span>
+          <span class="chip">Estimates that learn</span>
+        </div>
+        <p class="fine">Written November 2026 · About 6 minutes to read</p>
+      </div>
+
+      <div class="ring-card glass glass-blur" aria-hidden="true">
+        <div class="glow"></div>
+        <div class="ring">
+          <svg viewBox="0 0 120 120">
+            <circle cx="60" cy="60" r="52" fill="none" stroke="rgba(140,130,125,.28)" stroke-width="7"/>
+            <circle cx="60" cy="60" r="52" fill="none" stroke="var(--accent)" stroke-width="7" stroke-linecap="round" stroke-dasharray="230 327" style="filter:drop-shadow(0 0 8px var(--accent))"/>
+          </svg>
+          <div class="c"><small>Focus</small><b>25:00</b></div>
+        </div>
+        <span class="float f1"><i></i>.ics feed</span>
+        <span class="float f2"><i></i>BIO 201</span>
+        <span class="float f3"><i></i>4 × 25 min</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ─────────────────────────  SUMMARY  ───────────────────────── -->
+  <section class="section sum" id="summary" aria-labelledby="summary-title">
+    <div class="container">
+      <header class="section-head reveal">
+        <p class="eyebrow"><span class="spark" aria-hidden="true"></span>The short version</p>
+        <h2 id="summary-title">What a Canvas feed gives the timer.</h2>
+        <p class="lead">Canvas already publishes your classes and due dates. Pure Focus reads that feed and does the small organisational work around it.</p>
+      </header>
+
+      <div class="sum-list">
+        <div class="sum-row glass reveal">
+          <span class="sum-num">01</span>
+          <div class="sum-copy">
+            <h3>Every course, one link</h3>
+            <p>A personal Calendar Feed covers all your courses, roughly 30 days back and a year ahead.</p>
+          </div>
+          <span class="pill ev-good">Automatic</span>
+        </div>
+        <div class="sum-row glass reveal">
+          <span class="sum-num">02</span>
+          <div class="sum-copy">
+            <h3>Assignments become tasks</h3>
+            <p>Due work is recognised from the feed and lands on Today's Tasks, not buried in a calendar view.</p>
+          </div>
+          <span class="pill ev-promise">Due-date aware</span>
+        </div>
+        <div class="sum-row glass reveal">
+          <span class="sum-num">03</span>
+          <div class="sum-copy">
+            <h3>Sessions estimated for you</h3>
+            <p>A starting guess from the assignment type and title, refined by how long similar work actually took you.</p>
+          </div>
+          <span class="pill ev-good">Learns per course</span>
+        </div>
+        <div class="sum-row glass reveal">
+          <span class="sum-num">04</span>
+          <div class="sum-copy">
+            <h3>Course split from the title</h3>
+            <p>Canvas titles like “Essay [HIST 110]” are separated into a clean title and a course tag.</p>
+          </div>
+          <span class="pill ev-promise">Course tag</span>
+        </div>
+        <div class="sum-row glass reveal">
+          <span class="sum-num">05</span>
+          <div class="sum-copy">
+            <h3>Links go to the assignment</h3>
+            <p>The feed often points at a calendar page; the ID and course are used to open the actual assignment instead.</p>
+          </div>
+          <span class="pill ev-good">Handy detail</span>
+        </div>
+        <div class="sum-row glass reveal">
+          <span class="sum-num">06</span>
+          <div class="sum-copy">
+            <h3>Read-only, always</h3>
+            <p>Canvas is not modified. Marking a task done in Pure Focus never submits an assignment or changes a grade.</p>
+          </div>
+          <span class="pill ev-depends">One-way</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ─────────────────────────  FEED  ───────────────────────── -->
+  <section class="section" id="feed" aria-labelledby="feed-title">
+    <div class="container split">
+      <div class="split-copy reveal">
+        <p class="eyebrow">01 · The feed</p>
+        <h2 id="feed-title">One Canvas link does the whole course load.</h2>
+        <p class="lead">Canvas has a built-in Calendar Feed. Copy it, paste it into Pure Focus, and the reading is done.</p>
+        <p class="body">In Canvas, open <b>Calendar</b>, click <b>Calendar Feed</b> in the right sidebar, copy the link and paste it into Pure Focus. The feed carries your classes and every assignment with a due date. Pure Focus recognises it as a Canvas feed by the <b>instructure.com</b> host and the feed path, so it can treat due work as assignments rather than plain events.</p>
+        <p class="body">The link is a secret: anyone who has it can read that calendar. It is stored in this browser, shown masked, and left out of exports. If you import a downloaded <b>.ics file</b> instead, the same parsing applies offline.</p>
+        <div class="verdict"><span class="pill ev-good">Refresh</span><span><b>What to expect:</b> Canvas-linked feeds re-check about once an hour, so a new assignment usually shows up within the hour. Changes you make on a task in Pure Focus stay yours.</span></div>
+      </div>
+      <div class="science-panel glass reveal">
+        <p class="eyebrow">Where to find it · 4 steps</p>
+        <ul class="mini-tasks">
+          <li><span class="check" aria-hidden="true"></span><span class="t">Open Calendar in Canvas<small>Your course calendar, not a single course's page</small></span></li>
+          <li><span class="check" aria-hidden="true"></span><span class="t">Click “Calendar Feed”<small>It sits in the right-hand sidebar</small></span></li>
+          <li><span class="check" aria-hidden="true"></span><span class="t">Copy the iCal link<small>It looks like …/feeds/calendars/user_….ics</small></span></li>
+          <li><span class="check" aria-hidden="true"></span><span class="t">Paste it into Pure Focus<small>Add it as a calendar source. That is the setup</small></span></li>
+        </ul>
+        <p class="status">No feed link? Your Canvas admin may have feeds turned off. An exported .ics file works too.</p>
+      </div>
+    </div>
+    <div class="container"><div class="uses glass reveal"><span class="tag">Honest note</span><p>This is an <b>import</b>, not a Canvas login. Pure Focus never submits work, reads grades, or writes anything back to Canvas.</p></div></div>
+  </section>
+
+  <!-- ─────────────────────────  ESTIMATE  ───────────────────────── -->
+  <section class="section" id="estimate" aria-labelledby="estimate-title">
+    <div class="container split split-rev">
+      <figure class="viz glass reveal">
+        <svg viewBox="0 0 520 300" role="img" aria-label="A Canvas assignment event is split into a clean title, a course tag, a due date and a Pomodoro estimate">
+          <rect x="26" y="24" width="468" height="62" rx="16" class="f-brk" opacity=".2"/>
+          <rect x="26" y="24" width="468" height="62" rx="16" fill="none" class="s-brk" stroke-width="2"/>
+          <text class="svg-t t-ink" x="48" y="64">Research essay [HIST 110]</text>
+          <text class="svg-t t-mut" x="470" y="64" text-anchor="end">.ics event</text>
+
+          <path d="M260 92v22m-6-6 6 6 6-6" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+
+          <rect x="26" y="126" width="222" height="64" rx="14" class="f-acc" opacity=".14"/>
+          <rect x="26" y="126" width="222" height="64" rx="14" fill="none" class="s-acc" stroke-width="2"/>
+          <text class="svg-t t-ink" x="46" y="152">Title</text>
+          <text class="svg-t t-mut" x="46" y="174">Research essay</text>
+
+          <rect x="272" y="126" width="222" height="64" rx="14" class="f-vio" opacity=".16"/>
+          <rect x="272" y="126" width="222" height="64" rx="14" fill="none" class="s-vio" stroke-width="2"/>
+          <text class="svg-t t-ink" x="292" y="152">Course tag</text>
+          <text class="svg-t t-mut" x="292" y="174">HIST 110</text>
+
+          <rect x="26" y="206" width="222" height="64" rx="14" class="f-acc" opacity=".14"/>
+          <rect x="26" y="206" width="222" height="64" rx="14" fill="none" class="s-acc" stroke-width="2"/>
+          <text class="svg-t t-ink" x="46" y="232">Due date</text>
+          <text class="svg-t t-mut" x="46" y="254">from the event</text>
+
+          <rect x="272" y="206" width="222" height="64" rx="14" class="f-brk" opacity=".26"/>
+          <rect x="272" y="206" width="222" height="64" rx="14" fill="none" class="s-brk" stroke-width="2"/>
+          <text class="svg-t t-ink" x="292" y="232">Estimate</text>
+          <text class="svg-t t-mut" x="292" y="254">4 × 25 min, editable</text>
+        </svg>
+        <figcaption>Illustration of how a Canvas event becomes a task. Estimates are a starting point, not a verdict on the assignment.</figcaption>
+      </figure>
+      <div class="split-copy reveal">
+        <p class="eyebrow">02 · Automatic Pomodoro estimation</p>
+        <h2 id="estimate-title">A sensible first guess, then your own data.</h2>
+        <p class="lead">You should not have to decide how many sessions an essay is before you start.</p>
+        <p class="body">Pure Focus reads the assignment kind from the title — exam, quiz, discussion or ordinary assignment — and uses a small baseline: exams get more sessions, discussions fewer, essays and research work get at least four, reading at least two. If Canvas provides points, those nudge the number as well. The result is capped at twelve sessions and always editable.</p>
+        <p class="body">Then it learns. For each course, Pure Focus compares the estimates you were given with the sessions you actually finished. Once you have a few completed assignments in that course, the median ratio becomes a gentle multiplier — between half and two and a half times — so a course that always takes you longer starts getting a bigger suggestion. You can override any estimate by hand.</p>
+        <div class="verdict"><span class="pill ev-promise">Plain English</span><span><b>No magic:</b> the estimate is a planning aid built from titles, points and your history. It cannot know the difficulty of a paper you have not opened.</span></div>
+      </div>
+    </div>
+    <div class="container"><div class="uses glass reveal"><span class="tag">You decide</span><p>Rate sessions and finish tasks honestly. That is the data the per-course estimate learns from; nothing is inferred from what you type in Canvas.</p></div></div>
+  </section>
+
+  <!-- ─────────────────────────  COURSES  ───────────────────────── -->
+  <section class="section" id="courses" aria-labelledby="courses-title">
+    <div class="container">
+      <header class="section-head reveal">
+        <p class="eyebrow">03 · Course-level tagging</p>
+        <h2 id="courses-title">The course is part of the task, not part of the title.</h2>
+        <p class="lead">Canvas writes course names into event titles. Pure Focus separates them so your list stays readable and your filters stay useful.</p>
+      </header>
+
+      <div class="bento" data-stagger>
+        <article class="tile glass tile-4 reveal">
+          <div class="tile-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg></div>
+          <h3>Clean titles</h3>
+          <p>“Problem set 3 [MATH 210]” becomes “Problem set 3” with MATH 210 kept as its own field.</p>
+          <span class="why">Split at the bracket</span>
+        </article>
+        <article class="tile glass tile-4 reveal">
+          <div class="tile-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.4 2.4 3.5 5.3 3.5 8.5s-1.1 6.1-3.5 8.5c-2.4-2.4-3.5-5.3-3.5-8.5S9.6 5.9 12 3.5Z"/></svg></div>
+          <h3>Course keys</h3>
+          <p>Course codes are normalised to lowercase keys, so the same course from a later feed is recognised as the same course.</p>
+          <span class="why">Stable grouping</span>
+        </article>
+        <article class="tile glass tile-4 reveal">
+          <div class="tile-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 18.5h16"/></svg></div>
+          <h3>Real assignment links</h3>
+          <p>The feed often links to a calendar view. The assignment ID and course are used to build a link to the assignment page.</p>
+          <span class="why">Where Canvas allows it</span>
+        </article>
+        <article class="tile glass tile-7 reveal">
+          <div class="tile-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V9m5 10V5m5 14v-7m5 7V7"/></svg></div>
+          <h3>An estimate that reflects each course</h3>
+          <p>Sessions you actually finish in a course feed back into its estimate. A lab that always takes three blocks stops being planned as one.</p>
+          <div class="tile-visual fp" aria-hidden="true">
+            <div><small>HIST 110</small><b>4 sessions</b><span>essays run long</span></div>
+            <div><small>MATH 210</small><b>2 sessions</b><span>close to baseline</span></div>
+            <div><small>BIO 201</small><b>3 sessions</b><span>lab reports</span></div>
+            <div><small>Overall</small><b>3 sessions</b><span>average across courses</span></div>
+          </div>
+          <em class="example">Illustrative</em>
+        </article>
+        <article class="tile glass tile-5 reveal">
+          <div class="tile-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2.8 19h18.4L12 3Z"/><path d="M12 9v5m0 3h.01"/></svg></div>
+          <h3>What stays honest</h3>
+          <p>Feeds can be incomplete. If your school hides a due date, the task will not appear. Pure Focus never invents assignments.</p>
+          <span class="why">Add a .ics file as a fallback</span>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- ─────────────────────────  STEPS  ───────────────────────── -->
+  <section class="section" id="steps" aria-labelledby="steps-title">
+    <div class="container">
+      <header class="section-head reveal">
+        <p class="eyebrow">Get started</p>
+        <h2 id="steps-title">From Canvas feed to first session.</h2>
+        <p class="lead">No login to Canvas, no browser extension, no copying due dates into a separate list.</p>
+      </header>
+      <ol class="steps steps-5" data-stagger>
+        <li class="step glass reveal"><span class="step-num">01</span><h3>Copy the feed link</h3><p>Canvas › Calendar › Calendar Feed › copy the iCal link.</p></li>
+        <li class="step glass reveal"><span class="step-num">02</span><h3>Add it in Pure Focus</h3><p>Paste the link as a calendar source, or import the same feed as a .ics file.</p></li>
+        <li class="step glass reveal"><span class="step-num">03</span><h3>Review Today's Tasks</h3><p>Assignments arrive with due dates, course tags, links and estimates.</p></li>
+        <li class="step glass reveal"><span class="step-num">04</span><h3>Adjust anything</h3><p>Change the estimate, category or focus spot. Dismiss work you will not do.</p></li>
+        <li class="step glass reveal"><span class="step-num">05</span><h3>Start the timer</h3><p>Finish a block, take the break, and let the next estimate learn from it.</p></li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- ─────────────────────────  FAQ  ───────────────────────── -->
+  <section class="section" id="faq" aria-labelledby="faq-title">
+    <div class="container faq">
+      <header class="section-head faq-head reveal">
+        <p class="eyebrow">FAQ</p>
+        <h2 id="faq-title">Canvas questions, answered.</h2>
+        <p class="lead">The things students ask before trusting a timer with their assignment list.</p>
+      </header>
+      <div class="faq-list" data-stagger>
+        <details class="qa reveal">
+          <summary>Do I have to log in to Canvas?</summary>
+          <p>No. You paste the Calendar Feed link that Canvas gives you. Pure Focus reads the calendar it publishes; it does not access your Canvas account.</p>
+        </details>
+        <details class="qa reveal">
+          <summary>Will marking a task done submit my assignment?</summary>
+          <p>No. Pure Focus is read-only toward Canvas. A done task means you finished your focus work; submitting still happens in Canvas.</p>
+        </details>
+        <details class="qa reveal">
+          <summary>How many Pomodoros will an assignment get?</summary>
+          <p>It starts from the assignment type, points and title: exams and essays get more, quizzes and discussions fewer. It is capped at twelve and refined by the sessions you finish in that course.</p>
+        </details>
+        <details class="qa reveal">
+          <summary>Why does my course appear as a tag instead of in the title?</summary>
+          <p>Because Canvas puts it in brackets at the end. Splitting it out keeps the task name short and lets estimates learn per course.</p>
+        </details>
+        <details class="qa reveal">
+          <summary>What if my school disables Calendar Feeds?</summary>
+          <p>Ask the school's Canvas admin. You can also export an .ics file where permitted and import that, or add the same due dates from another calendar you control.</p>
+        </details>
+        <details class="qa reveal">
+          <summary>Will class meetings clog my task list?</summary>
+          <p>No. Ordinary scheduled events stay on the calendar. Only due work becomes assignments, plus events you deliberately name with the PUREFOCUS: prefix.</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <!-- ─────────────────────────  FINAL CTA  ───────────────────────── -->
+  <section class="section final" aria-labelledby="final-title">
+    <div class="container final-inner reveal">
+      <div class="orbit" aria-hidden="true">
+        <svg viewBox="0 0 200 200"><circle cx="100" cy="100" r="84" class="t"/><circle cx="100" cy="100" r="84" class="p" transform="rotate(-90 100 100)"/></svg>
+        <span class="orbit-dot"></span>
+      </div>
+      <h2 id="final-title">Open Canvas. Copy one link. Start focusing.</h2>
+      <p class="lead">Let your assignments arrive ready to work on. Free to start.</p>
+      <a class="btn btn-primary btn-lg" href="https://purefocus.me/app.html" data-returning="Continue to your timer">Open Pure Focus</a>
+    </div>
+  </section>
+
+</main>
+
+<!-- ─────────────────────────  FOOTER  ───────────────────────── -->
+<footer class="footer">
+  <div class="container footer-grid">
+    <div class="footer-brand">
+      <a class="brand" href="#top">
+        <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
+          <circle cx="16" cy="16" r="11" fill="none" stroke="currentColor" stroke-opacity=".28" stroke-width="3.5"/>
+          <circle cx="16" cy="16" r="11" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="52 17.2" transform="rotate(-90 16 16)"/>
+          <circle cx="5" cy="15.8" r="2.7" fill="#fff"/>
+          <circle cx="16" cy="16" r="2.3" fill="currentColor"/>
+        </svg>
+        <span class="brand-name">Pure Focus</span>
+      </a>
+      <p>A calm Pomodoro timer for the web and macOS.</p>
+      <p class="copy">© 2026 Pure Focus</p>
+    </div>
+    <nav class="footer-links" aria-label="Footer">
+      <h3>Explore</h3>
+      <a href="https://purefocus.me/app.html">Open the app</a>
+      <a href="https://purefocus.me/">Home</a>
+      <a href="pomodoro-timer-calendar-sync.html">Calendar sync hub</a>
+      <a href="google-calendar-pomodoro.html">Google Calendar timer</a>
+      <a href="student-assignment-timer.html">Student assignment timer</a>
+      <a href="gamification.html">Gamification</a>
+      <a href="science.html">The science</a>
+    </nav>
+    <div class="footer-credits">
+      <h3>Credits</h3>
+      <p>Music by <a href="https://incompetech.com" rel="noopener" target="_blank">Kevin MacLeod</a>, licensed under <a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener" target="_blank">CC BY 4.0</a>; <a href="https://freemusicarchive.org/music/holiznacc0" rel="noopener" target="_blank">HoliznaCC0</a> (CC0); Ken Berman (used with permission); Kimiko Ishizaka and Musopen (public domain). <a href="assets/music/CREDITS.txt" target="_blank">Full track credits</a>.</p>
+      <p>Background videos from <a href="https://mixkit.co" rel="noopener" target="_blank">Mixkit (mixkit.co)</a>, <a id="mixkit-license" href="https://mixkit.co/license/#videoFree" rel="noopener" target="_blank">Mixkit Stock Video Free License</a>.</p>
+      <p class="clip-credits" id="clip-credits" hidden></p>
+    </div>
+  </div>
+</footer>
+
+<script src="js/config.js?v=10311900"></script>
+<script src="home.js?v=11051003" defer></script>
+</body>
+</html>

@@ -702,6 +702,9 @@ main, .footer { position: relative; z-index: 1; }
 .mini-tasks .is-done .t { color: var(--text-muted); text-decoration: line-through; }
 .mini-tasks .t { flex: 1; min-width: 0; display: flex; flex-direction: column; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .mini-tasks small { font-size: 11.5px; color: var(--text-muted); font-weight: 600; }
+/* Landing-page figures: allow task labels to wrap so a single-column split
+   can shrink below the nowrap min-content width on narrow screens. */
+.viz .mini-tasks .t, .viz .mini-tasks small { white-space: normal; overflow: visible; }
 .cat { font-size: 11px; font-weight: 800; padding: 3px 8px; border-radius: 7px; flex: none; }
 .cat.c1 { color: #c9b8f5; background: rgba(155, 126, 222, 0.2); }
 .cat.c2 { color: #a5d4f0; background: rgba(77, 168, 218, 0.2); }
