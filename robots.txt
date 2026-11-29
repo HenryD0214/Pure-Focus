@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://purefocus.me/sitemap.xml
