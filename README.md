@@ -25,8 +25,8 @@ python3 -m http.server 8765
 ```
 
 <!-- Local preview only: http://127.0.0.1:8765/ and http://127.0.0.1:8765/app.html -->
-Then open <https://henryd0214.github.io/Pure-Focus/> for the homepage, or
-<https://henryd0214.github.io/Pure-Focus/app.html> for the app. (The hosted origin
+Then open <https://purefocus.me/> for the homepage, or
+<https://purefocus.me/app.html> for the app. (The hosted origin
 is in the Supabase redirect allow-list and in the Google
 Calendar/Tasks OAuth client.)
 
@@ -242,7 +242,7 @@ One-time setup:
    signs in, but sync reports "setup needed" in Settings › Calendar & Accounts.
 2. Under **Authentication › URL Configuration**, set the **Site URL** to the
    production origin and add this **Redirect URL**:
-   - `https://henryd0214.github.io/Pure-Focus/**`
+   - `https://purefocus.me/**`
    <!-- Local preview only: http://localhost:8765/** and http://127.0.0.1:8765/** -->
 3. Under **Authentication › Providers**, enable **Google** and **Email**. For
    Google, paste the OAuth client ID and secret from the Google Cloud console
@@ -272,7 +272,7 @@ access to calendars and tasks. One-time setup, in the Google Cloud project
 3. Open **APIs & Services › Credentials › Create credentials › OAuth client
    ID**, choose application type **Web application**, and add these
    **Authorised JavaScript origins**:
-   - `https://henryd0214.github.io`
+   - `https://purefocus.me`
    <!-- Local preview only: http://localhost:8765 and http://127.0.0.1:8765 -->
 
    No redirect URI and no client secret are needed (the site uses Google
@@ -307,12 +307,12 @@ cd ~/PureFocus/Web/Tools
 python3 -m http.server 8765 --directory ~/PureFocus/Web/Site &   # if not running
 
 # a screenshot (the 6th argument is injected at document start, e.g. seed.js)
-python3 -I shot.py "https://henryd0214.github.io/Pure-Focus/app.html" /tmp/out.png 1440 900 5 "$(cat seed.js)"
+python3 -I shot.py "https://purefocus.me/app.html" /tmp/out.png 1440 900 5 "$(cat seed.js)"
 # Local preview only: python3 -I shot.py "http://127.0.0.1:8765/app.html" ...
 
 # the self-test: run it once the app has started, then read the result back
 # Local preview only: python3 -I shot.py "http://127.0.0.1:8765/app.html" ...
-python3 -I shot.py "https://henryd0214.github.io/Pure-Focus/app.html" /tmp/out.png 1440 900 7 \
+python3 -I shot.py "https://purefocus.me/app.html" /tmp/out.png 1440 900 7 \
   "document.addEventListener('DOMContentLoaded',function(){setTimeout(function(){window.__st=$(cat selftest.js)},2500);});" \
   "String(window.__st)"
 ```

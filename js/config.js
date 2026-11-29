@@ -2,7 +2,7 @@
 const Config = Object.freeze({
   // Canonical hosted address. Every site link, redirect and OAuth return uses this,
   // never a localhost preview URL.
-  SITE_URL: 'https://henryd0214.github.io/Pure-Focus/',
+  SITE_URL: 'https://purefocus.me/',
   // Read-only Google Calendar and Tasks import. Account sign-in is separate and
   // uses the Supabase project below. Paste a Google "Web application" OAuth
   // client ID here to turn the import on.

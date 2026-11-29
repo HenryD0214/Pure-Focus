@@ -95,7 +95,7 @@ const Cloud = (() => {
   function timeZone() { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'; } catch (_) { return 'UTC'; } }
   function mockMode() { try { return Profile.mockMode(); } catch (_) { return ''; } }
   function siteURL(path) {
-    const base = (typeof Config !== 'undefined' && Config.SITE_URL) || 'https://henryd0214.github.io/Pure-Focus/';
+    const base = (typeof Config !== 'undefined' && Config.SITE_URL) || 'https://purefocus.me/';
     return base.replace(/\/?$/, '/') + String(path || '').replace(/^\//, '');
   }
   /* Where OAuth / email links come back to: the hosted page, without auth params or hash. */

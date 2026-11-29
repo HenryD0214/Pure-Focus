@@ -5,7 +5,7 @@ serve.py — the Pure Focus local server (reference implementation for v2-calend
 Replaces `python3 -m http.server 8765`. Python standard library only; runs on
 macOS /usr/bin/python3 (3.9, LibreSSL) and python.org 3.10+.
 
-  python3 serve.py              -> https://henryd0214.github.io/Pure-Focus/  (local server binds 127.0.0.1 only)
+  python3 serve.py              -> https://purefocus.me/  (local server binds 127.0.0.1 only)
   # Local preview only: http://localhost:8765/
   python3 serve.py --port 8792  -> another port (agents: never use 8765)
   python3 serve.py --open       -> also opens the browser
@@ -472,7 +472,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         allowed_origins = {"http://" + h for h in allowed_hosts}
         if (self.headers.get("Host") or "").lower() not in allowed_hosts:
             # Local preview only: raise ProxyError(403, "forbidden", "Open Pure Focus at http://localhost:%d/." % port)
-            raise ProxyError(403, "forbidden", "Open Pure Focus at https://henryd0214.github.io/Pure-Focus/.")
+            raise ProxyError(403, "forbidden", "Open Pure Focus at https://purefocus.me/.")
         if self.headers.get("X-PF-Proxy") != "1":
             raise ProxyError(403, "forbidden", "Missing X-PF-Proxy header.")
         origin = self.headers.get("Origin")
@@ -671,7 +671,7 @@ def main(argv=None):
     args = ap.parse_args(argv)
     srv = Server(("127.0.0.1", args.port), args.root)
     # Local preview only: url = "http://localhost:%d/" % args.port
-    url = "https://henryd0214.github.io/Pure-Focus/"
+    url = "https://purefocus.me/"
     print("Pure Focus is hosted at %s  (app: %sapp.html)  ·  Ctrl-C stops the local proxy" % (url, url))
     if not srv.tls_ok:
         print("Warning: no HTTPS root certificates found, so calendar links can't load.\n"

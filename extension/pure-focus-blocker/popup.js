@@ -24,7 +24,7 @@
   $('edit').addEventListener('click', (e) => {
     e.preventDefault();
     // Local preview only: const origin = (st.web && st.web.origin) || 'http://127.0.0.1:8765';
-    const origin = (st.web && st.web.origin) || 'https://henryd0214.github.io/Pure-Focus';
+    const origin = (st.web && st.web.origin) || 'https://purefocus.me';
     chrome.tabs.create({ url: origin + '/app.html#settings' });
   });
   // "Connect this site" (hosted Pure Focus only; P2): the page must declare <meta name="pure-focus-app" content="1">.
