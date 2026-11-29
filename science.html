@@ -52,7 +52,7 @@ try{var d=JSON.parse(localStorage.getItem('purefocus.v1')||'{}').settings||{};do
 try{var mq=window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)');document.documentElement.dataset.theme=(mq&&mq.matches)?'light':'dark';}catch(e){document.documentElement.dataset.theme='dark';}</script>
 
 <link rel="stylesheet" href="css/themes.css?v=10302145">
-<link rel="stylesheet" href="home.css?v=11051006">
+<link rel="stylesheet" href="home.css?v=11051007">
 
 <!-- Structured data -->
 <script type="application/ld+json">
@@ -136,30 +136,19 @@ try{var mq=window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)')
         <p class="fine">Reviewed November 2026 · About 8 minutes to read</p>
       </div>
 
-      <!-- The original science hero card, redrawn with homepage gradients and ring styling. -->
-      <div class="demo glass glass-blur ring-card" role="group" aria-label="What Pure Focus is built around">
-        <span class="glow" aria-hidden="true"></span>
-        <div class="demo-head">
-          <span class="demo-badge"><span class="live-dot" aria-hidden="true"></span>Evidence at a glance</span>
-          <span class="ring-year">2026</span>
-        </div>
-
-        <div class="demo-ring">
-          <svg viewBox="0 0 280 280" aria-hidden="true">
-            <circle class="ring-track" cx="140" cy="140" r="124" fill="none" stroke-width="14"/>
-            <circle class="ring-arc" cx="140" cy="140" r="124" fill="none" stroke-width="14" stroke-linecap="round"
-                    stroke-dasharray="545 235" transform="rotate(-90 140 140)"/>
+      <!-- Copied from the original science page; styled with homepage tokens. -->
+      <div class="ring-card glass glass-blur" aria-hidden="true">
+        <div class="glow"></div>
+        <div class="ring">
+          <svg viewBox="0 0 120 120">
+            <circle cx="60" cy="60" r="52" fill="none" stroke="rgba(140,130,125,.28)" stroke-width="7"/>
+            <circle cx="60" cy="60" r="52" fill="none" stroke="var(--accent)" stroke-width="7" stroke-linecap="round" stroke-dasharray="230 327" style="filter:drop-shadow(0 0 8px var(--accent))"/>
           </svg>
-          <div class="ring-center">
-            <span class="ring-mode">Focus</span>
-            <span class="ring-time">9</span>
-            <span class="ring-round">published sources</span>
-          </div>
+          <div class="c"><small>Focus</small><b>18:42</b></div>
         </div>
-
-        <span class="float float-1">Wordless music</span>
-        <span class="float float-2">Calm scene</span>
-        <span class="float float-3">Real breaks</span>
+        <span class="float f1"><i></i>Wordless music</span>
+        <span class="float f2"><i></i>Calm scene</span>
+        <span class="float f3"><i></i>Real breaks</span>
       </div>
     </div>
   </section>

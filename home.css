@@ -1431,44 +1431,51 @@ main, .footer { position: relative; z-index: 1; }
 }
 .fine { margin-top: 16px; font-size: 12.5px; font-weight: 600; color: var(--text-muted); }
 
-.ring-card { --ring: var(--focus-tint); min-height: 430px; overflow: visible; }
+.ring-card {
+  width: 100%; max-width: 440px; justify-self: end;
+  padding: 34px; min-height: 430px;
+  display: grid; place-items: center; overflow: hidden;
+}
 .ring-card .glow {
-  position: absolute; inset: 12%; z-index: 0;
-  border-radius: 50%;
-  background: radial-gradient(closest-side, color-mix(in srgb, var(--ring) 34%, transparent), transparent);
-  filter: blur(30px); pointer-events: none;
+  position: absolute; inset: 0; z-index: 0;
+  background:
+    radial-gradient(ellipse at 25% 30%, color-mix(in srgb, var(--focus-tint) 38%, transparent), transparent 60%),
+    radial-gradient(ellipse at 80% 75%, color-mix(in srgb, var(--longbreak-tint) 30%, transparent), transparent 60%);
+  filter: blur(30px); animation: breathe 9s ease-in-out infinite alternate;
 }
-.ring-card .demo-head, .ring-card .demo-ring, .ring-card .float { position: relative; z-index: 1; }
-.ring-card .demo-ring { width: min(100%, 292px); margin: 18px auto 12px; }
-.ring-card .ring-arc {
-  stroke-dasharray: 545 235;
-  filter: drop-shadow(0 0 12px color-mix(in srgb, var(--ring) 75%, transparent));
+@keyframes breathe { from { opacity: .55; transform: scale(1); } to { opacity: 1; transform: scale(1.08); } }
+
+.ring { position: relative; z-index: 1; width: 250px; height: 250px; }
+.ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.ring .c { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.ring .c small {
+  color: color-mix(in srgb, var(--accent) 70%, white);
+  font-weight: 900; text-transform: uppercase; letter-spacing: .14em; font-size: 13px;
 }
-.ring-card .ring-time { font-size: clamp(58px, 7vw, 72px); }
-.ring-year {
-  font: 700 12px/1 var(--mono); letter-spacing: .08em;
-  color: var(--text-muted);
-}
+.ring .c b { font-size: 58px; letter-spacing: -.04em; font-weight: 900; color: var(--text-primary); }
+
 .float {
   position: absolute; z-index: 2;
-  display: inline-flex; align-items: center; gap: 8px;
-  padding: 8px 12px; border-radius: var(--radius-pill);
-  background: rgba(12, 12, 16, 0.72);
+  padding: 9px 15px; border-radius: var(--radius-pill);
+  background: rgba(14, 14, 18, 0.72);
   border: 1px solid var(--hairline-strong);
-  box-shadow: 0 10px 26px -12px rgba(0, 0, 0, 0.9);
+  color: var(--text-secondary); font-size: 13px; font-weight: 800;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
   backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
-  color: var(--text-primary); font-size: 12.5px; font-weight: 800;
   white-space: nowrap;
+  animation: bob 6s ease-in-out infinite alternate;
 }
-.float::before {
-  content: ""; width: 7px; height: 7px; flex: none; border-radius: 50%;
-  background: var(--accent); box-shadow: 0 0 10px var(--accent);
+.float i {
+  display: inline-block; width: 8px; height: 8px; border-radius: 50%;
+  margin-right: 8px; background: var(--accent);
 }
-.float-1 { left: -14px; top: 27%; }
-.float-2 { right: -16px; top: 47%; }
-.float-3 { left: 2px; bottom: 17%; }
-.float-2::before { background: var(--break-tint); box-shadow: 0 0 10px var(--break-tint); }
-.float-3::before { background: var(--longbreak-tint); box-shadow: 0 0 10px var(--longbreak-tint); }
+.f1 { left: 20px; top: 46px; }
+.f2 { right: 18px; top: 120px; animation-delay: -2s; }
+.f2 i { background: var(--break-tint); }
+.f3 { left: 30px; bottom: 56px; animation-delay: -4s; }
+.f3 i { background: var(--longbreak-tint); }
+@keyframes bob { from { transform: translateY(-5px); } to { transform: translateY(6px); } }
+@media (prefers-reduced-motion: reduce) { .ring-card .glow, .float { animation: none; } }
 
 .sum-list { display: grid; gap: 12px; max-width: 980px; margin: 0 auto; }
 .sum-row {
@@ -1491,9 +1498,13 @@ main, .footer { position: relative; z-index: 1; }
 .sum-row > .pill { justify-self: end; }
 
 @media (max-width: 640px) {
-  .ring-card { min-height: 0; padding-bottom: 22px; }
-  .ring-card .demo-ring { width: min(100%, 240px); }
-  .float { position: static; margin: 5px; }
+  .ring-card { min-height: 400px; padding: 28px; }
+  .ring { width: 220px; height: 220px; }
+  .ring .c b { font-size: 50px; }
+  .float { padding: 8px 12px; font-size: 12px; }
+  .f1 { left: 12px; }
+  .f2 { right: 12px; }
+  .f3 { left: 18px; }
 }
 
 .pill {
