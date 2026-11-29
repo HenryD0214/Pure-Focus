@@ -55,7 +55,7 @@ try{var d=JSON.parse(localStorage.getItem('purefocus.v1')||'{}').settings||{};do
 try{var mq=window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)');document.documentElement.dataset.theme=(mq&&mq.matches)?'light':'dark';}catch(e){document.documentElement.dataset.theme='dark';}</script>
 
 <link rel="stylesheet" href="css/themes.css?v=10302145">
-<link rel="stylesheet" href="home.css?v=11051008">
+<link rel="stylesheet" href="home.css?v=11051009">
 
 <!-- Structured data -->
 <script type="application/ld+json">
@@ -92,7 +92,7 @@ try{var mq=window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)')
 <!-- ─────────────────────────  NAV  ───────────────────────── -->
 <header class="nav" id="nav">
   <div class="container nav-inner">
-    <a class="brand" href="#top" aria-label="Pure Focus — back to top">
+    <a class="brand" href="https://purefocus.me/" title="Pure Focus home" aria-label="Pure Focus home">
       <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
         <circle cx="16" cy="16" r="11" fill="none" stroke="currentColor" stroke-opacity=".28" stroke-width="3.5"/>
         <circle cx="16" cy="16" r="11" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="52 17.2" transform="rotate(-90 16 16)"/>
@@ -222,6 +222,50 @@ try{var mq=window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)')
             <em>On the clock</em>
           </li>
         </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ─────────────────────────  GUIDES  ───────────────────────── -->
+  <section class="section section-tight" id="guides" aria-labelledby="guides-title">
+    <div class="container">
+      <header class="section-head reveal">
+        <p class="eyebrow">Explore</p>
+        <h2 id="guides-title">Small guides for the details.</h2>
+        <p class="lead">Pick the piece you want to set up, then get back to work.</p>
+      </header>
+
+      <div class="bento guides" data-stagger>
+        <article class="tile glass tile-guide reveal">
+          <div class="tile-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></div>
+          <h3>Calendar sync</h3>
+          <p>One place to compare every calendar path.</p>
+          <a class="btn btn-glass btn-sm" href="pomodoro-timer-calendar-sync.html">Open guide <span aria-hidden="true">→</span></a>
+        </article>
+        <article class="tile glass tile-guide reveal">
+          <div class="tile-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 9.5 12 5l9.5 4.5L12 14 2.5 9.5Z"/><path d="M6.5 11.4v4.3c0 1.2 2.5 2.8 5.5 2.8s5.5-1.6 5.5-2.8v-4.3M21.5 9.5v5"/></svg></div>
+          <h3>Canvas timer</h3>
+          <p>Assignments become timed Pomodoros.</p>
+          <a class="btn btn-glass btn-sm" href="canvas-pomodoro-timer.html">Open guide <span aria-hidden="true">→</span></a>
+        </article>
+        <article class="tile glass tile-guide reveal">
+          <div class="tile-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.7 9.8h16.6M8.3 3.3v3.2M15.7 3.3v3.2"/><path d="m9 14.6 2.2 2.2 4-4.2"/></svg></div>
+          <h3>Google Calendar</h3>
+          <p>Time blocks with the PUREFOCUS: prefix.</p>
+          <a class="btn btn-glass btn-sm" href="google-calendar-pomodoro.html">Open guide <span aria-hidden="true">→</span></a>
+        </article>
+        <article class="tile glass tile-guide reveal">
+          <div class="tile-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 9 12 4l8.5 5M4.5 9.5h15M6 10v7M10 10v7M14 10v7M18 10v7M3.5 19.5h17"/></svg></div>
+          <h3>Student planner</h3>
+          <p>Blackbaud, Apple and Outlook homework.</p>
+          <a class="btn btn-glass btn-sm" href="student-assignment-timer.html">Open guide <span aria-hidden="true">→</span></a>
+        </article>
+        <article class="tile glass tile-guide reveal">
+          <div class="tile-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.6 5.6L20.5 9l-4.2 4.2 1 6-5.3-2.9-5.3 2.9 1-6L3.5 9l5.9-.4L12 3Z"/></svg></div>
+          <h3>Gamification</h3>
+          <p>XP, streaks, quests and friends.</p>
+          <a class="btn btn-glass btn-sm" href="gamification.html">Open guide <span aria-hidden="true">→</span></a>
+        </article>
       </div>
     </div>
   </section>

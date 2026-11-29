@@ -544,6 +544,7 @@ main, .footer { position: relative; z-index: 1; }
 /* ───────────────────────────  SECTIONS  ─────────────────────────── */
 
 .section { position: relative; padding: clamp(72px, 10vw, 128px) 0; }
+.section-tight { padding: clamp(48px, 6vw, 76px) 0; }
 .section-head { max-width: 700px; margin: 0 auto clamp(40px, 5vw, 60px); text-align: center; }
 .section-head .eyebrow { justify-content: center; }
 .section-head h2 { text-wrap: balance; }
@@ -658,6 +659,15 @@ main, .footer { position: relative; z-index: 1; }
 }
 .tile-link span { display: inline-block; transition: transform .2s var(--ease-out); }
 .tile-link:hover span { transform: translateX(3px); }
+
+/* ── Compact guide cards (homepage) ── */
+.guides { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
+.tile-guide { min-height: 0; padding: 18px; }
+.tile-guide .tile-icon { width: 34px; height: 34px; border-radius: 11px; }
+.tile-guide .tile-icon svg { width: 18px; height: 18px; }
+.tile-guide h3 { margin: 14px 0 6px; font-size: 17px; }
+.tile-guide p { margin: 0; color: var(--text-secondary); font-size: 13.5px; line-height: 1.5; }
+.tile-guide .btn { margin-top: auto; align-self: flex-start; }
 
 /* cycle bar */
 .cycle-bar { display: flex; gap: 4px; height: 40px; }
