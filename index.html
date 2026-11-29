@@ -1,6 +1,9 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+
 <script>
   /* Legacy app links (index.html#reports etc.) now live in app.html. */
   (function () {
@@ -12,30 +15,70 @@
     setTimeout(function () { if (typeof Home === 'undefined') document.documentElement.classList.remove('js'); }, 2500);
   })();
 </script>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Pure Focus — A beautiful Pomodoro timer</title>
+
+<!-- Title, description, indexing -->
+<title>Pure Focus: Free Pomodoro Timer with Tasks, Calendar &amp; Music</title>
+<meta name="description" content="Free Pomodoro timer with tasks, calendar sync, calming scenes and focus music. See when you focus best with your Focus Fingerprint. Start in one click.">
+<link rel="canonical" href="https://purefocus.me/">
+<meta name="robots" content="index, follow, max-image-preview:large">
 <meta name="google-site-verification" content="ejVJGEmU9W2wMa5ySn_UHkmbHn4Gif2k2d47VwXTcLs" />
-<meta name="description" content="Pure Focus is a free Pomodoro timer that makes it easy to start working and stay there. Calming scenes, focus music, your assignments and calendar, and a clear picture of when you focus best.">
+
+<!-- Browser UI -->
 <meta name="theme-color" content="#07070a">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer-when-downgrade">
+
+<!-- Social sharing (Open Graph and Twitter/X) -->
 <meta property="og:type" content="website">
-<meta property="og:title" content="Pure Focus — A beautiful Pomodoro timer">
-<meta property="og:description" content="A free Pomodoro timer with calming scenes, focus music, your calendar and tasks, and a Focus Fingerprint that shows when you focus best. Sync across your devices.">
-<meta property="og:image" content="https://assets.mixkit.co/videos/5036/5036-thumb-720-0.jpg">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='11' fill='none' stroke='%23e8482b' stroke-width='4' stroke-linecap='round' stroke-dasharray='50 20' transform='rotate(-90 16 16)'/%3E%3C/svg%3E">
+<meta property="og:site_name" content="Pure Focus">
+<meta property="og:url" content="https://purefocus.me/">
+<meta property="og:title" content="Pure Focus: Free Pomodoro Timer with Tasks, Calendar &amp; Music">
+<meta property="og:description" content="A free Pomodoro timer with calming scenes, focus music, your calendar and tasks, and a Focus Fingerprint that shows when you focus best.">
+<meta property="og:image" content="https://purefocus.me/assets/og-image.png">
+<meta name="twitter:card" content="summary_large_image">
+
+<!-- Icons (real files so Google can find them) -->
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+
+<!-- Performance -->
 <link rel="preconnect" href="https://assets.mixkit.co" crossorigin>
 <link rel="preload" as="image" href="https://assets.mixkit.co/videos/5036/5036-thumb-720-0.jpg" fetchpriority="high">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800&display=swap">
+
 <script>/* Early paint (v2-themes §8.1.3): the visitor's theme before the CSS paints. The homepage
    follows the system's light/dark preference — there is no theme switch. */
 try{var d=JSON.parse(localStorage.getItem('purefocus.v1')||'{}').settings||{};document.documentElement.dataset.pfTheme=d.themeID||'ember';}catch(e){document.documentElement.dataset.pfTheme='ember';}
 try{var mq=window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)');document.documentElement.dataset.theme=(mq&&mq.matches)?'light':'dark';}catch(e){document.documentElement.dataset.theme='dark';}</script>
+
 <link rel="stylesheet" href="css/themes.css?v=10302145">
 <link rel="stylesheet" href="home.css?v=11051004">
+
+<!-- Structured data -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebSite",
+      "name": "Pure Focus",
+      "url": "https://purefocus.me/"
+    },
+    {
+      "@type": "SoftwareApplication",
+      "name": "Pure Focus",
+      "url": "https://purefocus.me/",
+      "applicationCategory": "ProductivityApplication",
+      "operatingSystem": "Web",
+      "description": "A free Pomodoro timer with tasks, calendar, focus music and calming scenes.",
+      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+    }
+  ]
+}
+</script>
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
