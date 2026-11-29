@@ -55,7 +55,7 @@ try{var d=JSON.parse(localStorage.getItem('purefocus.v1')||'{}').settings||{};do
 try{var mq=window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)');document.documentElement.dataset.theme=(mq&&mq.matches)?'light':'dark';}catch(e){document.documentElement.dataset.theme='dark';}</script>
 
 <link rel="stylesheet" href="css/themes.css?v=10302145">
-<link rel="stylesheet" href="home.css?v=11051004">
+<link rel="stylesheet" href="home.css?v=11051006">
 
 <!-- Structured data -->
 <script type="application/ld+json">
@@ -103,6 +103,7 @@ try{var mq=window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)')
     </a>
     <nav class="nav-links" aria-label="Homepage sections">
       <a href="#features">Features</a>
+      <a href="#science">Science</a>
       <a href="#schedule">Calendar</a>
       <a href="#faq">FAQ</a>
     </nav>
@@ -183,6 +184,44 @@ try{var mq=window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)')
           <span class="scene-switch-label">Scene</span>
           <div class="scene-dots" id="scene-dots" role="group" aria-label="Hero background scene"></div>
         </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ─────────────────────────  SCIENCE  ───────────────────────── -->
+  <section class="section science-strip" id="science" aria-labelledby="science-title">
+    <div class="container">
+      <div class="science-band glass reveal">
+        <div class="science-copy">
+          <p class="eyebrow">The science of focus</p>
+          <h2 id="science-title">Scenes and music, chosen with science.</h2>
+          <p class="lead">Not just a nice backdrop. Pure Focus is built around what attention research supports: wordless sound that stays out of your way, calm nature scenes that give your eyes a break, and short breaks that keep you steady. Where the evidence is mixed, we say so.</p>
+          <div class="cta-row">
+            <a class="btn btn-primary btn-lg" href="science.html">
+              See the science
+              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11m-4.5-4.5L15 10l-4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </a>
+            <span class="science-note">9 sources · live sound demos · honest caveats</span>
+          </div>
+        </div>
+
+        <ul class="science-facts" aria-label="What the research supports">
+          <li>
+            <span class="fact-icon" aria-hidden="true">♪</span>
+            <span><b>Wordless music</b><small>Lyrics compete with reading and writing. Our tracks and ambience stay out of the way.</small></span>
+            <em>Fairly consistent</em>
+          </li>
+          <li>
+            <span class="fact-icon" aria-hidden="true">✦</span>
+            <span><b>Calming scenes</b><small>Even brief views of nature can restore attention. Our scenes give your eyes somewhere gentle to rest.</small></span>
+            <em>Promising</em>
+          </li>
+          <li>
+            <span class="fact-icon" aria-hidden="true">↻</span>
+            <span><b>Real breaks</b><small>Short, regular breaks help you come back to the next round steady.</small></span>
+            <em>Promising</em>
+          </li>
+        </ul>
       </div>
     </div>
   </section>
@@ -542,6 +581,7 @@ try{var mq=window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)')
       <a href="https://purefocus.me/app.html">Open the app</a>
       <a href="#features">Features</a>
       <a href="#how">How it works</a>
+      <a href="#science">The science</a>
       <a href="#schedule">Calendar</a>
       <a href="#mac">Mac app</a>
       <a href="#faq">FAQ</a>
@@ -557,6 +597,6 @@ try{var mq=window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)')
   
 
 <script src="js/config.js?v=10311900"></script>
-<script src="home.js?v=11051002" defer></script>
+<script src="home.js?v=11051003" defer></script>
 </body>
 </html>

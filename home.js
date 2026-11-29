@@ -344,9 +344,10 @@ window.Home = (() => {
     function show(id, { scroll = false } = {}) {
       const s = scenes.find((x) => x.id === id);
       if (!s) return;
+      const m = media(), v = video(), p = poster();
+      if (!m || !v || !p) return;
       const posterURL = safeMediaURL(s.poster) || safeMediaURL(s.posterSmall);
       const videoURL = safeMediaURL(s.url720);       // lowest resolution offered
-      const m = media(), v = video(), p = poster();
       const first = currentId === null;
       currentId = id;
 
@@ -468,13 +469,15 @@ window.Home = (() => {
 
     function initVideoEvents() {
       const v = video();
+      if (!v) return;
       v.addEventListener('playing', () => v.classList.add('is-playing'));
       v.addEventListener('error', () => v.classList.remove('is-playing'));
-      if ('IntersectionObserver' in window) {
+      const hero = $('.hero');
+      if (hero && 'IntersectionObserver' in window) {
         new IntersectionObserver(([e]) => {
           heroVisible = e.isIntersecting;
           if (heroVisible) play(); else v.pause();
-        }).observe($('.hero'));
+        }).observe(hero);
       }
       document.addEventListener('visibilitychange', () => {
         if (document.hidden) v.pause(); else if (heroVisible) play();

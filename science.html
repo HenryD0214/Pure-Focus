@@ -1,0 +1,831 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+
+<script>
+  /* Same early paint and safe fallback as the homepage. */
+  (function () {
+    var h = location.hash;
+    if (/^#(focus|reports|settings|calendar|signin)$/.test(h)) location.replace('https://purefocus.me/app.html' + h);
+    document.documentElement.classList.add('js');
+    setTimeout(function () { if (typeof Home === 'undefined') document.documentElement.classList.remove('js'); }, 2500);
+  })();
+</script>
+
+<!-- Title, description, indexing -->
+<title>Science of Focus: Binaural Beats, Noise &amp; Scenes | Pure Focus</title>
+<meta name="description" content="What research says about binaural beats, white and brown noise, lyrics, nature scenes and breaks, and how Pure Focus uses it. Try live sound demos.">
+<link rel="canonical" href="https://purefocus.me/science.html">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta name="google-site-verification" content="ejVJGEmU9W2wMa5ySn_UHkmbHn4Gif2k2d47VwXTcLs" />
+
+<!-- Browser UI -->
+<meta name="theme-color" content="#07070a">
+<meta name="color-scheme" content="light dark">
+<meta name="referrer" content="no-referrer-when-downgrade">
+
+<!-- Social sharing (Open Graph and Twitter/X) -->
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Pure Focus">
+<meta property="og:url" content="https://purefocus.me/science.html">
+<meta property="og:title" content="The Science of Focus: Sound, Scenes &amp; Breaks">
+<meta property="og:description" content="What research says about binaural beats, noise, lyrics, nature scenes and breaks, and how Pure Focus uses it.">
+<meta property="og:image" content="https://assets.mixkit.co/videos/5036/5036-thumb-720-0.jpg">
+<meta name="twitter:card" content="summary_large_image">
+
+<!-- Icons (real files so Google can find them) -->
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+
+<!-- Performance: same fonts, same hero media, same stylesheet as the homepage -->
+<link rel="preconnect" href="https://assets.mixkit.co" crossorigin>
+<link rel="preload" as="image" href="https://assets.mixkit.co/videos/5036/5036-thumb-720-0.jpg" fetchpriority="high">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800&display=swap">
+
+<script>/* Early paint (v2-themes §8.1.3): the visitor's theme before the CSS paints. */
+try{var d=JSON.parse(localStorage.getItem('purefocus.v1')||'{}').settings||{};document.documentElement.dataset.pfTheme=d.themeID||'ember';}catch(e){document.documentElement.dataset.pfTheme='ember';}
+try{var mq=window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)');document.documentElement.dataset.theme=(mq&&mq.matches)?'light':'dark';}catch(e){document.documentElement.dataset.theme='dark';}</script>
+
+<link rel="stylesheet" href="css/themes.css?v=10302145">
+<link rel="stylesheet" href="home.css?v=11051006">
+
+<!-- Structured data -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Article",
+      "headline": "The Science of Focus: Sound, Scenes and Breaks",
+      "description": "What research says about binaural beats, noise, lyrics, nature scenes and breaks, and how Pure Focus uses it.",
+      "url": "https://purefocus.me/science.html",
+      "datePublished": "2026-11-28",
+      "author": { "@type": "Organization", "name": "Pure Focus" },
+      "publisher": { "@type": "Organization", "name": "Pure Focus", "url": "https://purefocus.me/" }
+    },
+    {
+      "@type": "WebSite",
+      "name": "Pure Focus",
+      "url": "https://purefocus.me/"
+    }
+  ]
+}
+</script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+
+<div class="aurora" aria-hidden="true">
+  <span class="blob blob-1"></span>
+  <span class="blob blob-2"></span>
+  <span class="blob blob-3"></span>
+</div>
+
+<!-- ─────────────────────────  NAV  ───────────────────────── -->
+<header class="nav" id="nav">
+  <div class="container nav-inner">
+    <a class="brand" href="#top" aria-label="Pure Focus — back to top">
+      <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
+        <circle cx="16" cy="16" r="11" fill="none" stroke="currentColor" stroke-opacity=".28" stroke-width="3.5"/>
+        <circle cx="16" cy="16" r="11" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="52 17.2" transform="rotate(-90 16 16)"/>
+        <circle cx="5" cy="15.8" r="2.7" fill="#fff"/>
+        <circle cx="16" cy="16" r="2.3" fill="currentColor"/>
+      </svg>
+      <span class="brand-name">Pure Focus</span>
+    </a>
+    <nav class="nav-links" aria-label="Science page sections">
+      <a href="#volume">Volume</a>
+      <a href="#lyrics">Lyrics</a>
+      <a href="#binaural">Binaural beats</a>
+      <a href="#noise">Noise</a>
+      <a href="#nature">Scenes</a>
+      <a href="#breaks">Breaks</a>
+    </nav>
+    <a class="btn btn-primary btn-sm nav-cta" href="https://purefocus.me/app.html" data-returning="Continue to your timer">Open the app</a>
+  </div>
+</header>
+
+<main id="main">
+
+  <!-- ─────────────────────────  HERO  ───────────────────────── -->
+  <section class="hero hero-science" id="top" aria-labelledby="hero-title">
+    <span class="hero-halo" aria-hidden="true"></span>
+
+    <div class="container hero-grid">
+      <div class="hero-copy">
+        <p class="eyebrow"><span class="spark" aria-hidden="true"></span>The science of focus</p>
+        <h1 id="hero-title">What actually helps you <span class="grad">focus</span>: sound, scenery and breaks.</h1>
+        <p class="lead hero-lead">A plain-English guide to ambient noise, binaural beats and calming scenes: what the research supports, where it is mixed, and how Pure Focus is designed around it.</p>
+        <div class="cta-row">
+          <a class="btn btn-primary btn-lg" href="#binaural">
+            Hear the live demos
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11m-4.5-4.5L15 10l-4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </a>
+          <a class="btn btn-glass btn-lg" href="https://purefocus.me/app.html">Open Pure Focus</a>
+        </div>
+        <div class="chip-row" aria-label="What to expect">
+          <span class="chip">9 published sources</span>
+          <span class="chip">Honest about what is unproven</span>
+          <span class="chip">Live audio demos</span>
+        </div>
+        <p class="fine">Reviewed November 2026 · About 8 minutes to read</p>
+      </div>
+
+      <!-- The original science hero card, redrawn with homepage gradients and ring styling. -->
+      <div class="demo glass glass-blur ring-card" role="group" aria-label="What Pure Focus is built around">
+        <span class="glow" aria-hidden="true"></span>
+        <div class="demo-head">
+          <span class="demo-badge"><span class="live-dot" aria-hidden="true"></span>Evidence at a glance</span>
+          <span class="ring-year">2026</span>
+        </div>
+
+        <div class="demo-ring">
+          <svg viewBox="0 0 280 280" aria-hidden="true">
+            <circle class="ring-track" cx="140" cy="140" r="124" fill="none" stroke-width="14"/>
+            <circle class="ring-arc" cx="140" cy="140" r="124" fill="none" stroke-width="14" stroke-linecap="round"
+                    stroke-dasharray="545 235" transform="rotate(-90 140 140)"/>
+          </svg>
+          <div class="ring-center">
+            <span class="ring-mode">Focus</span>
+            <span class="ring-time">9</span>
+            <span class="ring-round">published sources</span>
+          </div>
+        </div>
+
+        <span class="float float-1">Wordless music</span>
+        <span class="float float-2">Calm scene</span>
+        <span class="float float-3">Real breaks</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ─────────────────────────  SUMMARY  ───────────────────────── -->
+  <section class="section sum" id="summary" aria-labelledby="summary-title">
+    <div class="container">
+      <header class="section-head reveal">
+        <p class="eyebrow"><span class="spark" aria-hidden="true"></span>The short version</p>
+        <h2 id="summary-title">Six findings, and how much to trust each.</h2>
+        <p class="lead">Focus research is real but modest: small studies, lab tasks, and results that vary by person. Here is where each idea stands.</p>
+      </header>
+
+      <div class="sum-list">
+        <div class="sum-row glass reveal">
+          <span class="sum-num">01</span>
+          <div class="sum-copy">
+            <h3>Instrumental beats lyrics</h3>
+            <p>Words in your ears compete with reading and writing. Wordless music mostly stays out of the way.</p>
+          </div>
+          <span class="pill ev-good">Fairly consistent</span>
+        </div>
+        <div class="sum-row glass reveal">
+          <span class="sum-num">02</span>
+          <div class="sum-copy">
+            <h3>Moderate background noise</h3>
+            <p>Café-level sound (about 70 dB) helped creative thinking in one research line. Very loud sound hurt.</p>
+          </div>
+          <span class="pill ev-promise">Promising</span>
+        </div>
+        <div class="sum-row glass reveal">
+          <span class="sum-num">03</span>
+          <div class="sum-copy">
+            <h3>White and pink noise</h3>
+            <p>A small lab benefit for people with ADHD symptoms, and a small cost for people without.</p>
+          </div>
+          <span class="pill ev-depends">Depends on you</span>
+        </div>
+        <div class="sum-row glass reveal">
+          <span class="sum-num">04</span>
+          <div class="sum-copy">
+            <h3>Binaural beats</h3>
+            <p>Reviews report medium average effects, but individual studies disagree.</p>
+          </div>
+          <span class="pill ev-mixed">Mixed</span>
+        </div>
+        <div class="sum-row glass reveal">
+          <span class="sum-num">05</span>
+          <div class="sum-copy">
+            <h3>Nature scenes on breaks</h3>
+            <p>A 40-second nature view improved attention in one lab study of 150 students.</p>
+          </div>
+          <span class="pill ev-promise">Promising</span>
+        </div>
+        <div class="sum-row glass reveal">
+          <span class="sum-num">06</span>
+          <div class="sum-copy">
+            <h3>Brief breaks</h3>
+            <p>Short breaks kept performance steady on a long, repetitive task.</p>
+          </div>
+          <span class="pill ev-promise">Promising</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ─────────────────────────  01 VOLUME  ───────────────────────── -->
+  <section class="section" id="volume" aria-labelledby="volume-title">
+    <div class="container split">
+      <div class="split-copy reveal">
+        <p class="eyebrow">01 · Volume</p>
+        <h2 id="volume-title">The Goldilocks level of background noise.</h2>
+        <p class="lead">Silence is not automatically best. A little ambient sound can actually help.</p>
+        <p class="body">Across five experiments, people came up with more creative ideas with moderate background noise (about <b>70 dB</b>, roughly a busy café) than with quiet (50 dB). Louder noise (85 dB, heavy traffic) pulled creativity back down. The researchers' explanation: a little distraction nudges you toward broader, more abstract thinking, but too much overwhelms how well you process information.</p>
+        <div class="verdict"><span class="pill ev-promise">Promising</span><span><b>Caveat:</b> the tasks were creative ones, using everyday multi-talker chatter. Do not assume the same holds for careful, detail-heavy work.</span></div>
+      </div>
+      <figure class="viz glass reveal">
+        <svg viewBox="0 0 520 280" role="img" aria-label="Schematic inverted-U curve: creativity is highest at moderate noise, lower at quiet and loud">
+          <line class="s-hair" x1="50" y1="230" x2="490" y2="230" stroke-width="1.5"/>
+          <line class="s-hair" x1="50" y1="30" x2="50" y2="230" stroke-width="1.5"/>
+          <path d="M100 172 C 160 172 220 60 280 60 C 340 60 380 120 420 150" fill="none" class="s-acc" stroke-width="5" stroke-linecap="round"/>
+          <circle cx="100" cy="172" r="8" class="f-brk"/><circle cx="280" cy="60" r="9" class="f-acc"/><circle cx="420" cy="150" r="8" class="f-vio"/>
+          <text class="svg-t t-ink" x="100" y="256" text-anchor="middle">50 dB</text>
+          <text class="svg-t t-ink" x="280" y="256" text-anchor="middle">70 dB</text>
+          <text class="svg-t t-ink" x="420" y="256" text-anchor="middle">85 dB</text>
+          <text class="svg-t t-mut" x="100" y="276" text-anchor="middle">quiet room</text>
+          <text class="svg-t t-mut" x="280" y="276" text-anchor="middle">busy café</text>
+          <text class="svg-t t-mut" x="420" y="276" text-anchor="middle">heavy traffic</text>
+          <text class="svg-t t-mut" x="62" y="46">Creative output</text>
+          <text class="svg-t t-ink" x="280" y="38" text-anchor="middle">Sweet spot</text>
+        </svg>
+        <figcaption>Schematic of the reported pattern, not the study's raw data. Everyday reference points are approximate.</figcaption>
+      </figure>
+    </div>
+    <div class="container"><div class="uses glass reveal"><span class="tag">How Pure Focus uses this</span><p>Sound sits <b>under</b> your work, not on top of it. A good rule: if you could comfortably hold a conversation over it, you are in the right zone. Your device volume sets the real loudness, so start low.</p></div></div>
+  </section>
+
+  <!-- ─────────────────────────  02 LYRICS  ───────────────────────── -->
+  <section class="section" id="lyrics" aria-labelledby="lyrics-title">
+    <div class="container split split-rev">
+      <figure class="viz glass reveal">
+        <svg viewBox="0 0 520 250" role="img" aria-label="Diverging bar chart: music with lyrics lowers cognitive performance by about 0.3 standard deviations; instrumental music has no credible effect">
+          <line class="s-hair" x1="300" y1="30" x2="300" y2="200" stroke-width="2"/>
+          <text class="svg-t t-mut" x="300" y="22" text-anchor="middle">Silence (baseline)</text>
+          <text class="svg-t t-ink" x="20" y="74">Music with lyrics</text>
+          <rect x="210" y="52" width="90" height="34" rx="8" class="f-acc"/>
+          <text class="svg-t t-ink" x="205" y="108" text-anchor="end">d ≈ −0.3</text>
+          <text class="svg-t t-ink" x="20" y="164">Instrumental (lo-fi)</text>
+          <rect x="288" y="142" width="24" height="34" rx="8" class="f-brk" opacity=".85"/>
+          <text class="svg-t t-ink" x="330" y="164">no credible effect</text>
+          <text class="svg-t t-mut" x="300" y="226" text-anchor="middle">← worse performance · better →</text>
+        </svg>
+        <figcaption>Reported effect on verbal memory, visual memory and reading comprehension in one study of college students (about 115 people per task).</figcaption>
+      </figure>
+      <div class="split-copy reveal">
+        <p class="eyebrow">02 · Lyrics</p>
+        <h2 id="lyrics-title">Words are the one thing your brain cannot ignore.</h2>
+        <p class="lead">Language grabs attention automatically. That is why lyrics collide with reading and writing.</p>
+        <p class="body">In that study, music with lyrics hurt verbal memory, visual memory and reading comprehension by a small-to-moderate amount, while instrumental lo-fi hip-hop neither helped nor hurt in a credible way. Participants noticed the damage from lyrics, yet many still felt instrumental music helped. A separate meta-analysis on reading found a small overall cost from background music, with vocal music the worse offender.</p>
+        <div class="verdict"><span class="pill ev-good">Fairly consistent</span><span><b>Takeaway:</b> for reading, writing and studying, pick wordless music, or none.</span></div>
+      </div>
+    </div>
+    <div class="container"><div class="uses glass reveal"><span class="tag">How Pure Focus uses this</span><p>The music and ambience in Pure Focus are <b>wordless by design</b>, so nothing in your headphones is competing with the words on your screen.</p></div></div>
+  </section>
+
+  <!-- ─────────────────────────  03 BINAURAL  ───────────────────────── -->
+  <section class="section" id="binaural" aria-labelledby="binaural-title">
+    <div class="container split">
+      <div class="split-copy reveal">
+        <p class="eyebrow">03 · Binaural beats</p>
+        <h2 id="binaural-title">Binaural beats: worth an experiment, not a promise.</h2>
+        <p class="lead">Two slightly different tones, one in each ear. Your brain adds a slow pulse that is not in the air at all.</p>
+        <p class="body">Play 200 Hz in your left ear and 210 Hz in your right, and your brain perceives a <b>10 Hz</b> pulse, the difference between them. The idea is that this nudges brain rhythms (theta, alpha, beta) toward calm or alertness. Because the pulse is built inside your head, it needs <b>headphones</b>, and the tones must be fairly low (below roughly 1,000 Hz) for you to hear the beat.</p>
+        <p class="body">Two meta-analyses (2019 and 2023) found medium average effects on attention, memory and anxiety. But the underlying studies are small and varied, and the systematic review found conflicting results, especially for theta and beta beats on memory and attention. Results also seemed to depend on the frequency and timing: listening before and during a task beat listening only during it.</p>
+        <div class="verdict"><span class="pill ev-mixed">Mixed</span><span><b>Our take:</b> Pure Focus does not claim beats will boost your focus. If you try them, rate your sessions and let your own results decide.</span></div>
+      </div>
+      <div class="science-panel glass reveal" id="beatDemo">
+        <p class="eyebrow">Live demo · headphones required</p>
+        <div class="beat-viz">
+          <canvas id="beatCanvas" aria-hidden="true"></canvas>
+          <span id="labL">Left ear · 200 Hz</span>
+          <span id="labR">Right ear · 210 Hz</span>
+          <span id="labB">What you perceive · 10 Hz pulse</span>
+        </div>
+        <p class="ctl-label">Beat frequency</p>
+        <div class="seg" role="group" aria-label="Beat frequency">
+          <button type="button" data-hz="6" aria-pressed="false">Theta · 6 Hz</button>
+          <button type="button" data-hz="10" aria-pressed="true">Alpha · 10 Hz</button>
+          <button type="button" data-hz="18" aria-pressed="false">Beta · 18 Hz</button>
+        </div>
+        <p class="ctl-label">Volume (start low)</p>
+        <input class="vol range" type="range" min="0" max="100" value="35" aria-label="Demo volume">
+        <button class="btn btn-primary" type="button" id="bbToggle" aria-pressed="false">Play binaural demo</button>
+        <p class="status" id="bbStatus" role="status" aria-live="polite"></p>
+        <p class="warn">Which band helps, if any, varies by study. Stop if anything is uncomfortable. The demo stops itself after 5 minutes.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ─────────────────────────  04 NOISE  ───────────────────────── -->
+  <section class="section" id="noise" aria-labelledby="noise-title">
+    <div class="container split split-rev">
+      <div class="science-panel glass reveal" id="noiseDemo">
+        <p class="eyebrow">Live demo · the three colors</p>
+        <div class="viz viz-flat">
+          <svg viewBox="0 0 520 150" role="img" aria-label="Spectrum slopes: white noise is flat, pink noise falls 3 dB per octave, brown noise falls 6 dB per octave">
+            <line class="s-hair" x1="30" y1="120" x2="500" y2="120" stroke-width="1.5"/>
+            <line class="s-hair" x1="30" y1="20" x2="30" y2="120" stroke-width="1.5"/>
+            <line x1="40" y1="30" x2="490" y2="30" class="s-hair" stroke-width="4" stroke-linecap="round" style="stroke:var(--text-primary);opacity:.8"/>
+            <line x1="40" y1="30" x2="490" y2="75" class="s-acc" stroke-width="4" stroke-linecap="round"/>
+            <line x1="40" y1="30" x2="490" y2="118" class="s-vio" stroke-width="4" stroke-linecap="round"/>
+            <text class="svg-t t-ink" x="494" y="26" text-anchor="end">White</text>
+            <text class="svg-t f-acc" x="494" y="66" text-anchor="end">Pink</text>
+            <text class="svg-t f-vio" x="494" y="110" text-anchor="end">Brown</text>
+            <text class="svg-t t-mut" x="270" y="143" text-anchor="middle">low pitch → high pitch</text>
+            <text class="svg-t t-mut" x="38" y="14">Power</text>
+          </svg>
+        </div>
+        <p class="ctl-label">Try one</p>
+        <div class="seg" role="group" aria-label="Noise color">
+          <button type="button" data-noise="white" aria-pressed="false">White</button>
+          <button type="button" data-noise="pink" aria-pressed="false">Pink</button>
+          <button type="button" data-noise="brown" aria-pressed="false">Brown</button>
+        </div>
+        <p class="ctl-label">Volume (start low)</p>
+        <input class="vol range" type="range" min="0" max="100" value="35" aria-label="Demo volume">
+        <p class="status" id="nzStatus" role="status" aria-live="polite">Tap a color to play it, tap again to stop.</p>
+        <p class="warn">Generated in your browser, so nothing is downloaded. Stops itself after 5 minutes.</p>
+      </div>
+      <div class="split-copy reveal">
+        <p class="eyebrow">04 · White, pink and brown noise</p>
+        <h2 id="noise-title">Steady noise helps some brains and not others.</h2>
+        <p class="lead">White noise is an even hiss. Pink has more low pitch, like steady rain. Brown goes deeper still, like a waterfall.</p>
+        <p class="body">A 2024 meta-analysis pooled 13 studies (335 children and young adults) and found that white or pink noise gave a <b>small benefit</b> on lab attention tasks for people with ADHD or elevated ADHD symptoms. For people without ADHD, the same noise slightly <b>lowered</b> performance. It found no studies of brown noise at all, so the popular claims about it are, for now, untested.</p>
+        <div class="verdict"><span class="pill ev-depends">Depends on you</span><span><b>Takeaway:</b> noise is a personal experiment. Try it, and keep it only if your own sessions go better.</span></div>
+      </div>
+    </div>
+    <div class="container"><div class="uses glass reveal"><span class="tag">How Pure Focus uses this</span><p>Because the averages hide big individual differences, Pure Focus asks you to <b>rate each session from 1 to 10</b> and shows when, where and with what sound you focus best. Your results beat the research average.</p></div></div>
+  </section>
+
+  <!-- ─────────────────────────  05 SCENES  ───────────────────────── -->
+  <section class="section" id="nature" aria-labelledby="nature-title">
+    <div class="container split">
+      <div class="split-copy reveal">
+        <p class="eyebrow">05 · Scenes</p>
+        <h2 id="nature-title">Forty seconds of nature can reset your attention.</h2>
+        <p class="lead">Focusing is effortful. Gentle, effortless interest, like clouds or moving water, may let that system recover.</p>
+        <p class="body">That is the core of <b>attention restoration theory</b>. In one experiment, 150 university students did a dull sustained-attention task, then took a 40-second break looking at either a flowering meadow roof or a bare concrete roof. Afterwards the meadow group made fewer lapses and responded more steadily.</p>
+        <div class="verdict"><span class="pill ev-promise">Promising</span><span><b>Caveat:</b> one lab study, a still image, and it tested a <em>break</em>, not a backdrop during work. Treat scenes as a way to settle in and rest your eyes, not a magic ingredient.</span></div>
+      </div>
+      <div class="science-panel glass reveal">
+        <div class="stage" id="stage">
+          <img class="scn sc-aurora on" data-scene="aurora" src="https://assets.mixkit.co/videos/4037/4037-thumb-720-0.jpg" alt="Northern lights over a mountain ridge">
+          <img class="scn" data-scene="rain" src="https://assets.mixkit.co/active_storage/video_items/99834/1717026441/99834-video-thumb-720-0.jpg" alt="Rain on a window at night">
+          <img class="scn" data-scene="forest" src="https://assets.mixkit.co/videos/22729/22729-thumb-720-0.jpg" alt="Mist in a forest">
+          <span class="stage-top">Scene preview</span>
+          <div class="stage-name"><small>Example scene</small><strong id="stageName">Northern lights</strong></div>
+          <div class="brk" aria-hidden="true">
+            <svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" class="brk-track"/><circle id="brkRing" cx="50" cy="50" r="44" class="brk-arc" stroke-dasharray="276.5" stroke-dashoffset="0"/></svg>
+            <b id="brkNum">40s</b>
+          </div>
+        </div>
+        <div class="picks" role="group" aria-label="Choose a scene">
+          <button type="button" data-scene="aurora" data-name="Northern lights" aria-pressed="true">Northern lights</button>
+          <button type="button" data-scene="rain" data-name="Rain on a window" aria-pressed="false">Rain on a window</button>
+          <button type="button" data-scene="forest" data-name="Misty forest" aria-pressed="false">Misty forest</button>
+        </div>
+        <div class="cta-row"><button class="btn btn-primary btn-sm" type="button" id="brkBtn">Try a 40-second scene break</button></div>
+        <p class="status" id="brkMsg" role="status" aria-live="polite"></p>
+      </div>
+    </div>
+    <div class="container"><div class="uses glass reveal"><span class="tag">How Pure Focus uses this</span><p>Pure Focus offers <b>calm looping scenes</b>, from northern lights to rain on a window to a misty forest, so there is always something restful to settle into and rest your eyes on during breaks. You can also keep it simple with the animated aurora.</p></div></div>
+  </section>
+
+  <!-- ─────────────────────────  06 BREAKS  ───────────────────────── -->
+  <section class="section" id="breaks" aria-labelledby="breaks-title">
+    <div class="container split">
+      <div class="split-copy reveal">
+        <p class="eyebrow">06 · Breaks</p>
+        <h2 id="breaks-title">Stopping on purpose keeps you sharp.</h2>
+        <p class="lead">Staring at one task for an hour makes attention fade. Short, planned pauses help it hold.</p>
+        <p class="body">In a study of 84 people doing a repetitive task for about 50 minutes, those who made two brief task switches kept their performance steady, while everyone else declined. The authors' explanation is <b>goal habituation</b>: the brain stops registering what never changes, and a quick break re-activates the goal. Those breaks lasted seconds and were easy to return from, and they will not cure true tiredness.</p>
+        <div class="verdict"><span class="pill ev-promise">Promising</span><span><b>Honest note:</b> the 25/5 Pomodoro rhythm is a practical technique popularized by Francesco Cirillo, not a lab-proven optimum. That is why Pure Focus lets you change every length.</span></div>
+      </div>
+      <figure class="viz glass reveal">
+        <div class="cycle-bar" role="img" aria-label="Default Pomodoro cycle: four 25-minute focus blocks, with 5-minute breaks and a final 15-minute long break">
+          <span class="seg f" style="--m:25">25</span><span class="seg s" style="--m:5">5</span>
+          <span class="seg f" style="--m:25">25</span><span class="seg s" style="--m:5">5</span>
+          <span class="seg f" style="--m:25">25</span><span class="seg s" style="--m:5">5</span>
+          <span class="seg f" style="--m:25">25</span><span class="seg l" style="--m:15">15</span>
+        </div>
+        <div class="cycle-legend">
+          <span><i class="f"></i>Focus <b>25</b></span>
+          <span><i class="s"></i>Short break <b>5</b></span>
+          <span><i class="l"></i>Long break <b>15</b></span>
+        </div>
+        <figcaption>The default Pure Focus cycle. Every length is adjustable.</figcaption>
+      </figure>
+    </div>
+    <div class="container"><div class="uses glass reveal"><span class="tag">How Pure Focus uses this</span><p>Breaks <b>start on their own</b>, five minutes after each session and fifteen after every fourth, so you do not have to remember to take them.</p></div></div>
+  </section>
+
+  <!-- ─────────────────────────  DESIGN  ───────────────────────── -->
+  <section class="section" id="design" aria-labelledby="design-title">
+    <div class="container">
+      <header class="section-head reveal">
+        <p class="eyebrow">Putting it together</p>
+        <h2 id="design-title">How Pure Focus is designed around the research.</h2>
+        <p class="lead">Five design choices, each tied to something above, plus the claims we deliberately do not make.</p>
+      </header>
+
+      <div class="bento" data-stagger>
+        <article class="tile glass tile-4 reveal">
+          <div class="tile-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V6.5l11-2.5v11.5"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="15.5" r="2.5"/></svg></div>
+          <h3>Wordless music</h3>
+          <p>Music and ambience with no lyrics, so reading and writing stay uninterrupted.</p>
+          <span class="why">Based on: lyrics research</span>
+        </article>
+        <article class="tile glass tile-4 reveal">
+          <div class="tile-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h2m3-5 2 10m3-13 2 16m3-11 2 6m2-4h1"/></svg></div>
+          <h3>Sound at background level</h3>
+          <p>Sound that sits under your work, kept quiet enough to talk over.</p>
+          <span class="why">Based on: moderate-noise research</span>
+        </article>
+        <article class="tile glass tile-4 reveal">
+          <div class="tile-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 15.5l5-4 4 3 3-2.2 6 4.2"/></svg></div>
+          <h3>Calm scenes</h3>
+          <p>Looping nature and weather scenes to settle into, and to rest your eyes on during breaks.</p>
+          <span class="why">Based on: attention restoration</span>
+        </article>
+        <article class="tile glass tile-4 reveal">
+          <div class="tile-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 10v3.5l2.3 2M9.5 3h5"/></svg></div>
+          <h3>Breaks that start themselves</h3>
+          <p>Short and long breaks arrive on schedule, and the lengths are yours to change.</p>
+          <span class="why">Based on: goal habituation</span>
+        </article>
+        <article class="tile glass tile-4 reveal">
+          <div class="tile-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.6 5.6L20.5 9l-4.2 4.2 1 6-5.3-2.9-5.3 2.9 1-6L3.5 9l5.9-.4L12 3Z"/></svg></div>
+          <h3>Rate, do not assume</h3>
+          <p>Rate sessions 1 to 10 and see when, where and with what sound you focus best.</p>
+          <span class="why">Based on: individual differences</span>
+        </article>
+        <article class="tile glass tile-4 reveal">
+          <div class="tile-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2.8 19h18.4L12 3Z"/><path d="M12 9v5m0 3h.01"/></svg></div>
+          <h3>What we do not claim</h3>
+          <p>No boosted IQ, no cured ADHD, no rewired brain. Pure Focus is a productivity tool, not a medical treatment.</p>
+          <span class="why">Based on: honest evidence</span>
+        </article>
+
+        <article class="tile glass tile-7 reveal">
+          <div class="tile-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a8 8 0 0 0-8 8v2M20 11a8 8 0 0 0-5-7.4M8 11a4 4 0 0 1 8 0v3a12 12 0 0 1-1 4.6M12 11v3a16 16 0 0 1-2.2 7M6.6 18.5A12 12 0 0 0 8 14"/></svg></div>
+          <h3>Your Focus Fingerprint</h3>
+          <p>Example data, not real user results. Your own ratings replace these numbers.</p>
+          <div class="tile-visual fp" aria-hidden="true">
+            <div><small>Best time</small><b>Afternoon</b><span>8.3 vs 5.8</span></div>
+            <div><small>Best place</small><b>Library</b><span>8.4 vs 6.6</span></div>
+            <div><small>Best music</small><b>Lo-Fi Beats</b><span>7.8 vs 6.6</span></div>
+            <div><small>Best work</small><b>Study</b><span>7.5 vs 6.6</span></div>
+          </div>
+          <em class="example">Example</em>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- ─────────────────────────  TRY IT  ───────────────────────── -->
+  <section class="section" id="try" aria-labelledby="try-title">
+    <div class="container">
+      <header class="section-head reveal">
+        <p class="eyebrow">Try it</p>
+        <h2 id="try-title">A research-informed focus session in five steps.</h2>
+        <p class="lead">Put the findings to work in one ordinary session, then let your own results decide.</p>
+      </header>
+      <ol class="steps steps-5" data-stagger>
+        <li class="step glass reveal"><span class="step-num">01</span><h3>Pick wordless sound</h3><p>Keep it at background level, quiet enough to talk over.</p></li>
+        <li class="step glass reveal"><span class="step-num">02</span><h3>Choose a calm scene</h3><p>Something you can ignore, or nothing at all.</p></li>
+        <li class="step glass reveal"><span class="step-num">03</span><h3>Work one session</h3><p>One task, and hold off checking anything else.</p></li>
+        <li class="step glass reveal"><span class="step-num">04</span><h3>Take the break fully</h3><p>Look at something restful, ideally something green, away from your work.</p></li>
+        <li class="step glass reveal"><span class="step-num">05</span><h3>Rate the session</h3><p>After a week, check what your Focus Fingerprint says.</p></li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- ─────────────────────────  FAQ  ───────────────────────── -->
+  <section class="section" id="faq" aria-labelledby="faq-title">
+    <div class="container faq">
+      <header class="section-head faq-head reveal">
+        <p class="eyebrow">FAQ</p>
+        <h2 id="faq-title">Quick answers.</h2>
+        <p class="lead">The honest version: promising findings, real uncertainty, and no medical claims.</p>
+      </header>
+      <div class="faq-list" data-stagger>
+        <details class="qa reveal">
+          <summary>Do binaural beats help you focus?</summary>
+          <p>Maybe. Meta-analyses report medium average effects on attention and memory, but individual studies conflict and effects seem to depend on frequency and timing. It is worth testing for yourself rather than taking on faith.</p>
+        </details>
+        <details class="qa reveal">
+          <summary>Is brown noise good for studying?</summary>
+          <p>It is popular, but the 2024 meta-analysis of noise and attention found no studies of brown noise. The closest evidence, for white and pink noise, shows small benefits for people with ADHD symptoms and slightly worse performance for people without.</p>
+        </details>
+        <details class="qa reveal">
+          <summary>Should I listen to music while studying?</summary>
+          <p>If you do, choose instrumental music. Music with lyrics tends to impair reading comprehension and memory tasks, while instrumental music mostly has no credible effect.</p>
+        </details>
+        <details class="qa reveal">
+          <summary>What is the best volume for background noise?</summary>
+          <p>One research line found moderate noise (about 70 dB, a busy café) helped creative thinking and 85 dB hurt. In practice, aim for sound you could easily talk over, and keep it comfortable for your ears.</p>
+        </details>
+        <details class="qa reveal">
+          <summary>Do nature scenes help you concentrate?</summary>
+          <p>There is promising lab evidence that a brief look at nature during a break helps attention recover. Evidence for animated scenery behind your work is thinner, so treat it as optional.</p>
+        </details>
+        <details class="qa reveal">
+          <summary>Is Pure Focus a medical treatment for ADHD?</summary>
+          <p>No. Pure Focus is a productivity tool. The research above is general information, not medical advice. If you have attention difficulties or hearing concerns, talk with a qualified professional.</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <!-- ─────────────────────────  SOURCES  ───────────────────────── -->
+  <section class="section" id="sources" aria-labelledby="sources-title">
+    <div class="container">
+      <header class="section-head reveal">
+        <p class="eyebrow">Sources</p>
+        <h2 id="sources-title">Where this comes from.</h2>
+        <p class="lead">Educational content, not medical advice. Findings come from mostly small lab studies and may not apply to everyone.</p>
+      </header>
+      <ol class="src reveal">
+        <li>Mehta, Zhu &amp; Cheema (2012). Is noise always bad? Exploring the effects of ambient noise on creative cognition. <i>Journal of Consumer Research</i>, 39(4). <a href="https://academic.oup.com/jcr/article-abstract/39/4/784/1798283" target="_blank" rel="noopener">Link</a></li>
+        <li>Sun et al. (2024). Impact of background music on reading comprehension: influence of lyrics language and study habits. <i>Frontiers in Psychology</i>, 15. <a href="https://doi.org/10.3389/fpsyg.2024.1363562" target="_blank" rel="noopener">Link</a></li>
+        <li>Should we turn off the music? Music with lyrics interferes with cognitive tasks (2023). <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC10162369/" target="_blank" rel="noopener">Link</a></li>
+        <li>Garcia-Argibay, Santed &amp; Reales (2019). Efficacy of binaural auditory beats in cognition, anxiety, and pain perception: a meta-analysis. <i>Psychological Research</i>, 83. <a href="https://pubmed.ncbi.nlm.nih.gov/30073406/" target="_blank" rel="noopener">Link</a></li>
+        <li>Basu &amp; Banerjee (2023). Potential of binaural beats intervention for improving memory and attention: insights from meta-analysis and systematic review. <i>Psychological Research</i>, 87. <a href="https://pubmed.ncbi.nlm.nih.gov/35842538/" target="_blank" rel="noopener">Link</a></li>
+        <li>Auditory beat stimulation and its effects on cognition and mood states (2015). <i>Frontiers in Psychiatry</i>, 6. <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC4428073" target="_blank" rel="noopener">Link</a></li>
+        <li>Nigg et al. (2024). Systematic review and meta-analysis: do white noise or pink noise help with attention in ADHD? <i>Journal of the American Academy of Child &amp; Adolescent Psychiatry</i>, 63(8). <a href="https://doi.org/10.1016/j.jaac.2023.12.014" target="_blank" rel="noopener">Link</a></li>
+        <li>Lee et al. (2015). 40-second green roof views sustain attention: the role of micro-breaks in attention restoration. <i>Journal of Environmental Psychology</i>, 42. <a href="https://doi.org/10.1016/j.jenvp.2015.04.003" target="_blank" rel="noopener">Link</a></li>
+        <li>Ariga &amp; Lleras (2011). Brief and rare mental "breaks" keep you focused. <i>Cognition</i>, 118(3). <a href="https://doi.org/10.1016/j.cognition.2010.12.007" target="_blank" rel="noopener">Link</a></li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- ─────────────────────────  FINAL CTA  ───────────────────────── -->
+  <section class="section final" aria-labelledby="final-title">
+    <div class="container final-inner reveal">
+      <div class="orbit" aria-hidden="true">
+        <svg viewBox="0 0 200 200"><circle cx="100" cy="100" r="84" class="t"/><circle cx="100" cy="100" r="84" class="p" transform="rotate(-90 100 100)"/></svg>
+        <span class="orbit-dot"></span>
+      </div>
+      <h2 id="final-title">Your focus is personal. Find what works for you.</h2>
+      <p class="lead">Start a session, rate it, and let your own results guide the setup. Free to start.</p>
+      <a class="btn btn-primary btn-lg" href="https://purefocus.me/app.html" data-returning="Continue to your timer">Open Pure Focus</a>
+    </div>
+  </section>
+
+</main>
+
+<!-- ─────────────────────────  FOOTER  ───────────────────────── -->
+<footer class="footer">
+  <div class="container footer-grid">
+    <div class="footer-brand">
+      <a class="brand" href="#top">
+        <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
+          <circle cx="16" cy="16" r="11" fill="none" stroke="currentColor" stroke-opacity=".28" stroke-width="3.5"/>
+          <circle cx="16" cy="16" r="11" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="52 17.2" transform="rotate(-90 16 16)"/>
+          <circle cx="5" cy="15.8" r="2.7" fill="#fff"/>
+          <circle cx="16" cy="16" r="2.3" fill="currentColor"/>
+        </svg>
+        <span class="brand-name">Pure Focus</span>
+      </a>
+      <p>A calm Pomodoro timer for the web and macOS.</p>
+      <p class="copy">© 2026 Pure Focus</p>
+    </div>
+    <nav class="footer-links" aria-label="Footer">
+      <h3>Product</h3>
+      <a href="https://purefocus.me/app.html">Open the app</a>
+      <a href="https://purefocus.me/">Home</a>
+      <a href="#summary">The findings</a>
+      <a href="#design">How Pure Focus uses it</a>
+      <a href="#faq">FAQ</a>
+    </nav>
+    <div class="footer-credits">
+      <h3>Credits</h3>
+      <p>Music by <a href="https://incompetech.com" rel="noopener" target="_blank">Kevin MacLeod</a>, licensed under <a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener" target="_blank">CC BY 4.0</a>; <a href="https://freemusicarchive.org/music/holiznacc0" rel="noopener" target="_blank">HoliznaCC0</a> (CC0); Ken Berman (used with permission); Kimiko Ishizaka and Musopen (public domain). <a href="assets/music/CREDITS.txt" target="_blank">Full track credits</a>.</p>
+      <p>Background videos from <a href="https://mixkit.co" rel="noopener" target="_blank">Mixkit (mixkit.co)</a>, <a id="mixkit-license" href="https://mixkit.co/license/#videoFree" rel="noopener" target="_blank">Mixkit Stock Video Free License</a>.</p>
+      <p class="clip-credits" id="clip-credits" hidden></p>
+    </div>
+  </div>
+</footer>
+
+<script src="js/config.js?v=10311900"></script>
+<script src="home.js?v=11051003" defer></script>
+<script>
+(function () {
+  'use strict';
+  var root = document.documentElement;
+  var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function $(s, c) { return (c || document).querySelector(s); }
+  function $$(s, c) { return Array.prototype.slice.call((c || document).querySelectorAll(s)); }
+
+  /* ---------- binaural canvas visual ---------- */
+  var beatHz = 10, CARRIER = 200;
+  var cv = $('#beatCanvas'), cx = cv ? cv.getContext('2d') : null;
+  var colors = {};
+  function readColors() {
+    var cs = getComputedStyle(root);
+    colors.a = cs.getPropertyValue('--accent').trim() || '#ff6b35';
+    colors.b = cs.getPropertyValue('--break-tint').trim() || '#2aa198';
+    colors.i = cs.getPropertyValue('--text-primary').trim() || '#f3f2ef';
+    colors.m = cs.getPropertyValue('--text-muted').trim() || '#8e8c86';
+  }
+  function sizeCv() {
+    if (!cv) return;
+    var r = cv.getBoundingClientRect(), d = Math.min(window.devicePixelRatio || 1, 2);
+    cv.width = Math.round(r.width * d); cv.height = Math.round(r.height * d);
+    cx.setTransform(d, 0, 0, d, 0, 0);
+  }
+  var cvVisible = true, t0 = performance.now();
+  function drawBeat(now) {
+    if (!cv) return;
+    var r = cv.getBoundingClientRect(), W = r.width, H = r.height;
+    cx.clearRect(0, 0, W, H);
+    var lane = H / 3, t = reduce ? 0 : (now - t0) / 1000;
+    var n1 = 20, n2 = 20 + beatHz * 0.1;
+    function wave(mid, amp, fn, color, lw) {
+      cx.beginPath(); cx.lineWidth = lw; cx.strokeStyle = color; cx.lineJoin = 'round';
+      for (var x = 0; x <= W; x += 2) {
+        var u = x / W, y = mid - amp * fn(u);
+        if (x === 0) cx.moveTo(x, y); else cx.lineTo(x, y);
+      }
+      cx.stroke();
+    }
+    var f1 = n1 * 0.15, f2 = n2 * 0.15, tp = Math.PI * 2;
+    var s1 = function (u) { return Math.sin(tp * (n1 * u - f1 * t)); };
+    var s2 = function (u) { return Math.sin(tp * (n2 * u - f2 * t)); };
+    wave(lane * 0.55, lane * 0.22, s1, colors.a, 1.6);
+    wave(lane * 1.55, lane * 0.22, s2, colors.b, 1.6);
+    wave(lane * 2.55, lane * 0.22, function (u) { return (s1(u) + s2(u)) / 2; }, colors.i, 1.4);
+    cx.setLineDash([4, 5]); cx.lineWidth = 1; cx.strokeStyle = colors.m;
+    [1, -1].forEach(function (sg) {
+      cx.beginPath();
+      for (var x = 0; x <= W; x += 3) {
+        var u = x / W, env = Math.abs(Math.cos(Math.PI * (n2 - n1) * u - Math.PI * (f2 - f1) * t));
+        var y = lane * 2.55 - sg * lane * 0.22 * env;
+        if (x === 0) cx.moveTo(x, y); else cx.lineTo(x, y);
+      }
+      cx.stroke();
+    });
+    cx.setLineDash([]);
+  }
+  function loop(now) {
+    if (cvVisible && !reduce) drawBeat(now);
+    requestAnimationFrame(loop);
+  }
+  if (cv && cx) {
+    readColors(); sizeCv(); drawBeat(performance.now());
+    window.addEventListener('resize', function () { sizeCv(); drawBeat(performance.now()); });
+    if (window.matchMedia) {
+      try {
+        matchMedia('(prefers-color-scheme: light)').addEventListener('change', function () { readColors(); drawBeat(performance.now()); });
+      } catch (e) {}
+    }
+    if ('IntersectionObserver' in window) new IntersectionObserver(function (es) { cvVisible = es[0].isIntersecting; }).observe(cv);
+    requestAnimationFrame(loop);
+  }
+  function setLabels() {
+    var l = $('#labL'), r = $('#labR'), b = $('#labB');
+    if (l) l.textContent = 'Left ear · ' + CARRIER + ' Hz';
+    if (r) r.textContent = 'Right ear · ' + (CARRIER + beatHz) + ' Hz';
+    if (b) b.textContent = 'What you perceive · ' + beatHz + ' Hz pulse';
+  }
+
+  /* ---------- audio engine ---------- */
+  var AC = window.AudioContext || window.webkitAudioContext;
+  var ac = null, master = null, bb = null, nz = null, nzType = null, autoT = null, cache = {};
+  var vols = $$('.vol');
+  function volGain() { var v = (vols[0] ? +vols[0].value : 35) / 100; return v * v * 0.35; }
+  function ensure() {
+    if (!AC) return false;
+    if (!ac) { ac = new AC(); master = ac.createGain(); master.gain.value = volGain(); master.connect(ac.destination); }
+    if (ac.state === 'suspended') ac.resume();
+    return true;
+  }
+  vols.forEach(function (v) {
+    v.addEventListener('input', function () {
+      vols.forEach(function (o) { o.value = v.value; });
+      if (master) master.gain.setTargetAtTime(volGain(), ac.currentTime, 0.03);
+    });
+  });
+  function armAuto() { clearTimeout(autoT); autoT = setTimeout(stopAll, 5 * 60 * 1000); }
+
+  var bbBtn = $('#bbToggle'), bbStat = $('#bbStatus');
+  function startBB() {
+    if (!ensure()) { bbStat.textContent = 'Your browser does not support Web Audio.'; return; }
+    var m = ac.createChannelMerger(2), l = ac.createOscillator(), r = ac.createOscillator(), g = ac.createGain();
+    l.frequency.value = CARRIER; r.frequency.value = CARRIER + beatHz;
+    l.connect(m, 0, 0); r.connect(m, 0, 1); m.connect(g); g.gain.value = 0; g.connect(master);
+    l.start(); r.start(); g.gain.setTargetAtTime(0.6, ac.currentTime, 0.08);
+    bb = { l: l, r: r, g: g, m: m };
+    bbBtn.textContent = 'Stop demo'; bbBtn.setAttribute('aria-pressed', 'true');
+    bbStat.textContent = 'Playing: ' + CARRIER + ' Hz left, ' + (CARRIER + beatHz) + ' Hz right. Use headphones.';
+    armAuto();
+  }
+  function stopBB() {
+    if (!bb) return;
+    var x = bb; bb = null;
+    x.g.gain.setTargetAtTime(0, ac.currentTime, 0.06);
+    setTimeout(function () { try { x.l.stop(); x.r.stop(); x.g.disconnect(); } catch (e) {} }, 400);
+    bbBtn.textContent = 'Play binaural demo'; bbBtn.setAttribute('aria-pressed', 'false');
+    bbStat.textContent = '';
+  }
+  if (bbBtn) bbBtn.addEventListener('click', function () { if (bb) stopBB(); else startBB(); });
+  $$('[data-hz]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      beatHz = +b.getAttribute('data-hz');
+      $$('[data-hz]').forEach(function (o) { o.setAttribute('aria-pressed', o === b ? 'true' : 'false'); });
+      setLabels();
+      if (bb) { bb.r.frequency.setTargetAtTime(CARRIER + beatHz, ac.currentTime, 0.05); bbStat.textContent = 'Playing: ' + CARRIER + ' Hz left, ' + (CARRIER + beatHz) + ' Hz right. Use headphones.'; }
+      if (reduce) drawBeat(performance.now());
+    });
+  });
+
+  function makeNoise(type) {
+    var rate = ac.sampleRate, len = rate * 4, N = 4096, buf = ac.createBuffer(1, len, rate), d = buf.getChannelData(0), i, w;
+    if (type === 'white') { for (i = 0; i < len; i++) d[i] = Math.random() * 2 - 1; }
+    else if (type === 'pink') {
+      var b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
+      for (i = 0; i < len; i++) {
+        w = Math.random() * 2 - 1;
+        b0 = 0.99886 * b0 + w * 0.0555179; b1 = 0.99332 * b1 + w * 0.0750759; b2 = 0.969 * b2 + w * 0.153852;
+        b3 = 0.8665 * b3 + w * 0.3104856; b4 = 0.55 * b4 + w * 0.5329522; b5 = -0.7616 * b5 - w * 0.016898;
+        d[i] = b0 + b1 + b2 + b3 + b4 + b5 + b6 + w * 0.5362; b6 = w * 0.115926;
+      }
+    } else {
+      var last = 0;
+      for (i = 0; i < len; i++) { w = Math.random() * 2 - 1; last = (last + 0.02 * w) / 1.02; d[i] = last; }
+    }
+    for (i = 0; i < N; i++) d[i] = d[i] * (i / N) + d[len - N + i] * (1 - i / N);
+    var s = 0; for (i = 0; i < len; i++) s += d[i] * d[i];
+    var k = 0.2 / (Math.sqrt(s / len) || 1), pk = 0;
+    for (i = 0; i < len; i++) { d[i] *= k; var a = Math.abs(d[i]); if (a > pk) pk = a; }
+    if (pk > 0.95) { var kk = 0.95 / pk; for (i = 0; i < len; i++) d[i] *= kk; }
+    return buf;
+  }
+  var nzStat = $('#nzStatus');
+  function stopNoise() {
+    if (!nz) return;
+    var x = nz; nz = null; nzType = null;
+    x.g.gain.setTargetAtTime(0, ac.currentTime, 0.08);
+    setTimeout(function () { try { x.src.stop(); x.g.disconnect(); } catch (e) {} }, 500);
+    $$('[data-noise]').forEach(function (o) { o.setAttribute('aria-pressed', 'false'); });
+  }
+  function startNoise(type) {
+    if (!ensure()) { nzStat.textContent = 'Your browser does not support Web Audio.'; return; }
+    stopNoise();
+    var src = ac.createBufferSource(), g = ac.createGain();
+    src.buffer = cache[type] || (cache[type] = makeNoise(type));
+    src.loop = true; src.loopStart = 0; src.loopEnd = src.buffer.duration - 4096 / ac.sampleRate;
+    g.gain.value = 0; src.connect(g); g.connect(master); src.start();
+    g.gain.setTargetAtTime(0.7, ac.currentTime, 0.1);
+    nz = { src: src, g: g }; nzType = type;
+    $$('[data-noise]').forEach(function (o) { o.setAttribute('aria-pressed', o.getAttribute('data-noise') === type ? 'true' : 'false'); });
+    nzStat.textContent = 'Playing ' + type + ' noise. Tap it again to stop.';
+    armAuto();
+  }
+  $$('[data-noise]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var t = b.getAttribute('data-noise');
+      if (nzType === t) { stopNoise(); nzStat.textContent = 'Stopped.'; } else startNoise(t);
+    });
+  });
+  function stopAll() { stopBB(); stopNoise(); if (nzStat) nzStat.textContent = 'Stopped.'; }
+  window.addEventListener('pagehide', stopAll);
+
+  /* ---------- scenes ---------- */
+  var stageName = $('#stageName');
+  $$('.picks [data-scene]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var s = b.getAttribute('data-scene');
+      $$('.scn').forEach(function (el) { el.classList.toggle('on', el.getAttribute('data-scene') === s); });
+      $$('.picks [data-scene]').forEach(function (o) { o.setAttribute('aria-pressed', o === b ? 'true' : 'false'); });
+      if (stageName) stageName.textContent = b.getAttribute('data-name');
+    });
+  });
+
+  /* ---------- 40-second scene break ---------- */
+  var brkBtn = $('#brkBtn'), brkRing = $('#brkRing'), brkNum = $('#brkNum'), brkMsg = $('#brkMsg'), brkT = null, C = 276.5;
+  function resetBrk(msg) {
+    clearInterval(brkT); brkT = null;
+    brkRing.setAttribute('stroke-dashoffset', '0'); brkNum.textContent = '40s';
+    brkBtn.textContent = 'Try a 40-second scene break'; brkMsg.textContent = msg || '';
+  }
+  if (brkBtn) brkBtn.addEventListener('click', function () {
+    if (brkT) { resetBrk('Break cancelled.'); return; }
+    var start = performance.now(), total = 40;
+    brkBtn.textContent = 'Cancel break'; brkMsg.textContent = 'Look at the scene. Let your eyes soften.';
+    brkT = setInterval(function () {
+      var rem = Math.max(0, total - (performance.now() - start) / 1000);
+      brkRing.setAttribute('stroke-dashoffset', (C * (1 - rem / total)).toFixed(1));
+      brkNum.textContent = Math.ceil(rem) + 's';
+      if (rem <= 0) resetBrk('Done. Back to it, and rate how that session feels.');
+    }, 200);
+  });
+
+  setLabels();
+})();
+</script>
+</body>
+</html>
