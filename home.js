@@ -554,6 +554,42 @@ window.Home = (() => {
 
   // ─────────────────────────  BOOT  ─────────────────────────
 
+  function initShots() {
+    const bound = new WeakSet();
+    const mark = (img) => {
+      const fig = img.closest('figure.shot');
+      if (!fig || fig.classList.contains('is-missing')) return;
+      fig.classList.add('is-missing');
+      img.alt = img.alt || 'Screenshot';
+      img.style.display = 'none';
+      const ph = document.createElement('div');
+      ph.className = 'shot-placeholder';
+      ph.setAttribute('aria-hidden', 'true');
+      ph.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="14" rx="2"/><circle cx="9" cy="9" r="1.5"/><path d="M21 15l-4.5-4.5L5 21"/></svg><span>Screenshot coming soon</span>';
+      img.insertAdjacentElement('afterend', ph);
+    };
+    const watch = (img) => {
+      if (bound.has(img)) return;
+      bound.add(img);
+      img.addEventListener('error', () => mark(img), { once: true });
+      if (img.complete && img.naturalWidth === 0) { mark(img); return; }
+      setTimeout(() => {
+        if (!img.closest('figure.shot').classList.contains('is-missing') && img.naturalWidth === 0) mark(img);
+      }, 2500);
+      if ('IntersectionObserver' in window) {
+        const io = new IntersectionObserver((entries) => {
+          entries.forEach((e) => {
+            if (!e.isIntersecting) return;
+            io.unobserve(e.target);
+            setTimeout(() => { if (e.target.complete && e.target.naturalWidth === 0) mark(e.target); }, 300);
+          });
+        }, { rootMargin: '200px' });
+        io.observe(img);
+      }
+    };
+    document.querySelectorAll('figure.shot img').forEach(watch);
+  }
+
   function safe(fn, name) {
     try { const r = fn(); if (r && r.catch) r.catch((e) => console.warn('[home]', name, e)); }
     catch (e) { console.warn('[home]', name, e); }
@@ -568,6 +604,7 @@ window.Home = (() => {
     safe(initNav, 'nav');
     safe(Demo.init, 'demo');
     safe(Scenes.init, 'scenes');
+    safe(initShots, 'shots');
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);

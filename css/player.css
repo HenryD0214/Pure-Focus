@@ -128,6 +128,16 @@ body.is-quiet.is-idle #player-pill-root:focus-within { opacity: 1; transition: o
 }
 .pf-art--pill { width: 36px; height: 36px; border-radius: 10px; }
 .pf-art--card { width: 56px; height: 56px; border-radius: 14px; }
+.pf-art[data-genre="Binaural"]::before {
+  content: "";
+  position: absolute;
+  inset: -20%;
+  background:
+    radial-gradient(circle at 30% 50%, rgba(255,255,255,.42) 0 1px, transparent 2px) 0 0 / 9px 9px,
+    repeating-linear-gradient(115deg, transparent 0 7px, rgba(255,255,255,.12) 8px 9px);
+  opacity: .55;
+  transform: rotate(-8deg);
+}
 .pf-art-fade { position: absolute; inset: 0; opacity: 0; transition: opacity 300ms linear; }
 .pf-art-fade.is-on { opacity: 1; }
 .pf-art-ring { display: none; }
@@ -342,8 +352,8 @@ body.is-quiet.is-idle #player-pill-root:focus-within { opacity: 1; transition: o
 
 .pf-stations {
   display: flex;
-  gap: 6px;
-  height: 32px;
+  gap: 7px;
+  height: 36px;
   align-items: center;
   overflow-x: auto;
   scrollbar-width: none;
@@ -356,8 +366,11 @@ body.is-quiet.is-idle #player-pill-root:focus-within { opacity: 1; transition: o
 .pf-chip {
   appearance: none;
   flex: none;
-  height: 28px;
-  padding: 0 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 11px 0 8px;
   border: 1px solid var(--hairline);
   border-radius: 999px;
   background: transparent;
@@ -367,11 +380,31 @@ body.is-quiet.is-idle #player-pill-root:focus-within { opacity: 1; transition: o
   font-weight: 560;
   white-space: nowrap;
   cursor: pointer;
-  transition: background var(--dur-quick) var(--ease-quick), color var(--dur-quick) var(--ease-quick), border-color var(--dur-quick) var(--ease-quick);
+  transition: background var(--dur-quick) var(--ease-quick), color var(--dur-quick) var(--ease-quick), border-color var(--dur-quick) var(--ease-quick), transform .14s;
 }
-.pf-chip:hover { background: var(--pf-hover); color: var(--text-primary); }
+.pf-chip:hover { background: var(--pf-hover); color: var(--text-primary); transform: translateY(-1px); }
+.pf-chip:active { transform: translateY(0); }
 .pf-chip:focus-visible { outline: 2px solid var(--focus-tint); outline-offset: 1px; }
-.pf-chip[aria-pressed="true"] { background: color-mix(in srgb, var(--tint) 16%, transparent); border-color: transparent; color: var(--tint-text); font-weight: 620; }
+.pf-chip .pf-chip-ic {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  padding: 2px;
+  border-radius: 50%;
+  color: #fff;
+  background: linear-gradient(135deg, var(--pf-chip-a, var(--tint)), var(--pf-chip-b, var(--tint-2, var(--accent))));
+  box-shadow: 0 0 10px color-mix(in srgb, var(--pf-chip-a, var(--tint)) 36%, transparent);
+}
+.pf-chip--pro .pf-chip-label::after { content: " · Pro"; font-size: 10px; opacity: .72; }
+.pf-chip > .pf-chip-lock { width: 11px; height: 11px; margin-left: -2px; opacity: .8; }
+.pf-chip[aria-pressed="true"] {
+  background: linear-gradient(135deg,
+    color-mix(in srgb, var(--pf-chip-a, var(--tint)) 24%, transparent),
+    color-mix(in srgb, var(--pf-chip-b, var(--accent)) 18%, transparent));
+  border-color: color-mix(in srgb, var(--pf-chip-a, var(--tint)) 52%, transparent);
+  color: var(--text-primary);
+  font-weight: 620;
+}
 
 .pf-card-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 20px; font-size: 11px; font-weight: 500; color: var(--text-secondary); }
 .pf-upnext { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

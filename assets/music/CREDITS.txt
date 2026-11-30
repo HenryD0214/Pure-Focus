@@ -53,3 +53,10 @@ F. Chopin: Nocturne in E-flat major, Op. 9 No. 2 · Musopen · CC0 1.0 (archive.
 "Tranquility Base" Kevin MacLeod (incompetech.com) · Licensed under Creative Commons: By Attribution 4.0 License · http://creativecommons.org/licenses/by/4.0/
 "Wisps of Whorls" Kevin MacLeod (incompetech.com) · Licensed under Creative Commons: By Attribution 4.0 License · http://creativecommons.org/licenses/by/4.0/
 "Eastminster" Kevin MacLeod (incompetech.com) · Licensed under Creative Commons: By Attribution 4.0 License · http://creativecommons.org/licenses/by/4.0/
+
+── Frequency Lab beds (original, generated locally) ──────────────────────
+All 20 Binaural Focus Lab tracks are original syntheses made for Pure Focus:
+10 stereo binaural-beat beds, 6 isochronic pulse beds and 4 auditory color
+tone beds. No third-party samples were used. Generated with
+scripts/generate_frequency_audio.py (numpy synthesis → macOS afconvert).
+Released under CC0 1.0: https://creativecommons.org/publicdomain/zero/1.0/

@@ -15,8 +15,8 @@
 </script>
 
 <!-- Title, description, indexing -->
-<title>Pomodoro Timer with Calendar Sync — Student &amp; Calendar Integrations | Pure Focus</title>
-<meta name="description" content="Turn Canvas assignments, Google Calendar time blocks, Google Tasks and school calendars into Pomodoro sessions. Read-only calendar sync with automatic estimates and course tagging.">
+<title>Pomodoro Timer That Syncs With Your Calendar | Pure Focus</title>
+<meta name="description" content="Compare how Pure Focus imports Canvas, Google Calendar, Outlook, Apple and Blackbaud calendars as Pomodoro tasks, and which source suits you.">
 <link rel="canonical" href="https://purefocus.me/pomodoro-timer-calendar-sync.html">
 <meta name="robots" content="index, follow, max-image-preview:large">
 <meta name="google-site-verification" content="ejVJGEmU9W2wMa5ySn_UHkmbHn4Gif2k2d47VwXTcLs" />
@@ -30,8 +30,8 @@
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="Pure Focus">
 <meta property="og:url" content="https://purefocus.me/pomodoro-timer-calendar-sync.html">
-<meta property="og:title" content="Pomodoro Timer with Calendar Sync | Pure Focus">
-<meta property="og:description" content="Canvas, Google Calendar, Google Tasks, Blackbaud, Outlook and Apple Calendar — turned into focused Pomodoro sessions.">
+<meta property="og:title" content="Pomodoro Timer That Syncs With Your Calendar | Pure Focus">
+<meta property="og:description" content="Compare Canvas, Google Calendar, Google Tasks, Outlook, Apple Calendar and Blackbaud imports for Pure Focus.">
 <meta name="twitter:card" content="summary_large_image">
 
 <!-- Icons (real files so Google can find them) -->
@@ -58,8 +58,8 @@ try{var mq=window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)')
   "@graph": [
     {
       "@type": "Article",
-      "headline": "Pomodoro Timer with Calendar Sync: High-Intent Student & Calendar Integrations",
-      "description": "How Pure Focus turns Canvas assignments, Google Calendar time blocks, Google Tasks and school calendars into Pomodoro sessions.",
+      "headline": "Pomodoro Timer That Syncs With Your Calendar",
+      "description": "Compare how Pure Focus imports Canvas, Google Calendar, Google Tasks, Outlook, Apple Calendar and Blackbaud calendars as Pomodoro tasks.",
       "url": "https://purefocus.me/pomodoro-timer-calendar-sync.html",
       "datePublished": "2026-11-28",
       "author": { "@type": "Organization", "name": "Pure Focus" },
@@ -96,10 +96,10 @@ try{var mq=window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)')
       <span class="brand-name">Pure Focus</span>
     </a>
     <nav class="nav-links" aria-label="Calendar sync page sections">
-      <a href="#paths">Integrations</a>
-      <a href="#flow">How it works</a>
-      <a href="#control">Your control</a>
-      <a href="#steps">Get started</a>
+      <a href="#connect">Connections</a>
+      <a href="#sources">Sources</a>
+      <a href="#setup">Setup</a>
+      <a href="#limits">Limits</a>
       <a href="#faq">FAQ</a>
     </nav>
     <a class="btn btn-primary btn-sm nav-cta" href="https://purefocus.me/app.html" data-returning="Continue to your timer">Open the app</a>
@@ -114,224 +114,205 @@ try{var mq=window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)')
 
     <div class="container hero-grid">
       <div class="hero-copy">
-        <p class="eyebrow"><span class="spark" aria-hidden="true"></span>High-intent student &amp; calendar integrations</p>
-        <h1 id="hero-title">Your calendar already knows what you need to do. Let your <span class="grad">timer</span> know too.</h1>
-        <p class="lead hero-lead">Canvas assignments, Google Calendar time blocks, Google Tasks and school calendars all arrive as read-only imports. Pure Focus turns them into today's tasks, estimates the Pomodoros, and starts the timer on the right work.</p>
+        <p class="eyebrow"><span class="spark" aria-hidden="true"></span>Calendar sync guide</p>
+        <h1 id="hero-title">Pomodoro timer calendar sync</h1>
+        <p class="lead hero-lead">Six sources can feed assignments and time blocks into Pure Focus. Each one imports a calendar; none writes back to it. This page compares what each source needs, what it adds to Today's Tasks, and which one fits your week.</p>
         <div class="cta-row">
-          <a class="btn btn-primary btn-lg" href="#paths">
-            See the integrations
+          <a class="btn btn-primary btn-lg" href="#sources">
+            Compare the sources
             <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11m-4.5-4.5L15 10l-4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
           </a>
-          <a class="btn btn-glass btn-lg" href="https://purefocus.me/app.html">Open Pure Focus</a>
+          <a class="btn btn-glass btn-lg" href="https://purefocus.me/app.html">Start with one calendar</a>
         </div>
         <div class="chip-row" aria-label="What to expect">
           <span class="chip">Canvas · Google · Blackbaud</span>
-          <span class="chip">Read-only imports</span>
-          <span class="chip">Automatic Pomodoro estimates</span>
+          <span class="chip">One-way imports</span>
+          <span class="chip">Estimates from event length</span>
         </div>
-        <p class="fine">Written November 2026 · About 7 minutes to read</p>
+        <p class="fine">Last updated: November 2026</p>
       </div>
 
-      <div class="ring-card glass glass-blur" aria-hidden="true">
-        <div class="glow"></div>
-        <div class="ring">
-          <svg viewBox="0 0 120 120">
-            <circle cx="60" cy="60" r="52" fill="none" stroke="rgba(140,130,125,.28)" stroke-width="7"/>
-            <circle cx="60" cy="60" r="52" fill="none" stroke="var(--accent)" stroke-width="7" stroke-linecap="round" stroke-dasharray="230 327" style="filter:drop-shadow(0 0 8px var(--accent))"/>
-          </svg>
-          <div class="c"><small>Focus</small><b>25:00</b></div>
-        </div>
-        <span class="float f1"><i></i>Canvas feed</span>
-        <span class="float f2"><i></i>PUREFOCUS: block</span>
-        <span class="float f3"><i></i>Auto 3 × 25</span>
-      </div>
+      <figure class="shot hero-shot reveal">
+        <img src="assets/screens/calendar-sync-task-list.png" alt="Pure Focus Today's Tasks list with tasks created from connected calendars and Pomodoro estimates" loading="lazy" width="1200" height="750">
+        <figcaption>Today's Tasks after connecting a calendar source</figcaption>
+      </figure>
     </div>
   </section>
 
-  <!-- ─────────────────────────  SUMMARY  ───────────────────────── -->
-  <section class="section sum" id="summary" aria-labelledby="summary-title">
-    <div class="container">
-      <header class="section-head reveal">
-        <p class="eyebrow"><span class="spark" aria-hidden="true"></span>The short version</p>
-        <h2 id="summary-title">One idea: your calendar plans the day, the timer does the work.</h2>
-        <p class="lead">The imports are deliberately one-way. Events and due dates come in; nothing you do in Pure Focus is written back to your calendar.</p>
-      </header>
-
-      <div class="sum-list">
-        <div class="sum-row glass reveal">
-          <span class="sum-num">01</span>
-          <div class="sum-copy">
-            <h3>Canvas assignments</h3>
-            <p>A Calendar Feed brings in every assignment with its due date and course. Titles are split so the course becomes a tag.</p>
-          </div>
-          <span class="pill ev-good">Automatic</span>
-        </div>
-        <div class="sum-row glass reveal">
-          <span class="sum-num">02</span>
-          <div class="sum-copy">
-            <h3>Google Calendar &amp; Tasks</h3>
-            <p>Start an event title with <b>PUREFOCUS:</b> and it becomes a task. Open Google Tasks arrive with their children as subtasks.</p>
-          </div>
-          <span class="pill ev-promise">Read-only</span>
-        </div>
-        <div class="sum-row glass reveal">
-          <span class="sum-num">03</span>
-          <div class="sum-copy">
-            <h3>School calendars</h3>
-            <p>Blackbaud, Outlook and Apple Calendar can feed homework and events into the same task list.</p>
-          </div>
-          <span class="pill ev-depends">Your school's settings</span>
-        </div>
-        <div class="sum-row glass reveal">
-          <span class="sum-num">04</span>
-          <div class="sum-copy">
-            <h3>Pomodoro estimates</h3>
-            <p>Event length sets the estimate for time blocks; assignments get a starting estimate that learns from your own history.</p>
-          </div>
-          <span class="pill ev-good">Adapts to you</span>
-        </div>
-        <div class="sum-row glass reveal">
-          <span class="sum-num">05</span>
-          <div class="sum-copy">
-            <h3>One task list</h3>
-            <p>Everything lands on Today's Tasks. You can still edit, dismiss or keep any item by hand.</p>
-          </div>
-          <span class="pill ev-promise">Always editable</span>
-        </div>
-        <div class="sum-row glass reveal">
-          <span class="sum-num">06</span>
-          <div class="sum-copy">
-            <h3>Private by default</h3>
-            <p>Secret feed links stay in this browser and are never exported. Nothing is written back to the source calendar.</p>
-          </div>
-          <span class="pill ev-good">One-way</span>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- ─────────────────────────  PATHS  ───────────────────────── -->
-  <section class="section" id="paths" aria-labelledby="paths-title">
-    <div class="container">
-      <header class="section-head reveal">
-        <p class="eyebrow">Three high-intent paths</p>
-        <h2 id="paths-title">Pick the calendar you actually live in.</h2>
-        <p class="lead">Each path is a small, specific promise. Choose the one that matches your week, then go deeper.</p>
-      </header>
-
-      <div class="bento" data-stagger>
-        <article class="tile glass tile-4 reveal">
-          <div class="tile-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 9.5 12 5l9.5 4.5L12 14 2.5 9.5Z"/><path d="M6.5 11.4v4.3c0 1.2 2.5 2.8 5.5 2.8s5.5-1.6 5.5-2.8v-4.3M21.5 9.5v5"/></svg></div>
-          <h3>Pomodoro Timer for Canvas</h3>
-          <p>Automatic .ics assignment imports, Pomodoro estimates that learn per course, and course-level task tagging.</p>
-          <a class="tile-link" href="canvas-pomodoro-timer.html">Read the Canvas guide <span aria-hidden="true">→</span></a>
-        </article>
-        <article class="tile glass tile-4 reveal">
-          <div class="tile-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="3.5"/><path d="M3.7 9.8h16.6M8.3 3.3v3.2M15.7 3.3v3.2"/><path d="M8 13.5h2.5M13.5 13.5H16M8 16.5h2.5"/></svg></div>
-          <h3>Google Calendar &amp; Tasks</h3>
-          <p>Time-block your day with the <b>PUREFOCUS:</b> event prefix. Read-only sync brings events and open tasks straight in.</p>
-          <a class="tile-link" href="google-calendar-pomodoro.html">Read the Google guide <span aria-hidden="true">→</span></a>
-        </article>
-        <article class="tile glass tile-4 reveal">
-          <div class="tile-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 9 12 4l8.5 5M4.5 9.5h15M6 10v7M10 10v7M14 10v7M18 10v7M3.5 19.5h17"/></svg></div>
-          <h3>Student Assignment Timer</h3>
-          <p>Blackbaud, Apple Calendar or Outlook: turn school assignments into tasks with subtasks, ready for a focus block.</p>
-          <a class="tile-link" href="student-assignment-timer.html">Read the school guide <span aria-hidden="true">→</span></a>
-        </article>
-      </div>
-    </div>
-  </section>
-
-  <!-- ─────────────────────────  FLOW  ───────────────────────── -->
-  <section class="section" id="flow" aria-labelledby="flow-title">
+  <!-- ─────────────────────────  WHICH CALENDAR  ───────────────────────── -->
+  <section class="section" id="connect" aria-labelledby="connect-title">
     <div class="container split">
       <div class="split-copy reveal">
-        <p class="eyebrow">How it works</p>
-        <h2 id="flow-title">From a calendar entry to a running timer.</h2>
-        <p class="lead">The same short pipeline handles a Canvas assignment, a Google time block and a homework due date.</p>
-        <p class="body">Pure Focus reads an <b>iCal / .ics feed</b>, or a Google account you sign into with read-only scopes. Due work becomes an assignment-style task; ordinary events stay on the calendar; events named <b>PUREFOCUS:</b> become tasks too. Each task gets an estimate, a course or category tag where the source provides one, and a place in Today's Tasks. Start it and the familiar 25/5 rhythm takes over.</p>
-        <div class="verdict"><span class="pill ev-good">One-way</span><span><b>Honest note:</b> this is an import, not a two-way sync. Edits happen in Pure Focus; your calendar stays exactly as it is.</span></div>
+        <p class="eyebrow">01 · Connections</p>
+        <h2 id="connect-title">Which calendar can I connect?</h2>
+        <p class="lead">Pure Focus accepts two kinds of connection: a calendar link and a Google sign-in.</p>
+        <p class="body">A calendar link is an iCal, ICS or webcal address that the calendar publishes. Canvas, Blackbaud, Outlook, Apple Calendar and most school systems can produce one. The add sheet accepts links that start with <code>https://</code> or <code>webcal://</code>, and it also imports a downloaded <code>.ics</code> file.</p>
+        <p class="body">A Google sign-in is only needed for the direct Google Calendar and Google Tasks import. It asks for <code>calendar.readonly</code> and <code>tasks.readonly</code>, so Pure Focus can read those two services and nothing else. You can connect more than one source; each keeps its own name and color in the calendar view.</p>
       </div>
-      <figure class="viz glass reveal">
-        <svg viewBox="0 0 520 300" role="img" aria-label="Flow diagram: calendar source to read-only import to Today's Tasks to a Pomodoro session">
-          <rect x="16" y="112" width="106" height="60" rx="14" class="f-brk" opacity=".22"/>
-          <rect x="16" y="112" width="106" height="60" rx="14" fill="none" class="s-brk" stroke-width="2"/>
-          <text class="svg-t t-ink" x="69" y="138" text-anchor="middle">Calendar</text>
-          <text class="svg-t t-mut" x="69" y="157" text-anchor="middle">.ics / Google</text>
-
-          <rect x="158" y="112" width="106" height="60" rx="14" class="f-acc" opacity=".16"/>
-          <rect x="158" y="112" width="106" height="60" rx="14" fill="none" class="s-acc" stroke-width="2"/>
-          <text class="svg-t t-ink" x="211" y="138" text-anchor="middle">Read-only</text>
-          <text class="svg-t t-mut" x="211" y="157" text-anchor="middle">import</text>
-
-          <rect x="300" y="112" width="106" height="60" rx="14" class="f-vio" opacity=".18"/>
-          <rect x="300" y="112" width="106" height="60" rx="14" fill="none" class="s-vio" stroke-width="2"/>
-          <text class="svg-t t-ink" x="353" y="138" text-anchor="middle">Today's Tasks</text>
-          <text class="svg-t t-mut" x="353" y="157" text-anchor="middle">estimated</text>
-
-          <rect x="442" y="112" width="62" height="60" rx="14" class="f-brk" opacity=".3"/>
-          <rect x="442" y="112" width="62" height="60" rx="14" fill="none" class="s-brk" stroke-width="2"/>
-          <text class="svg-t t-ink" x="473" y="138" text-anchor="middle">25</text>
-          <text class="svg-t t-mut" x="473" y="157" text-anchor="middle">min</text>
-
-          <path d="M126 142h26m-6-5 6 5-6 5M268 142h26m-6-5 6 5-6 5M410 142h26m-6-5 6 5-6 5" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-
-          <text class="svg-t t-mut" x="211" y="68" text-anchor="middle">due work → task</text>
-          <text class="svg-t t-mut" x="211" y="94" text-anchor="middle">time block → pomodoros</text>
-          <text class="svg-t t-mut" x="353" y="228" text-anchor="middle">course tag · notes · link</text>
-          <text class="svg-t t-mut" x="260" y="268" text-anchor="middle">Nothing is written back to the source</text>
-        </svg>
-        <figcaption>A one-way import: the calendar plans, Pure Focus executes. Illustration, not a live screenshot.</figcaption>
+      <figure class="shot reveal">
+        <img src="assets/screens/calendar-sources-one-task-list.png" alt="Calendar sources such as Canvas, Google, Outlook and Apple feeding one Pure Focus task list" loading="lazy" width="1200" height="750">
+        <figcaption>Calendar sources feed one task list; nothing is written back</figcaption>
       </figure>
-    </div>
-    <div class="container"><div class="uses glass reveal"><span class="tag">How it feels</span><p>You open Pure Focus and the work is already there. No copying due dates, no guessing how many sessions a two-hour block needs, no rebuilding a course list by hand.</p></div></div>
-  </section>
-
-  <!-- ─────────────────────────  CONTROL  ───────────────────────── -->
-  <section class="section" id="control" aria-labelledby="control-title">
-    <div class="container split split-rev">
-      <figure class="viz glass reveal">
-        <svg viewBox="0 0 520 260" role="img" aria-label="One-way arrows: calendar information enters Pure Focus, but focus sessions never modify the source calendar">
-          <circle cx="150" cy="130" r="86" fill="none" class="s-hair" stroke-width="1.5"/>
-          <circle cx="370" cy="130" r="86" fill="none" class="s-hair" stroke-width="1.5"/>
-          <text class="svg-t t-ink" x="150" y="124" text-anchor="middle">Your calendar</text>
-          <text class="svg-t t-mut" x="150" y="146" text-anchor="middle">unchanged</text>
-          <text class="svg-t t-ink" x="370" y="124" text-anchor="middle">Pure Focus</text>
-          <text class="svg-t t-mut" x="370" y="146" text-anchor="middle">your work area</text>
-          <path d="M226 112c22-14 46-14 68 0" fill="none" class="s-acc" stroke-width="4" stroke-linecap="round"/>
-          <path d="M288 112l6 0-3.5 7" fill="none" class="s-acc" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-          <path d="M294 158c-22 14-46 14-68 0" fill="none" stroke="var(--hairline-strong)" stroke-width="3" stroke-dasharray="6 6" stroke-linecap="round"/>
-          <text class="svg-t t-mut" x="260" y="92" text-anchor="middle">imports</text>
-          <text class="svg-t t-mut" x="260" y="192" text-anchor="middle">no write-back</text>
-          <text class="svg-t t-ink" x="260" y="238" text-anchor="middle">You decide what happens next</text>
-        </svg>
-        <figcaption>Illustration of the read-only boundary. Removing a source leaves tasks you already have alone.</figcaption>
-      </figure>
-      <div class="split-copy reveal">
-        <p class="eyebrow">Your control</p>
-        <h2 id="control-title">Read-only does not mean powerless.</h2>
-        <p class="lead">An imported task is a normal Pure Focus task. Treat it like your own.</p>
-        <p class="body">Change the title, estimate, category, focus spot or subtasks; mark it done; or dismiss it. When a source updates, only fields it actually changed are updated on an open task, so your own edits are not bulldozed. Delete an imported task and it stays deleted until you choose to add it again. Secret feed URLs are stored in this browser, shown masked, and never exported with your data.</p>
-        <div class="verdict"><span class="pill ev-promise">Good to know</span><span><b>Refresh:</b> linked school feeds re-check about hourly; calendars you edit yourself are checked every couple of minutes. Import a .ics file any time if a link is not available.</span></div>
-      </div>
     </div>
   </section>
 
-  <!-- ─────────────────────────  STEPS  ───────────────────────── -->
-  <section class="section" id="steps" aria-labelledby="steps-title">
+  <!-- ─────────────────────────  SOURCES TABLE  ───────────────────────── -->
+  <section class="section" id="sources" aria-labelledby="sources-title">
     <div class="container">
       <header class="section-head reveal">
-        <p class="eyebrow">Get started</p>
-        <h2 id="steps-title">Five steps from calendar to focus.</h2>
-        <p class="lead">The whole setup is a link or a file, then one session to see if it fits your week.</p>
+        <p class="eyebrow">02 · What arrives</p>
+        <h2 id="sources-title">What each source imports</h2>
+        <p class="lead">Every row links to the guide with the exact click path for that platform.</p>
       </header>
+
+      <div class="table-wrap reveal">
+        <table class="guide-table">
+          <thead>
+            <tr>
+              <th scope="col">Source</th>
+              <th scope="col">How it connects</th>
+              <th scope="col">Sign-in needed</th>
+              <th scope="col">What becomes a task</th>
+              <th scope="col">Limits</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><a href="canvas-pomodoro-timer.html">Canvas</a></td>
+              <td>Calendar Feed iCal link</td>
+              <td>No</td>
+              <td>Assignments with a due date, course tag and session estimate</td>
+              <td>Your school must enable Calendar Feeds; the link re-checks about hourly</td>
+            </tr>
+            <tr>
+              <td><a href="google-calendar-pomodoro.html">Google Calendar</a></td>
+              <td>Google sign-in, or the calendar's secret iCal address</td>
+              <td>Yes for direct import; no for iCal</td>
+              <td>Events whose title starts with <code>PUREFOCUS:</code>; length sets the estimate</td>
+              <td>Only prefixed events become tasks; the horizon is 7 days by default</td>
+            </tr>
+            <tr>
+              <td><a href="google-calendar-pomodoro.html#tasks">Google Tasks</a></td>
+              <td>Google sign-in</td>
+              <td>Yes</td>
+              <td>Open tasks with notes and due dates; children become subtasks</td>
+              <td>Completed tasks are skipped; up to 8 subtasks per parent</td>
+            </tr>
+            <tr>
+              <td><a href="student-assignment-timer.html#outlook">Outlook</a></td>
+              <td>Published ICS link from Outlook on the web</td>
+              <td>No</td>
+              <td>Homework-like due dates and prefixed events</td>
+              <td>School accounts can block publishing; classic desktop Outlook cannot publish</td>
+            </tr>
+            <tr>
+              <td><a href="student-assignment-timer.html#apple">Apple Calendar</a></td>
+              <td>Public webcal link, or an exported <code>.ics</code> file</td>
+              <td>No</td>
+              <td>Homework-like due dates and prefixed events</td>
+              <td>A public link can be read by anyone who has it</td>
+            </tr>
+            <tr>
+              <td><a href="student-assignment-timer.html#blackbaud">Blackbaud</a></td>
+              <td>Feed icon in the myschoolapp Calendar</td>
+              <td>No</td>
+              <td>Homework your school includes in the feed</td>
+              <td>No feed icon usually means the school turned feeds off</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <dl class="pick-list reveal">
+        <div>
+          <dt>Pick Canvas if your assignments already live in Canvas Calendar</dt>
+          <dd>The feed brings the course, due date and a link back to the assignment. <a href="canvas-pomodoro-timer.html">Canvas Pomodoro timer guide</a></dd>
+        </div>
+        <div>
+          <dt>Pick Google Calendar if you plan the week as time blocks</dt>
+          <dd>A 50-minute block becomes two sessions, and <code>Type:</code> or <code>Location:</code> lines become the task's category and focus spot. <a href="google-calendar-pomodoro.html">Google Calendar Pomodoro guide</a></dd>
+        </div>
+        <div>
+          <dt>Pick Google Tasks if your to-do list already has parents and subtasks</dt>
+          <dd>Open tasks arrive with their children as subtasks. <a href="google-calendar-pomodoro.html#tasks">Google Tasks import guide</a></dd>
+        </div>
+        <div>
+          <dt>Pick Outlook if your school publishes a Microsoft 365 calendar</dt>
+          <dd>Use the ICS link from a published calendar. <a href="student-assignment-timer.html#outlook">Outlook assignment timer guide</a></dd>
+        </div>
+        <div>
+          <dt>Pick Apple Calendar if your school events live in iCloud</dt>
+          <dd>Share a public calendar or export an <code>.ics</code> file from a Mac. <a href="student-assignment-timer.html#apple">Apple Calendar assignment guide</a></dd>
+        </div>
+        <div>
+          <dt>Pick Blackbaud if myschoolapp shows a feed icon</dt>
+          <dd>The feed carries the homework your school chooses to publish. <a href="student-assignment-timer.html#blackbaud">Blackbaud assignment timer guide</a></dd>
+        </div>
+      </dl>
+    </div>
+  </section>
+
+  <!-- ─────────────────────────  SETUP  ───────────────────────── -->
+  <section class="section" id="setup" aria-labelledby="setup-title">
+    <div class="container">
+      <header class="section-head reveal">
+        <p class="eyebrow">03 · Setup</p>
+        <h2 id="setup-title">How long does setup take?</h2>
+        <p class="lead">The typing is one paste. For a calendar link, the whole path is five clicks.</p>
+      </header>
+
       <ol class="steps steps-5" data-stagger>
-        <li class="step glass reveal"><span class="step-num">01</span><h3>Choose a source</h3><p>Canvas Calendar Feed, Google sign-in, a published Outlook link, an Apple public link or any .ics file.</p></li>
-        <li class="step glass reveal"><span class="step-num">02</span><h3>Add the link</h3><p>Paste the iCal/webcal link, or import the file. Pure Focus reads it without changing the calendar.</p></li>
-        <li class="step glass reveal"><span class="step-num">03</span><h3>Check Today's Tasks</h3><p>Assignments and PUREFOCUS: events appear with their due day, notes and source link.</p></li>
-        <li class="step glass reveal"><span class="step-num">04</span><h3>Trust the estimate — or edit it</h3><p>Time blocks become Pomodoros from their length. Assignment estimates improve as you finish work.</p></li>
-        <li class="step glass reveal"><span class="step-num">05</span><h3>Start a session</h3><p>One task, one timer. Rate the session and let your own results decide what stays.</p></li>
+        <li class="step glass reveal"><span class="step-num">01</span><h3>Open Calendar</h3><p>In Pure Focus, open <b>Calendar</b> from the main navigation.</p></li>
+        <li class="step glass reveal"><span class="step-num">02</span><h3>Click Add a calendar</h3><p>The button sits at the top of the calendar list and in the empty state.</p></li>
+        <li class="step glass reveal"><span class="step-num">03</span><h3>Paste the link</h3><p>The sheet recognises Canvas, Blackbaud, Outlook, Apple and Google addresses.</p></li>
+        <li class="step glass reveal"><span class="step-num">04</span><h3>Name it and click Add</h3><p>The name is what you will see beside each imported item.</p></li>
+        <li class="step glass reveal"><span class="step-num">05</span><h3>Check Today's Tasks</h3><p>Due work and prefixed events appear with their estimate and source link.</p></li>
       </ol>
+
+      <p class="body reveal" style="max-width:760px;margin:28px auto 0;text-align:center;">For Google Calendar or Google Tasks, sign in with Google, then choose <b>Import Google Calendar</b> or <b>Import Google Tasks</b>. Canvas and Blackbaud links re-check about once an hour. A calendar you edit yourself is checked every couple of minutes while the tab is open.</p>
+    </div>
+  </section>
+
+  <!-- ─────────────────────────  LIMITS  ───────────────────────── -->
+  <section class="section" id="limits" aria-labelledby="limits-title">
+    <div class="container split split-rev">
+      <figure class="shot reveal">
+        <img src="assets/screens/calendar-import-boundary.png" alt="Calendar events staying unchanged while Pure Focus holds a separate task list" loading="lazy" width="1200" height="750">
+        <figcaption>The source calendar stays unchanged while the task list is separate</figcaption>
+      </figure>
+      <div class="split-copy reveal">
+        <p class="eyebrow">04 · Limits</p>
+        <h2 id="limits-title">What never syncs</h2>
+        <p class="lead">An import is one-way. The calendar plans; Pure Focus executes.</p>
+        <p class="body">Pure Focus reads the calendar and copies due work into your task list. It does not create, move or delete an event at the source. Finishing a session never submits a Canvas assignment, completes a Google Task, or changes a grade. Ordinary events stay events: a meeting without the <code>PUREFOCUS:</code> prefix does not become a task.</p>
+        <p class="body">If an assignment disappears from a feed, its open task is detached rather than deleted, so your notes and focus history remain. Feed links are stored in this browser, shown masked, and left out of exports. Anyone with the link can read that calendar, so treat it like a password.</p>
+        <div class="limit-box"><b>Limit:</b> an import cannot invent work. If your school hides due dates or disables feeds, the task will not appear. Add an <code>.ics</code> file or type the task yourself.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ─────────────────────────  PICK ONE  ───────────────────────── -->
+  <section class="section" id="pick" aria-labelledby="pick-title">
+    <div class="container">
+      <header class="section-head reveal">
+        <p class="eyebrow">05 · A starting point</p>
+        <h2 id="pick-title">Which one should I pick?</h2>
+        <p class="lead">Start with the calendar you already open before homework. Add a second source only when the first list feels right.</p>
+      </header>
+      <div class="def-list reveal">
+        <div>
+          <dt>Assignments in Canvas</dt>
+          <dd>Start with the Canvas Calendar Feed. It brings the course tag and a link back to the assignment page, so you spend less time naming things. The <a href="canvas-pomodoro-timer.html">Canvas Pomodoro timer guide</a> has the exact feed path and a sample week.</dd>
+        </div>
+        <div>
+          <dt>A week built from time blocks</dt>
+          <dd>Use Google Calendar and put <code>PUREFOCUS:</code> at the front of the blocks you mean to work. A 50-minute block becomes two sessions; a 75-minute block becomes three. The <a href="google-calendar-pomodoro.html">Google Calendar Pomodoro guide</a> shows the description fields and the math.</dd>
+        </div>
+        <div>
+          <dt>Homework from a school portal</dt>
+          <dd>Use the feed your school already publishes. The <a href="student-assignment-timer.html">student assignment timer guide</a> covers Blackbaud, Apple Calendar and Outlook, including the <code>.ics</code> fallback when publishing is blocked.</dd>
+        </div>
+      </div>
     </div>
   </section>
 
@@ -340,7 +321,7 @@ try{var mq=window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)')
     <div class="container faq">
       <header class="section-head faq-head reveal">
         <p class="eyebrow">FAQ</p>
-        <h2 id="faq-title">Quick answers.</h2>
+        <h2 id="faq-title">Calendar sync questions</h2>
         <p class="lead">The practical questions people ask before connecting a calendar.</p>
       </header>
       <div class="faq-list" data-stagger>
@@ -350,19 +331,15 @@ try{var mq=window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)')
         </details>
         <details class="qa reveal">
           <summary>Do I need a Google account to use calendar sync?</summary>
-          <p>No. Any public iCal/ICS or webcal link works, and .ics files always work. Google sign-in is only needed for the direct Google Calendar and Google Tasks import.</p>
+          <p>No. Any public iCal, ICS or webcal link works, and <code>.ics</code> files always work. Google sign-in is only needed for the direct Google Calendar and Google Tasks import.</p>
         </details>
         <details class="qa reveal">
           <summary>Why did my assignment become a task but my class meeting did not?</summary>
-          <p>Due work is separated from ordinary events. Assignments and homework-like due dates become tasks; scheduled events stay on the calendar unless their title starts with <b>PUREFOCUS:</b>.</p>
+          <p>Due work is separated from ordinary events. Assignments and homework-like due dates become tasks; scheduled events stay on the calendar unless their title starts with <code>PUREFOCUS:</code>.</p>
         </details>
         <details class="qa reveal">
           <summary>What if the estimate is wrong?</summary>
-          <p>Edit it. Assignment estimates also learn from your completed sessions in that course, so the suggestion gets closer to your real pace over time.</p>
-        </details>
-        <details class="qa reveal">
-          <summary>Are my feed links shared?</summary>
-          <p>No. Secret links are kept in this browser, displayed masked, and excluded from exports. Anyone you give a link to can read that calendar, so treat it like a password.</p>
+          <p>Edit it. Event estimates come from the event's length. Assignment estimates also learn from completed sessions in that course once three assignments have a finished-session count.</p>
         </details>
         <details class="qa reveal">
           <summary>Can I remove a calendar later?</summary>
@@ -375,17 +352,14 @@ try{var mq=window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)')
   <!-- ─────────────────────────  FINAL CTA  ───────────────────────── -->
   <section class="section final" aria-labelledby="final-title">
     <div class="container final-inner reveal">
-      <div class="orbit" aria-hidden="true">
-        <svg viewBox="0 0 200 200"><circle cx="100" cy="100" r="84" class="t"/><circle cx="100" cy="100" r="84" class="p" transform="rotate(-90 100 100)"/></svg>
-        <span class="orbit-dot"></span>
-      </div>
-      <h2 id="final-title">Let the calendar plan. You just focus.</h2>
-      <p class="lead">Connect one source, start one session, and see whether it earns a place in your week. Free to start.</p>
-      <a class="btn btn-primary btn-lg" href="https://purefocus.me/app.html" data-returning="Continue to your timer">Open Pure Focus</a>
+      <h2 id="final-title">Choose one calendar and start</h2>
+      <p class="lead">Connect the source you already check, then run one session to see how the estimates feel.</p>
+      <a class="btn btn-primary btn-lg" href="https://purefocus.me/app.html" data-returning="Continue to your timer">Open the timer</a>
     </div>
   </section>
 
 </main>
+
 
 <!-- ─────────────────────────  FOOTER  ───────────────────────── -->
 <footer class="footer">
@@ -400,7 +374,7 @@ try{var mq=window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)')
         </svg>
         <span class="brand-name">Pure Focus</span>
       </a>
-      <p>A calm Pomodoro timer for the web and macOS.</p>
+      <p>A Pomodoro timer for the web and macOS.</p>
       <p class="copy">© 2026 Pure Focus</p>
     </div>
     <nav class="footer-links" aria-label="Footer">

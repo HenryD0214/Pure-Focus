@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Frequency Lab: Binaural Beats &amp; Tones | Pure Focus</title>
+  <meta name="description" content="Explore binaural beats, isochronic tones, auditory color tones, timbre and live frequency spectrum with Pure Focus Frequency Lab.">
+  <link rel="canonical" href="https://purefocus.me/frequency-lab.html">
+  <meta name="robots" content="index, follow">
+  <meta name="google-site-verification" content="ejVJGEmU9W2wMa5ySn_UHkmbHn4Gif2k2d47VwXTcLs">
+  <meta name="theme-color" content="#f4f6fb" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#080b12" media="(prefers-color-scheme: dark)">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <style>
+    /* Base system-theme contract; styles.css below owns the full token set. */
+    :root { color-scheme: light dark; }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #080b12;
+        --text: #eef2ff;
+        --surface-solid: #121828;
+      }
+    }
+  </style>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/frequency-lab.css?v=11291000">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="shell header-inner">
+      <a class="brand" href="https://purefocus.me/" aria-label="Pure Focus home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 40 40" fill="none"><circle cx="20" cy="20" r="17" stroke="currentColor" stroke-width="1.4" opacity=".4"/><path d="M4 20h6l3-9 5 18 4-13 3 4h11" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </span>
+        <span class="brand-name">Pure Focus</span>
+        <span class="brand-divider" aria-hidden="true"></span>
+        <span class="brand-by">Frequency Lab</span>
+      </a>
+      <nav class="site-nav" aria-label="Frequency Lab sections">
+        <a href="#binaural">Binaural beats</a>
+        <a href="#explorer">Tone explorer</a>
+        <a href="#color-tones">Color tones</a>
+        <a href="#spectrum">Spectrum</a>
+        <a href="https://purefocus.me/science.html">Focus science</a>
+      </nav>
+      <a class="btn btn-small btn-solid" href="https://purefocus.me/app.html">Open the app <span aria-hidden="true">↗</span></a>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- 1. HERO / BANNER -->
+    <section class="hero" id="top" aria-labelledby="hero-title">
+      <img class="hero-aurora" src="https://images.unsplash.com/photo-1511379938547-c1f69419868d?auto=format&fit=crop&w=1400&q=80" width="1400" height="933" alt="Sound mixing console with illuminated knobs and faders in a recording studio">
+      <div class="hero-grid" aria-hidden="true"></div>
+      <div class="shell hero-inner">
+        <div class="hero-copy">
+          <p class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span> Pure Focus Frequency Lab · Audio utilities</p>
+          <h1 id="hero-title">Hear the shape of<br><span class="neon">focus sound.</span></h1>
+          <p class="hero-lead">Explore binaural beats, isochronic pulses and auditory color tones. Each demo is made live in your browser, so you can hear what the terms mean and watch the signal move.</p>
+          <div class="hero-actions">
+            <a class="btn btn-solid" href="#binaural">Try the focus beats <span aria-hidden="true">↓</span></a>
+            <button class="btn btn-ghost" type="button" id="hero-preview" aria-controls="demo-tone">Play a 440 Hz test tone <span aria-hidden="true">▶</span></button>
+          </div>
+          <p class="hero-micro">Headphones for binaural beats · Start at low volume · Sounds run until you stop them</p>
+        </div>
+
+        <div class="hero-visual">
+          <div class="aura" aria-hidden="true">
+            <span class="aura-ring ring-one"></span>
+            <span class="aura-ring ring-two"></span>
+            <span class="aura-ring ring-three"></span>
+            <span class="aura-core"></span>
+          </div>
+          <div class="wave-card" role="img" aria-label="Signal readout showing a 440 hertz sine carrier, A4 reference pitch and a live oscilloscope trace">
+            <div class="wave-card-top"><span>LIVE SIGNAL</span><span class="wave-status"><i aria-hidden="true"></i> oscillator</span></div>
+            <svg class="waveform" viewBox="0 0 520 180" preserveAspectRatio="none" aria-hidden="true">
+              <defs>
+                <linearGradient id="waveStroke" x1="0" x2="1"><stop offset="0" stop-color="#7c6cff"/><stop offset=".5" stop-color="#49e6ff"/><stop offset="1" stop-color="#a98cff"/></linearGradient>
+              </defs>
+              <path class="wave-gridline" d="M0 90H520M0 45H520M0 135H520"/>
+              <path class="wave-slow" d="M0 90 C32 20 64 20 96 90 S160 160 192 90 S256 20 288 90 S352 160 384 90 S448 20 480 90 S512 150 520 90"/>
+              <path class="wave-fast" d="M0 90 Q8 48 16 90 T32 90 T48 90 T64 90 T80 90 T96 90 T112 90 T128 90 T144 90 T160 90 T176 90 T192 90 T208 90 T224 90 T240 90 T256 90 T272 90 T288 90 T304 90 T320 90 T336 90 T352 90 T368 90 T384 90 T400 90 T416 90 T432 90 T448 90 T464 90 T480 90 T496 90 T512 90"/>
+            </svg>
+            <div class="wave-readout">
+              <div><span class="readout-num">440</span><span class="readout-label">Hz carrier</span></div>
+              <div><span class="readout-num">A4</span><span class="readout-label">pitch reference</span></div>
+              <div><span class="readout-num">1/f</span><span class="readout-label">pink slope</span></div>
+            </div>
+          </div>
+          <div class="float-chip chip-one" aria-hidden="true">20 Hz – 20 kHz</div>
+          <div class="float-chip chip-two" aria-hidden="true">+3 dB/oct</div>
+        </div>
+      </div>
+      <div class="shell hero-metrics">
+        <div><strong>20</strong><span>looping beds in the app</span></div>
+        <div><strong>03</strong><span>sound methods</span></div>
+        <div><strong>60s</strong><span>seamless loop length</span></div>
+        <div class="hero-metrics-note">A hands-on guide to sound, spectrum and auditory color.</div>
+      </div>
+    </section>
+
+    <!-- 2. INTERACTIVE FREQUENCY GENERATOR / TONE EXPLORER -->
+    <section class="section" id="explorer" aria-labelledby="explorer-title">
+      <div class="shell">
+        <div class="section-head">
+          <div>
+            <p class="kicker">01 / Interactive lab</p>
+            <h2 id="explorer-title">Build a tone.<br><span class="neon">Watch its spectrum.</span></h2>
+          </div>
+          <p class="section-lead">Two live sources: a shapeable oscillator and a noise generator. Pick a waveform, slide the frequency in hertz, then switch the noise color to hear how spectral balance changes texture.</p>
+        </div>
+
+        <div class="studio-bar" role="group" aria-label="Audio lab master controls">
+          <div class="studio-status"><span class="pulse-led" id="master-led" aria-hidden="true"></span><span id="master-status" role="status" aria-live="polite">Studio idle — choose a source below</span></div>
+          <button class="btn btn-tiny" type="button" id="stop-all">Stop all sounds</button>
+        </div>
+
+        <div class="explorer-grid">
+          <article class="card lab-card" id="demo-tone" aria-labelledby="tone-title">
+            <div class="card-image-wrap">
+              <img src="https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=1000&q=80" width="1000" height="667" alt="Studio headphones used to hear waveform harmonics and noise color textures accurately" loading="lazy">
+              <span class="image-tag">Source / Oscillator</span>
+            </div>
+            <div class="card-body">
+              <div class="demo-top"><span class="demo-number">01</span><span class="demo-badge">Web Audio</span></div>
+              <h3 id="tone-title">Frequency generator</h3>
+              <p class="demo-copy">A pure tone is the simplest timbre. Change its wave shape to add harmonics, then move the frequency to hear pitch rise or fall.</p>
+
+              <canvas id="wave-canvas" class="scope-canvas" width="520" height="150" role="img" aria-label="Live oscilloscope trace of the tone currently playing">Live oscilloscope trace. Press play to see the waveform.</canvas>
+
+              <fieldset class="choice-group">
+                <legend>Waveform <span id="wave-label">sine · pure</span></legend>
+                <div class="choice-row" role="group" aria-label="Oscillator waveform">
+                  <button class="choice is-active" type="button" data-wave="sine" aria-pressed="true">Sine</button>
+                  <button class="choice" type="button" data-wave="square" aria-pressed="false">Square</button>
+                  <button class="choice" type="button" data-wave="triangle" aria-pressed="false">Triangle</button>
+                  <button class="choice" type="button" data-wave="sawtooth" aria-pressed="false">Saw</button>
+                </div>
+              </fieldset>
+
+              <div class="slider-block">
+                <label for="frequency">Frequency <output id="frequency-out">440 Hz</output></label>
+                <input type="range" id="frequency" min="40" max="4000" value="440" step="1">
+                <div class="preset-row" role="group" aria-label="Frequency presets">
+                  <button class="preset" type="button" data-freq="110">110 Hz</button>
+                  <button class="preset" type="button" data-freq="220">220 Hz</button>
+                  <button class="preset is-active" type="button" data-freq="440">440 Hz</button>
+                  <button class="preset" type="button" data-freq="880">880 Hz</button>
+                  <button class="preset" type="button" data-freq="1760">1.76 kHz</button>
+                </div>
+              </div>
+
+              <div class="volume-row">
+                <label for="volume-tone">Tone volume <output id="volume-tone-out">22%</output></label>
+                <input type="range" id="volume-tone" min="0" max="100" value="22">
+              </div>
+
+              <button class="btn btn-play" type="button" data-play="tone" aria-pressed="false"><span class="play-icon" aria-hidden="true">▶</span><span class="play-label">Play test tone</span></button>
+              <p class="demo-status" id="status-tone" role="status" aria-live="polite">Ready · 440 Hz sine</p>
+            </div>
+          </article>
+
+          <article class="card lab-card" id="demo-noise" aria-labelledby="noise-title">
+            <div class="card-image-wrap">
+              <img src="https://images.unsplash.com/photo-1470225620780-dba8ba36b745?auto=format&fit=crop&w=1000&q=80" width="1000" height="667" alt="DJ mixer controls being adjusted to balance the frequency spectrum of a live mix" loading="lazy">
+              <span class="image-tag">Source / Noise</span>
+            </div>
+            <div class="card-body">
+              <div class="demo-top"><span class="demo-number">02</span><span class="demo-badge">Spectral density</span></div>
+              <h3 id="noise-title">Auditory color selector</h3>
+              <p class="demo-copy">Noise colors describe how energy is spread across frequency. Switch types to hear a flat, falling or rising spectral slope.</p>
+
+              <div class="noise-visual" aria-hidden="true">
+                <span class="noise-line flat"></span>
+                <span class="noise-line falling"></span>
+                <span class="noise-line rising"></span>
+                <span class="noise-axis">LOW Hz → HIGH Hz</span>
+              </div>
+
+              <div class="color-tabs" role="tablist" aria-label="Auditory noise color">
+                <button class="color-tab" type="button" role="tab" id="tab-white" aria-selected="false" tabindex="-1" aria-controls="noise-explain" data-noise="white"><i style="--swatch:#dfe6ff"></i>White</button>
+                <button class="color-tab is-active" type="button" role="tab" id="tab-pink" aria-selected="true" tabindex="0" aria-controls="noise-explain" data-noise="pink"><i style="--swatch:#ffb3d9"></i>Pink</button>
+                <button class="color-tab" type="button" role="tab" id="tab-blue" aria-selected="false" tabindex="-1" aria-controls="noise-explain" data-noise="blue"><i style="--swatch:#7fd4ff"></i>Blue</button>
+              </div>
+              <p class="noise-explain" id="noise-explain" role="tabpanel" aria-labelledby="tab-pink" aria-live="polite">Pink noise · power density falls as 1/f (−3 dB per octave). Equal energy per octave makes it sound even and unhurried — closer to steady rain than a bright hiss.</p>
+
+              <div class="volume-row">
+                <label for="volume-noise">Noise volume <output id="volume-noise-out">18%</output></label>
+                <input type="range" id="volume-noise" min="0" max="100" value="18">
+              </div>
+
+              <button class="btn btn-play" type="button" data-play="noise" aria-pressed="false"><span class="play-icon" aria-hidden="true">▶</span><span class="play-label">Play noise color</span></button>
+              <p class="demo-status" id="status-noise" role="status" aria-live="polite">Ready · pink noise selected</p>
+            </div>
+          </article>
+        </div>
+        <p class="demo-footnote">These are sensory experiments, not medical treatment. Keep volumes low and stop if anything feels uncomfortable. Audio runs until you press stop.</p>
+      </div>
+    </section>
+
+    <!-- 2. STEREO FOCUS AUDIO: binaural beats and isochronic tones -->
+    <section class="section rhythm-section" id="binaural" aria-labelledby="binaural-title">
+      <div class="shell">
+        <div class="section-head">
+          <div>
+            <p class="kicker">02 / Stereo focus audio</p>
+            <h2 id="binaural-title">Two ways to give sound<br><span class="neon">a steady pulse.</span></h2>
+          </div>
+          <p class="section-lead">Binaural beats place two close tones in separate ears. Isochronic tones use one tone that fades in and out at a set rate. Both methods are simple patterns you can hear and compare.</p>
+        </div>
+
+        <div class="rhythm-grid">
+          <article class="card rhythm-card" id="demo-binaural" aria-labelledby="binaural-card-title">
+            <div class="card-body">
+              <div class="demo-top"><span class="demo-number">01</span><span class="demo-badge">Headphones · stereo</span></div>
+              <h3 id="binaural-card-title">Binaural beat generator</h3>
+              <p class="demo-copy">The left ear hears one tone. The right hears a tone a few hertz higher. The difference is the beat you perceive; the two tones do not mix until your ears do.</p>
+
+              <div class="beat-visual" aria-hidden="true">
+                <span class="ear">L</span>
+                <span class="beat-line"><i></i><i></i><i></i></span>
+                <span class="beat-gap" id="binaural-gap">8 Hz difference</span>
+                <span class="beat-line right"><i></i><i></i><i></i></span>
+                <span class="ear">R</span>
+              </div>
+
+              <fieldset class="choice-group">
+                <legend>Beat rate <span id="binaural-beat-label">8 Hz · alpha</span></legend>
+                <div class="choice-row" role="group" aria-label="Binaural beat rate">
+                  <button class="choice" type="button" data-binaural-beat="1" aria-pressed="false">1 Hz</button>
+                  <button class="choice" type="button" data-binaural-beat="3" aria-pressed="false">3 Hz</button>
+                  <button class="choice" type="button" data-binaural-beat="6" aria-pressed="false">6 Hz</button>
+                  <button class="choice is-active" type="button" data-binaural-beat="8" aria-pressed="true">8 Hz</button>
+                  <button class="choice" type="button" data-binaural-beat="14" aria-pressed="false">14 Hz</button>
+                  <button class="choice" type="button" data-binaural-beat="40" aria-pressed="false">40 Hz</button>
+                </div>
+              </fieldset>
+
+              <div class="slider-block">
+                <label for="binaural-carrier">Carrier tone <output id="binaural-carrier-out">220 Hz</output></label>
+                <input type="range" id="binaural-carrier" min="160" max="400" value="220" step="1">
+              </div>
+
+              <div class="volume-row">
+                <label for="volume-binaural">Beat volume <output id="volume-binaural-out">18%</output></label>
+                <input type="range" id="volume-binaural" min="0" max="100" value="18">
+              </div>
+
+              <button class="btn btn-play" type="button" data-play="binaural" aria-pressed="false"><span class="play-icon" aria-hidden="true">▶</span><span class="play-label">Play binaural beat</span></button>
+              <p class="demo-status" id="status-binaural" role="status" aria-live="polite">Ready · 220 Hz carrier · 8 Hz difference</p>
+            </div>
+          </article>
+
+          <article class="card rhythm-card" id="demo-isochronic" aria-labelledby="isochronic-card-title">
+            <div class="card-body">
+              <div class="demo-top"><span class="demo-number">02</span><span class="demo-badge">One tone · timed gate</span></div>
+              <h3 id="isochronic-card-title">Isochronic tone generator</h3>
+              <p class="demo-copy">One carrier tone rises and falls at the chosen rate. Because both ears receive the same signal, it works without headphones and is easy to hear against a quiet room.</p>
+
+              <div class="beat-visual pulse" aria-hidden="true">
+                <span class="ear">L+R</span>
+                <span class="beat-line"><i></i><i></i><i></i><i></i><i></i></span>
+                <span class="beat-gap" id="isochronic-gap">8 pulses per second</span>
+              </div>
+
+              <fieldset class="choice-group">
+                <legend>Pulse rate <span id="isochronic-beat-label">8 Hz · alpha</span></legend>
+                <div class="choice-row" role="group" aria-label="Isochronic pulse rate">
+                  <button class="choice" type="button" data-isochronic-beat="2" aria-pressed="false">2 Hz</button>
+                  <button class="choice" type="button" data-isochronic-beat="4" aria-pressed="false">4 Hz</button>
+                  <button class="choice" type="button" data-isochronic-beat="6" aria-pressed="false">6 Hz</button>
+                  <button class="choice is-active" type="button" data-isochronic-beat="8" aria-pressed="true">8 Hz</button>
+                  <button class="choice" type="button" data-isochronic-beat="12" aria-pressed="false">12 Hz</button>
+                  <button class="choice" type="button" data-isochronic-beat="40" aria-pressed="false">40 Hz</button>
+                </div>
+              </fieldset>
+
+              <div class="slider-block">
+                <label for="isochronic-carrier">Carrier tone <output id="isochronic-carrier-out">256 Hz</output></label>
+                <input type="range" id="isochronic-carrier" min="160" max="400" value="256" step="1">
+              </div>
+
+              <div class="volume-row">
+                <label for="volume-isochronic">Pulse volume <output id="volume-isochronic-out">16%</output></label>
+                <input type="range" id="volume-isochronic" min="0" max="100" value="16">
+              </div>
+
+              <button class="btn btn-play" type="button" data-play="isochronic" aria-pressed="false"><span class="play-icon" aria-hidden="true">▶</span><span class="play-label">Play isochronic tone</span></button>
+              <p class="demo-status" id="status-isochronic" role="status" aria-live="polite">Ready · 256 Hz carrier · 8 pulses per second</p>
+            </div>
+          </article>
+        </div>
+
+        <p class="demo-footnote">These patterns are listening experiments, not medical treatment. Keep the volume low, use headphones for binaural beats, and stop if anything feels uncomfortable.</p>
+      </div>
+    </section>
+
+    <div class="signal-divider" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+
+    <!-- 3. AUDITORY COLOR TONES -->
+    <section class="section color-section" id="color-tones" aria-labelledby="color-title">
+      <div class="shell">
+        <div class="section-head">
+          <div>
+            <p class="kicker">03 / Auditory color tones</p>
+            <h2 id="color-title">Color you can hear.<br><span class="neon">It lives in the spectrum.</span></h2>
+          </div>
+          <p class="section-lead">In audio, a “color” describes a heard texture, not a visual hue: it names the shape of a sound's spectrum — how acoustic energy is spread across frequency. White, pink and blue noise are named for their spectral tilt, while harmonic timbre is the color of a played note. Every term here refers to something you hear.</p>
+        </div>
+
+        <div class="color-grid">
+          <article class="card color-feature">
+            <div class="card-image-wrap">
+              <img src="https://images.unsplash.com/photo-1598488035139-bdbb2231ce04?auto=format&fit=crop&w=1000&q=80" width="1000" height="667" alt="Recording studio mixing desk with level meters used to read and balance the frequency spectrum of noise and tones" loading="lazy">
+              <span class="image-tag">Spectral balance</span>
+            </div>
+            <div class="card-body">
+              <p class="card-index">01 / Spectral density</p>
+              <h3>White, pink and blue noise</h3>
+              <p>Each noise color has a precise acoustic slope: power spectral density measured as energy per hertz across the audible band. These are heard textures, never visual hues — the name is shorthand for the spectral tilt and the way it sounds in your ears.</p>
+              <div class="slope-chart" role="img" aria-label="Spectral density slopes: white noise is flat, pink noise falls at 3 decibels per octave, and blue noise rises at 3 decibels per octave">
+                <svg viewBox="0 0 520 200" preserveAspectRatio="none" aria-hidden="true">
+                  <path class="chart-grid" d="M44 20H500M44 70H500M44 120H500M44 170H500M44 20V170M500 20V170"/>
+                  <path class="chart-flat" d="M44 68H500"/>
+                  <path class="chart-pink" d="M44 30L500 158"/>
+                  <path class="chart-blue" d="M44 158L500 30"/>
+                  <text x="50" y="16">ENERGY PER HZ</text>
+                  <text x="452" y="192">Hz →</text>
+                </svg>
+                <div class="chart-legend" aria-hidden="true"><span class="legend-flat">White · flat</span><span class="legend-pink">Pink · −3 dB/oct</span><span class="legend-blue">Blue · +3 dB/oct</span></div>
+              </div>
+              <p class="card-meta">Vertical axis: power spectral density. Horizontal axis: frequency.</p>
+            </div>
+          </article>
+
+          <div class="color-definitions">
+            <article class="card definition-card" data-tone="white">
+              <span class="definition-swatch white" aria-hidden="true"></span>
+              <div>
+                <h3>White noise</h3>
+                <p><strong>Equal energy per hertz.</strong> A flat power spectral density across the audible range, like an unfiltered radio between stations. Bright, even and uniform — a dense, steady hiss with no single pitch.</p>
+              </div>
+            </article>
+            <article class="card definition-card" data-tone="pink">
+              <span class="definition-swatch pink" aria-hidden="true"></span>
+              <div>
+                <h3>Pink noise (1/f)</h3>
+                <p><strong>Equal energy per octave.</strong> Power density falls at about 3 dB per octave, so each octave carries the same total energy. It reads as balanced and soft: rainfall, wind through leaves, a distant mix.</p>
+              </div>
+            </article>
+            <article class="card definition-card" data-tone="blue">
+              <span class="definition-swatch blue" aria-hidden="true"></span>
+              <div>
+                <h3>Blue noise</h3>
+                <p><strong>Density rises with frequency.</strong> About +3 dB per octave, so high frequencies dominate and give a thin, airy, forward hiss. Try it after pink to hear how a rising acoustic slope changes the texture.</p>
+              </div>
+            </article>
+          </div>
+        </div>
+
+        <article class="card timbre-card">
+          <div class="timbre-copy">
+            <p class="card-index">02 / Harmonic timbre</p>
+            <h3>Why the same note sounds different</h3>
+            <p>A 220 Hz tone played by a piano, a violin and a synthesizer shares the same fundamental frequency. What changes is the <strong>harmonic spectrum</strong>: which overtones at 440, 660, 880 and 1100 Hz are strong, weak or missing. That relative amplitude pattern is the sound's color.</p>
+            <p class="card-meta">Waveforms in the explorer demonstrate this: sine has almost no overtones, while square and saw waves add a distinct harmonic series.</p>
+          </div>
+          <div class="harmonic-chart" role="img" aria-label="Harmonic spectrum: a strong fundamental at 220 hertz followed by progressively weaker harmonics at 440, 660, 880 and 1100 hertz">
+            <svg viewBox="0 0 480 200" preserveAspectRatio="none" aria-hidden="true">
+              <path class="chart-grid" d="M20 176H466M20 20V176"/>
+              <rect class="harmonic fundamental" x="34" y="28" width="56" height="148" rx="6"/>
+              <rect class="harmonic" x="110" y="82" width="56" height="94" rx="6"/>
+              <rect class="harmonic" x="186" y="108" width="56" height="68" rx="6"/>
+              <rect class="harmonic" x="262" y="126" width="56" height="50" rx="6"/>
+              <rect class="harmonic" x="338" y="140" width="56" height="36" rx="6"/>
+              <text x="34" y="196">220</text><text x="110" y="196">440</text><text x="186" y="196">660</text><text x="262" y="196">880</text><text x="338" y="196">1100 Hz</text>
+            </svg>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- 4. FREQUENCY SPECTRUM ANALYZER -->
+    <section class="section spectrum-section" id="spectrum" aria-labelledby="spectrum-title">
+      <div class="shell">
+        <div class="section-head">
+          <div>
+            <p class="kicker">04 / Frequency spectrum analyzer</p>
+            <h2 id="spectrum-title">Where the energy <span class="neon">actually sits.</span></h2>
+          </div>
+          <p class="section-lead">The band meter below is driven by the real audio playing in the explorer. Select a band to retune the oscillator and hear exactly which part of the spectrum you are listening to.</p>
+        </div>
+
+        <div class="spectrum-grid">
+          <figure class="spectrum-figure">
+            <img src="https://images.unsplash.com/photo-1516280440614-37939bbacd81?auto=format&fit=crop&w=1000&q=80" width="1000" height="667" alt="Condenser microphone in a studio capturing sound across a wide frequency range" loading="lazy">
+            <figcaption>A single source, many frequency components. Placement, distance and room all change the captured spectrum.</figcaption>
+          </figure>
+
+          <div class="card analyzer-card">
+            <div class="analyzer-head"><span>LIVE BAND METER</span><span>FFT 2048</span></div>
+            <div class="analyzer" role="img" aria-label="Ten frequency band bars that respond to the tone or noise currently playing">
+              <div class="band-bar"><i></i></div><div class="band-bar"><i></i></div><div class="band-bar"><i></i></div><div class="band-bar"><i></i></div>
+              <div class="band-bar"><i></i></div><div class="band-bar"><i></i></div><div class="band-bar"><i></i></div><div class="band-bar"><i></i></div>
+              <div class="band-bar"><i></i></div><div class="band-bar"><i></i></div>
+            </div>
+            <div class="analyzer-axis" aria-hidden="true"><span>20 Hz</span><span>100</span><span>500</span><span>1k</span><span>4k</span><span>20 kHz</span></div>
+            <p class="analyzer-note">Bars are spaced logarithmically, matching how pitch is perceived rather than how a linear meter looks.</p>
+            <div class="band-buttons" role="group" aria-label="Tune oscillator to a frequency band">
+              <button class="band-button" type="button" data-band-freq="80" data-band="Sub · 80 Hz">Sub <b>80 Hz</b></button>
+              <button class="band-button" type="button" data-band-freq="250" data-band="Bass · 250 Hz">Bass <b>250 Hz</b></button>
+              <button class="band-button" type="button" data-band-freq="1000" data-band="Mid · 1 kHz">Mid <b>1 kHz</b></button>
+              <button class="band-button" type="button" data-band-freq="4000" data-band="Presence · 4 kHz">Presence <b>4 kHz</b></button>
+            </div>
+            <p class="demo-status" id="status-band" role="status" aria-live="polite">Idle · select a band to tune the oscillator</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. FOOTER / INFO -->
+    <section class="section info-section" id="info" aria-labelledby="info-title">
+      <div class="shell info-grid">
+        <figure class="info-figure">
+          <img src="https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f?auto=format&fit=crop&w=1000&q=80" width="1000" height="667" alt="Microphone on a live sound stage during an amplified audio performance" loading="lazy">
+          <figcaption>Every performance is a spectrum in motion.</figcaption>
+        </figure>
+        <div class="info-copy">
+          <p class="kicker">05 / Info</p>
+          <h2 id="info-title">A small lab for <span class="neon">big listening.</span></h2>
+          <p>Frequency Lab exists to make audible ideas concrete: waveform shape, frequency in hertz, noise color slopes and the harmonic makeup of timbre. Nothing here is measured brain training or a health claim — it is a place to hear what the terms mean.</p>
+          <p class="info-links">Further reading: <a href="https://en.wikipedia.org/wiki/Colors_of_noise" target="_blank" rel="noopener noreferrer">Colors of noise ↗</a> · <a href="https://en.wikipedia.org/wiki/Timbre" target="_blank" rel="noopener noreferrer">Timbre ↗</a> · <a href="https://en.wikipedia.org/wiki/Oscilloscope" target="_blank" rel="noopener noreferrer">Oscilloscope ↗</a></p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="shell footer-inner">
+      <div class="footer-brand">
+        <a class="brand" href="https://purefocus.me/" aria-label="Pure Focus home">
+          <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 40 40" fill="none"><circle cx="20" cy="20" r="17" stroke="currentColor" stroke-width="1.4" opacity=".4"/><path d="M4 20h6l3-9 5 18 4-13 3 4h11" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+          <span class="brand-name">Pure Focus</span>
+        </a>
+        <p>A hands-on guide to binaural beats, isochronic tones, noise colors and the spectrum of sound — from the makers of the Pure Focus Pomodoro timer.</p>
+      </div>
+      <div class="footer-links">
+        <div><p>Explore</p><a href="#binaural">Binaural beats</a><a href="#explorer">Tone explorer</a><a href="#color-tones">Color tones</a><a href="#spectrum">Spectrum</a></div>
+        <div><p>Pure Focus</p><a href="https://purefocus.me/">Home</a><a href="https://purefocus.me/app.html">Open the app</a><a href="https://purefocus.me/science.html">Focus science</a><a href="#top">Back to top ↑</a></div>
+      </div>
+    </div>
+    <div class="shell footer-bottom"><span>© 2026 Pure Focus · Frequency Lab is an educational listening guide, not medical treatment.</span><span>Demos generate live with the Web Audio API; app beds are original CC0 syntheses.</span></div>
+  </footer>
+
+  <script src="js/frequency-lab.js?v=11291000"></script>
+</body>
+</html>

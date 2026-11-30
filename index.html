@@ -17,8 +17,8 @@
 </script>
 
 <!-- Title, description, indexing -->
-<title>Pure Focus: Free Pomodoro Timer with Tasks, Calendar &amp; Music</title>
-<meta name="description" content="Free Pomodoro timer with tasks, calendar sync, calming scenes and focus music. See when you focus best with your Focus Fingerprint. Start in one click.">
+<title>Free Pomodoro Timer with Tasks &amp; Calendar | Pure Focus</title>
+<meta name="description" content="A free Pomodoro timer with tasks, calendar sync, scenes and focus music. See when you focus best with your Focus Fingerprint.">
 <link rel="canonical" href="https://purefocus.me/">
 <meta name="robots" content="index, follow, max-image-preview:large">
 <meta name="google-site-verification" content="ejVJGEmU9W2wMa5ySn_UHkmbHn4Gif2k2d47VwXTcLs" />
@@ -32,8 +32,8 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Pure Focus">
 <meta property="og:url" content="https://purefocus.me/">
-<meta property="og:title" content="Pure Focus: Free Pomodoro Timer with Tasks, Calendar &amp; Music">
-<meta property="og:description" content="A free Pomodoro timer with calming scenes, focus music, your calendar and tasks, and a Focus Fingerprint that shows when you focus best.">
+<meta property="og:title" content="Free Pomodoro Timer with Tasks and Calendar | Pure Focus">
+<meta property="og:description" content="A free Pomodoro timer with scenes, focus music, your calendar and tasks, and a Focus Fingerprint that shows when you focus best.">
 <meta property="og:image" content="https://purefocus.me/assets/og-image.png">
 <meta name="twitter:card" content="summary_large_image">
 
@@ -55,7 +55,16 @@ try{var d=JSON.parse(localStorage.getItem('purefocus.v1')||'{}').settings||{};do
 try{var mq=window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)');document.documentElement.dataset.theme=(mq&&mq.matches)?'light':'dark';}catch(e){document.documentElement.dataset.theme='dark';}</script>
 
 <link rel="stylesheet" href="css/themes.css?v=10302145">
-<link rel="stylesheet" href="home.css?v=11051009">
+<link rel="stylesheet" href="home.css?v=11291000">
+<style>
+  .guide-list { list-style: none; margin: 0 auto; padding: 0; max-width: 960px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 44px; }
+  .guide-list li { padding: 16px 0 18px; border-bottom: 1px solid var(--hairline); }
+  .guide-list a { font-weight: 800; font-size: 17px; color: var(--text-primary); text-decoration: none; }
+  .guide-list a:hover { color: var(--accent); }
+  .guide-list span { display: block; margin-top: 6px; color: var(--text-secondary); font-size: 14.5px; line-height: 1.5; }
+  .guide-list code { padding: 2px 6px; border-radius: 6px; font-size: .88em; font-weight: 700; background: color-mix(in srgb, var(--text-primary) 9%, transparent); }
+  @media (max-width: 640px) { .guide-list { grid-template-columns: 1fr; gap: 0; } }
+</style>
 
 <!-- Structured data -->
 <script type="application/ld+json">
@@ -73,7 +82,7 @@ try{var mq=window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)')
       "url": "https://purefocus.me/",
       "applicationCategory": "ProductivityApplication",
       "operatingSystem": "Web",
-      "description": "A free Pomodoro timer with tasks, calendar, focus music and calming scenes.",
+      "description": "A free Pomodoro timer with tasks, calendar, focus music and scenes.",
       "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
     }
   ]
@@ -116,7 +125,7 @@ try{var mq=window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)')
   <!-- ─────────────────────────  HERO  ───────────────────────── -->
   <section class="hero" id="top" aria-labelledby="hero-title">
     <div class="hero-media" aria-hidden="true">
-      <img class="hero-poster" id="hero-poster" src="https://assets.mixkit.co/videos/5036/5036-thumb-720-0.jpg" alt="" fetchpriority="high" decoding="async">
+      <img class="hero-poster" id="hero-poster" src="https://assets.mixkit.co/videos/5036/5036-thumb-720-0.jpg" alt="Misty forest background scene used in the Pure Focus hero" fetchpriority="high" decoding="async">
       <video class="hero-video" id="hero-video" muted loop playsinline preload="none" disableremoteplayback
              poster="https://assets.mixkit.co/videos/5036/5036-thumb-720-0.jpg"></video>
       <span class="hero-scrim"></span>
@@ -131,14 +140,14 @@ try{var mq=window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)')
         </a>
         <p class="eyebrow">Pomodoro timer · Tasks · Calendar · Music</p>
         <h1 id="hero-title">Make focus your <span class="grad">favorite part</span> of the day.</h1>
-        <p class="lead hero-lead">Start a session in one click. Pure Focus gives you a calm timer, your to-dos and your calendar in one place, with music and scenes that help you settle in. Free to start, private by design, synced across your devices.</p>
+        <p class="lead hero-lead">Start a session in one click. Pure Focus gives you a quiet timer, your to-dos and your calendar in one place, with music and scenes that help you settle in. The free plan has no ads, and your data stays in your account.</p>
         <div class="cta-row">
           <a class="btn btn-primary btn-lg" href="https://purefocus.me/app.html">Start focusing — it's free
             <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11m-4.5-4.5L15 10l-4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
           </a>
           <a class="btn btn-glass btn-lg" href="#how">See how it works</a>
         </div>
-        <p class="micro">Free to start · Syncs across your devices · Private by design</p>
+        <p class="micro">Free plan · Syncs across your devices · No ads</p>
       </div>
 
       <!-- Live ring demo: a real countdown, not a picture. -->
@@ -194,14 +203,15 @@ try{var mq=window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)')
       <div class="science-band glass reveal">
         <div class="science-copy">
           <p class="eyebrow">The science of focus</p>
-          <h2 id="science-title">The quiet details behind better focus.</h2>
-          <p class="lead">Sound, scenery and short pauses are simple levers. What matters is how they are used: quiet enough to stay in the background, calm enough to rest your eyes, and timed so a break actually happens.</p>
+          <h2 id="science-title">The details behind better focus</h2>
+          <p class="lead">Sound, scenery and short pauses are simple levers. What matters is how they are used: quiet enough to stay in the background, gentle enough to rest your eyes, and timed so a break actually happens.</p>
           <div class="cta-row">
             <a class="btn btn-primary btn-lg" href="science.html">
               See the science
               <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11m-4.5-4.5L15 10l-4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
             </a>
-            <span class="science-note">9 sources · live demos · no magic claims</span>
+            <a class="science-note science-note-link" href="frequency-lab.html">Explore the Frequency Lab <span aria-hidden="true">↗</span></a>
+            <span class="science-note">9 sources · live demos · claims kept modest</span>
           </div>
         </div>
 
@@ -213,7 +223,7 @@ try{var mq=window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)')
           </li>
           <li>
             <span class="fact-icon" aria-hidden="true">✦</span>
-            <span><b>Calming scenes</b><small>A gentler place for your eyes between rounds.</small></span>
+            <span><b>Nature scenes</b><small>A gentler place for your eyes between rounds.</small></span>
             <em>Room to reset</em>
           </li>
           <li>
@@ -227,55 +237,12 @@ try{var mq=window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)')
   </section>
 
   <!-- ─────────────────────────  GUIDES  ───────────────────────── -->
-  <section class="section section-tight" id="guides" aria-labelledby="guides-title">
-    <div class="container">
-      <header class="section-head reveal">
-        <p class="eyebrow">Explore</p>
-        <h2 id="guides-title">Small guides for the details.</h2>
-        <p class="lead">Pick the piece you want to set up, then get back to work.</p>
-      </header>
-
-      <div class="bento guides" data-stagger>
-        <article class="tile glass tile-guide reveal">
-          <div class="tile-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></div>
-          <h3>Calendar sync</h3>
-          <p>One place to compare every calendar path.</p>
-          <a class="btn btn-glass btn-sm" href="pomodoro-timer-calendar-sync.html">Open guide <span aria-hidden="true">→</span></a>
-        </article>
-        <article class="tile glass tile-guide reveal">
-          <div class="tile-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 9.5 12 5l9.5 4.5L12 14 2.5 9.5Z"/><path d="M6.5 11.4v4.3c0 1.2 2.5 2.8 5.5 2.8s5.5-1.6 5.5-2.8v-4.3M21.5 9.5v5"/></svg></div>
-          <h3>Canvas timer</h3>
-          <p>Assignments become timed Pomodoros.</p>
-          <a class="btn btn-glass btn-sm" href="canvas-pomodoro-timer.html">Open guide <span aria-hidden="true">→</span></a>
-        </article>
-        <article class="tile glass tile-guide reveal">
-          <div class="tile-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.7 9.8h16.6M8.3 3.3v3.2M15.7 3.3v3.2"/><path d="m9 14.6 2.2 2.2 4-4.2"/></svg></div>
-          <h3>Google Calendar</h3>
-          <p>Time blocks with the PUREFOCUS: prefix.</p>
-          <a class="btn btn-glass btn-sm" href="google-calendar-pomodoro.html">Open guide <span aria-hidden="true">→</span></a>
-        </article>
-        <article class="tile glass tile-guide reveal">
-          <div class="tile-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 9 12 4l8.5 5M4.5 9.5h15M6 10v7M10 10v7M14 10v7M18 10v7M3.5 19.5h17"/></svg></div>
-          <h3>Student planner</h3>
-          <p>Blackbaud, Apple and Outlook homework.</p>
-          <a class="btn btn-glass btn-sm" href="student-assignment-timer.html">Open guide <span aria-hidden="true">→</span></a>
-        </article>
-        <article class="tile glass tile-guide reveal">
-          <div class="tile-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.6 5.6L20.5 9l-4.2 4.2 1 6-5.3-2.9-5.3 2.9 1-6L3.5 9l5.9-.4L12 3Z"/></svg></div>
-          <h3>Gamification</h3>
-          <p>XP, streaks, quests and friends.</p>
-          <a class="btn btn-glass btn-sm" href="gamification.html">Open guide <span aria-hidden="true">→</span></a>
-        </article>
-      </div>
-    </div>
-  </section>
-
   <!-- ─────────────────────────  HOW IT WORKS  ───────────────────────── -->
   <section class="section" id="how" aria-labelledby="how-title">
     <div class="container">
       <header class="section-head reveal">
         <p class="eyebrow">How it works</p>
-        <h2 id="how-title">From “I should start” to done.</h2>
+        <h2 id="how-title">From “I should start” to done</h2>
         <p class="lead">Work in short bursts, rest on purpose, and see what's working.</p>
       </header>
       <ol class="steps" data-stagger>
@@ -308,7 +275,7 @@ try{var mq=window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)')
     <div class="container">
       <header class="section-head reveal">
         <p class="eyebrow">Features</p>
-        <h2 id="features-title">Built to help you actually finish things.</h2>
+        <h2 id="features-title">Built to help you finish things</h2>
         <p class="lead">A timer, your tasks, your calendars and your focus stats, working together.</p>
       </header>
 
@@ -348,7 +315,7 @@ try{var mq=window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)')
 
         <!-- Scenes -->
         <article class="tile glass tile-5 tile-scene reveal">
-          <img class="tile-bg" src="https://assets.mixkit.co/videos/4037/4037-thumb-720-0.jpg" alt="" loading="lazy" decoding="async">
+          <img class="tile-bg" src="https://assets.mixkit.co/videos/4037/4037-thumb-720-0.jpg" alt="Night sky background scene behind the calendar feature tile" loading="lazy" decoding="async">
           <div class="tile-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 15.5l5-4 4 3 3-2.2 6 4.2"/><circle cx="16" cy="9.3" r="1.5"/></svg></div>
           <h3>Liquid Glass &amp; 4K scenes</h3>
           <p>Thirteen looping scenes behind your timer. Northern lights, rain on a window, a misty forest.</p>
@@ -407,7 +374,7 @@ try{var mq=window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)')
         <article class="tile glass tile-7 reveal">
           <div class="tile-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8c1 3.3-2 4.7-2 7.1 0 1.4.9 2.3 2 2.3 1.2 0 2-.9 2-2.4 2.5 2 4 4.5 4 7.1A6 6 0 0 1 12 22.5a6 6 0 0 1-6-5.6C6 12.6 12 10.6 12 2.8Z"/></svg></div>
           <h3>Streaks, levels &amp; achievements</h3>
-          <p>Earn XP, build a streak, hit your daily goal and unlock achievements. Small wins that keep you coming back.</p>
+          <p>Earn XP, build a streak, hit your daily goal and earn achievements. Small wins that keep you coming back.</p>
           <div class="tile-visual hud" aria-hidden="true">
             <div class="hud-goal">
               <svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="18" class="t"/><circle cx="22" cy="22" r="18" class="p" transform="rotate(-90 22 22)"/></svg>
@@ -456,13 +423,13 @@ try{var mq=window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)')
     <div class="container split">
       <div class="split-copy reveal">
         <p class="eyebrow">Calendar</p>
-        <h2 id="schedule-title">Your calendar builds your to-do list.</h2>
+        <h2 id="schedule-title">Your calendar builds your to-do list</h2>
         <p class="lead">Start any event's title with <code>PUREFOCUS:</code> and it appears in your task list. Works with Google Calendar and more.</p>
         <ul class="checks">
           <li><b>Automatic.</b> New events show up within a couple of minutes, and the event's length sets the number of pomodoros.</li>
           <li><b>Type and location included.</b> Add <code>Type: Study</code> and <code>Location: Library</code> to the description.</li>
           <li><b>Canvas assignments too.</b> Set a type once and it carries across that course.</li>
-          <li><b>Read-only.</b> Pure Focus never changes your calendars.</li>
+          <li><b>One-way import.</b> Pure Focus never changes your calendars.</li>
         </ul>
       </div>
       <figure class="flow reveal" aria-label="A calendar event titled PUREFOCUS: Study for chem test becomes a task">
@@ -487,7 +454,7 @@ try{var mq=window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)')
     <div class="container scenes-head">
       <header class="section-head reveal">
         <p class="eyebrow">Scenes</p>
-        <h2 id="scenes-title">Choose your atmosphere.</h2>
+        <h2 id="scenes-title">Choose your atmosphere</h2>
         <p class="lead"><span id="scene-count">Thirteen</span> loops, up to 4K — or keep the animated aurora.</p>
       </header>
       <div class="track-nav" aria-hidden="false">
@@ -516,13 +483,13 @@ try{var mq=window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)')
             <span class="pt main"><svg viewBox="0 0 20 20"><rect x="5" y="4" width="3.6" height="12" rx="1.2" fill="currentColor"/><rect x="11.4" y="4" width="3.6" height="12" rx="1.2" fill="currentColor"/></svg></span>
             <span class="pt"><svg viewBox="0 0 20 20"><path d="M3 5.2v9.6L10 10ZM10 5.2v9.6L16.5 10Z" fill="currentColor"/></svg></span>
           </div>
-          <div class="pop-links"><span>Open Pure Focus</span><span>Reports</span><span>Settings</span></div>
+          <div class="pop-links"><span>Timer</span><span>Reports</span><span>Settings</span></div>
         </div>
         <figcaption>Illustration — not a screenshot</figcaption>
       </figure>
       <div class="split-copy reveal">
         <p class="eyebrow">Pure Focus for Mac</p>
-        <h2 id="mac-title">Your timer, always one glance away.</h2>
+        <h2 id="mac-title">Your timer in the menu bar</h2>
         <p class="lead">Pure Focus for Mac keeps a progress ring and countdown in your menu bar, so you can check in without switching windows.</p>
         <ul class="checks">
           <li><b>Start, pause or skip</b> right from the menu bar.</li>
@@ -539,17 +506,51 @@ try{var mq=window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)')
   </section>
 
   <!-- ─────────────────────────  FAQ  ───────────────────────── -->
+
+  <section class="section section-tight" id="guides" aria-labelledby="guides-title">
+    <div class="container">
+      <header class="section-head reveal">
+        <p class="eyebrow">Explore</p>
+        <h2 id="guides-title">Guides for the details</h2>
+        <p class="lead">Pick the piece you want to set up, then get back to work.</p>
+      </header>
+
+      <ul class="guide-list reveal">
+        <li>
+          <a href="pomodoro-timer-calendar-sync.html">Calendar sync comparison</a>
+          <span>Compare Canvas, Google Calendar, Google Tasks, Outlook, Apple Calendar and Blackbaud, and see which source fits your week.</span>
+        </li>
+        <li>
+          <a href="canvas-pomodoro-timer.html">Canvas Pomodoro timer guide</a>
+          <span>Paste a Canvas Calendar Feed once and assignments arrive with due dates, course tags and session estimates.</span>
+        </li>
+        <li>
+          <a href="google-calendar-pomodoro.html">Google Calendar Pomodoro guide</a>
+          <span>Start an event title with <code>PUREFOCUS:</code> and the block becomes a task with an estimate.</span>
+        </li>
+        <li>
+          <a href="student-assignment-timer.html">Student assignment timer guide</a>
+          <span>Find the calendar link your school already publishes and turn homework into tasks with subtasks.</span>
+        </li>
+        <li>
+          <a href="gamification.html">XP, streaks and quests explained</a>
+          <span>See the exact XP rules, how rest days protect a streak, and how to turn every reward off.</span>
+        </li>
+      </ul>
+    </div>
+  </section>
+
   <section class="section" id="faq" aria-labelledby="faq-title">
     <div class="container faq">
       <header class="section-head faq-head reveal">
         <p class="eyebrow">FAQ</p>
-        <h2 id="faq-title">Questions, answered.</h2>
-        <p class="lead">The short version: it's free, it's private, and it takes about a minute to start.</p>
+        <h2 id="faq-title">Questions, answered</h2>
+        <p class="lead">The short version: there is a free plan, your data stays in your account, and you can start from the app.</p>
       </header>
       <div class="faq-list" data-stagger>
         <details class="qa reveal">
           <summary>Is Pure Focus free?</summary>
-          <p>Yes. Create a free account, open the app and press <kbd>Space</kbd>. No payment, no ads.</p>
+          <p>There is a free plan. The timer, tasks, calendar imports, XP, streaks and six music tracks cost nothing, and there are no ads. Focus Pro is $6.49 a month or $64.99 a year and adds the full music library, every theme except Ember, Insights, the Focus Fingerprint and the Breakdown report.</p>
         </details>
         <details class="qa reveal">
           <summary>Where is my data stored?</summary>
@@ -569,7 +570,7 @@ try{var mq=window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)')
         </details>
         <details class="qa reveal">
           <summary>What can Google sign-in see?</summary>
-          <p>Signing in to Pure Focus with Google only shares your name, email address and profile photo, so your account and sync work. Connecting Google Calendar or Google Tasks is a separate, optional step that asks for <strong>read-only</strong> access, so Pure Focus can show your events and tasks but can't create, change or delete anything in your Google account. Prefer not to connect? Import an .ics file instead.</p>
+          <p>Signing in to Pure Focus with Google shares your name, email address and profile photo, so your account and sync work. Connecting Google Calendar or Google Tasks is a separate, optional step that asks for <strong>read-only</strong> access, so Pure Focus can show your events and tasks but cannot create, change or delete anything in your Google account. Prefer not to connect? Import an .ics file instead.</p>
         </details>
         <details class="qa reveal">
           <summary>Does it work offline?</summary>
@@ -598,9 +599,9 @@ try{var mq=window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)')
         <svg viewBox="0 0 200 200"><circle cx="100" cy="100" r="84" class="t"/><circle cx="100" cy="100" r="84" class="p" transform="rotate(-90 100 100)"/></svg>
         <span class="orbit-dot"></span>
       </div>
-      <h2 id="final-title">Your next 25 minutes start now.</h2>
+      <h2 id="final-title">Your next 25 minutes start now</h2>
       <p class="lead">Create your free account, then press <kbd>Space</kbd>.</p>
-      <a class="btn btn-primary btn-lg" href="https://purefocus.me/app.html" data-returning="Continue to your timer">Open Pure Focus</a>
+      <a class="btn btn-primary btn-lg" href="https://purefocus.me/app.html" data-returning="Continue to your timer">Start a focus session</a>
     </div>
   </section>
 
@@ -619,7 +620,7 @@ try{var mq=window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)')
         </svg>
         <span class="brand-name">Pure Focus</span>
       </a>
-      <p>A calm Pomodoro timer for the web and macOS.</p>
+      <p>A Pomodoro timer for the web and macOS.</p>
       <p class="copy">© 2026 Pure Focus</p>
     </div>
     <nav class="footer-links" aria-label="Footer">

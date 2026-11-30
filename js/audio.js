@@ -59,6 +59,7 @@ const Audio = (() => {
     { id: 'Nature', title: 'Nature & Acoustic', crossfadeSec: 3.5, trimDb: -0.5, art: ['#84CC16', '#0F766E'], symbol: 'leaf.fill' },
     { id: 'Synthwave', title: 'Synthwave', crossfadeSec: 2.5, trimDb: -2.0, art: ['#FF4D9D', '#4C1D95'], symbol: 'sun.horizon.fill' },
     { id: 'Deep', title: 'Deep Focus', crossfadeSec: 6, trimDb: 1.0, art: ['#1E3A8A', '#020617'], symbol: 'water.waves' },
+    { id: 'Binaural', title: 'Binaural Focus Lab', crossfadeSec: 6, trimDb: -1.5, art: ['#8B5CF6', '#22D3EE'], symbol: 'waveform.path.ecg', icon: 'binaural', premium: true },
   ];
   const AMB_GAIN_DB = { rain: -10.4, brown: -7.3, ocean: -4.3, forest: -6.9, cafe: -1.4, white: -15.3 };
   const ALARM_GAIN_DB = { bell: 0.0, bowl: 2.6, chime: -1.4, digital: 1.4, marimba: -0.9, soft: 4.7 };
@@ -222,6 +223,10 @@ const Audio = (() => {
       id: s.id, title: s.title, subtitle: s.subtitle || '',
       count: PFSound.stationPool(catalogue, s.filter || {}).length,
     }));
+  }
+
+  function stationInfo(id) {
+    return catalogueMeta.stations.find((s) => s.id === id) || null;
   }
 
   function sourceInfo(src) {
@@ -2032,7 +2037,7 @@ const Audio = (() => {
     setMusicVolume, setAmbienceVolume,
     setEnabled, isEnabled,
     // extras for the player UI
-    genreInfo, sourceInfo, clearHistory, stopPreview,
+    genreInfo, stationInfo, sourceInfo, clearHistory, stopPreview,
     isLoading: () => loading,
     isPlain: () => plain,
     catalogueVersion: () => catalogueMeta.version,

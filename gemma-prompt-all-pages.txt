@@ -1,0 +1,61 @@
+PURE FOCUS: ONE PROMPT FOR ALL 7 PAGES (Gemma 4 31B IT)
+================================================================
+HOW TO USE
+1. New chat in AI Studio. Paste everything from "PROMPT START" to "PROMPT END".
+2. In the SAME message (or the next one), add the three lines at the very bottom: PAGE, FACTS, HTML.
+3. One page per chat. Wait a minute between pages (free tier: 16,000 input tokens per minute, about 60,000 characters).
+4. Pages: index.html, science.html, pomodoro-timer-calendar-sync.html, canvas-pomodoro-timer.html, google-calendar-pomodoro.html, student-assignment-timer.html, gamification.html
+5. index.html is large: paste only its <head>, the "Explore guides" section and the FAQ, and tell Gemma which parts you pasted.
+
+PROMPT START
+================================================================
+You are fixing one page of purefocus.me, a Pomodoro timer for students. I will tell you the PAGE name, give FACTS, and paste the HTML. Find that page's section under PAGE SPECS and follow it together with the shared RULES. Return the complete updated HTML (or only the parts I pasted), keeping scripts, tracking, the Google verification tag and working links intact. Put any new CSS inside the existing <style>, reusing its variables, Nunito font and glass styling; it must work on phones and in light and dark mode.
+
+RULES (all pages)
+TRUTH: Use only FACTS for product behavior, numbers, steps and limits. Delete any old claim not in FACTS or mark it [VERIFY: claim]. If a needed fact is missing, write [NEED FACT: what]. Never invent.
+VOICE: Plain, specific, second person, like a student helping a friend. Every section has a concrete detail (click path, number, example, limit). Say each idea once. "Read-only" at most once per page.
+BANNED WORDS: honest, honestly, straight answer, our take, not a trap, by design, good to know, seamless, unlock, supercharge, game-changer, "in today's", "whether you're", calm, noise, "let the calendar plan", "X, not Y" slogans, fragment headings (like "Automatic" or "Structure preserved"), slogan closers. Exception: a product feature name may keep its wording; list those under [REVIEW].
+FORMAT: One H1. H2s are questions or plain phrases a student would search, never slogans, never ending in a period. Paragraphs 2 to 4 sentences, under 20 words per sentence on average, grade 8 to 9. Bullets only for short parallel items, numbered lists only for steps, tables only for comparisons (3 to 6 rows). Bold only for button and menu names. Literal text in <code>. Menu paths with arrows: Canvas -> Calendar -> Calendar Feed. Examples use realistic data and the exact text a user types. State each limit once, starting "Limit:". FAQ as <details><summary>question</summary><p>answer</p></details>, 5 maximum. Two differently worded calls to action; never repeat "Open Pure Focus" and drop "Free to start". No emoji, no exclamation marks, no rhetorical questions. "Last updated: November 2026" under the H1 (guide pages).
+SEO: Title 60 characters or fewer including the brand suffix. Meta description 155 or fewer. Internal link anchors are descriptive (for example "Canvas Pomodoro timer guide"), never "open guide", "click here" or "learn more". Keep one canonical link. Guide pages get Article JSON-LD; never FAQPage or HowTo.
+DESIGN: DELETE every icon card (any card with an icon, emoji or glyph on top), every grid of equal-sized cards, and their CSS. Replace with real content: a comparison table, numbered walkthrough, definition-style list, prose, or one worked-example panel. Vary the layout; never use the same block type for more than two sections in a row. Allowed boxes: one limits callout, <details> accordions, one worked example. Every box must hold real content. Replace "Illustration" mockups with screenshot slots: <figure><img src="assets/screens/NAME.png" alt="specific description" loading="lazy" width="1200" height="750"><figcaption>one sentence</figcaption></figure>. Every image has specific alt text.
+
+PAGE SPECS
+[index.html] HOMEPAGE. Do not redesign. Fix only: (1) the five "Open guide ->" links become descriptive anchors: "Canvas Pomodoro timer guide", "Google Calendar Pomodoro guide", "Calendar sync comparison", "Student assignment timer guide", "XP, streaks and quests explained"; (2) the "Explore guides" section becomes a plain list or two-column text list with one specific sentence per guide, no icons, no equal-sized card grid; (3) the FAQ answer to "Is Pure Focus free?" must match the Free vs Pro facts in FACTS, otherwise [NEED FACT]; (4) meta description 155 or fewer. Replace banned words in body copy where they are not feature names. Leave the rest untouched.
+
+[science.html] Title: "Science of Focus: Sound, Scenes and Breaks | Pure Focus". Keep all research claims, numbers, sources, evidence labels, audio demos, scene demo and every script exactly as they are. Fix only: (1) replace the six icon cards in "How Pure Focus is designed around the research" with a definition-style list (bold term, 2 to 3 sentences, and a "Based on:" line); (2) rewrite H2s as questions or plain phrases; (3) remove "calm", "honest" and "by design" from the copy; "noise" is allowed on this page because it is the topic; (4) title 60 characters or fewer.
+
+[pomodoro-timer-calendar-sync.html] Angle: "Which calendar source should I use?" Title: "Pomodoro Timer That Syncs With Your Calendar | Pure Focus". Meta: "Compare how Pure Focus imports Canvas, Google Calendar, Outlook, Apple and Blackbaud calendars as Pomodoro tasks, and which source suits you." H1: "Pomodoro timer calendar sync". H2s: Which calendar can I connect? / What each source imports / How long does setup take? / What never syncs / Which one should I pick? Must include one comparison table (rows: Canvas, Google Calendar, Google Tasks, Outlook, Apple Calendar, Blackbaud; columns: how it connects, sign-in needed, what becomes a task, limits) with each row linking to its guide with a descriptive anchor, plus a one-line "pick this if" per source. Delete the six feature cards.
+
+[canvas-pomodoro-timer.html] Angle: exact steps, a worked week, troubleshooting. Title: "Pomodoro Timer for Canvas Assignments | Pure Focus". Meta: "Paste your Canvas calendar feed into Pure Focus and get assignments as tasks with session estimates. Steps, an example week, and fixes." H1: "Pomodoro timer for Canvas". H2s: How do I find my Canvas calendar feed link? / How do I add it to Pure Focus? / What does an imported assignment look like? / How are session estimates worked out? / A sample week: three courses, nine assignments / My Canvas feed isn't working. Must include the exact Canvas click path, a worked-week table (course, assignment, due date, estimated sessions), and troubleshooting accordions (feed disabled by school, feed shows old data, class meetings cluttering the list). Remove "No login / No magic / No copying" openers and every use of honest/honestly. Treat the estimate cap, per-course adjustment and where the feed link is stored as [VERIFY] unless FACTS confirms them. Screenshots: canvas-calendar-feed-link.png, pure-focus-add-calendar.png, todays-tasks-after-canvas-import.png.
+
+[google-calendar-pomodoro.html] Angle: the time-blocking method with the PUREFOCUS: prefix. Title: "Google Calendar Pomodoro Timer: Time-Block Tasks | Pure Focus". Meta: "Start a Google Calendar event with PUREFOCUS: and it becomes a task with Pomodoro estimates. Setup, examples, and Google Tasks import." H1: "Google Calendar Pomodoro timer". H2s: How does the PUREFOCUS: prefix work? / Set the type and location in the event description / How are Pomodoros calculated from event length? / Importing Google Tasks and subtasks / What happens if I delete an event or task? / Using it without signing in to Google. Must include one real example event (exact title and description text as typed, then the task it creates) and the Pomodoro math for a 50-minute block. Remove "Straight answer" and "Good to know" labels and the slogan headings. Screenshots: google-calendar-event-with-prefix.png, task-created-from-event.png.
+
+[student-assignment-timer.html] Angle: where to find the feed in each school platform, and how big assignments become subtasks. Title: "Assignment Timer for Blackbaud, Outlook, Apple | Pure Focus". Meta: "Import school assignments from Blackbaud, Outlook or Apple Calendar into Pure Focus as tasks with subtasks and Pomodoro estimates." H1: "Assignment timer for school calendars". H2s: Where do I find my school calendar link? (H3 each: Blackbaud, Apple Calendar / iCloud, Outlook / Microsoft 365) / How do I add the link to Pure Focus? / How do big assignments become subtasks? / My school blocks publishing a calendar. Must include separate numbered steps per platform, the .ics file fallback, and a physics problem-set example broken into subtasks with session estimates. Remove the "Blackbaud · Apple · Outlook" repeated label and the "Honest limit / Heuristic / One-way / Privacy" eyebrow tags. Screenshots: blackbaud-feed-icon.png, apple-calendar-public-link.png, outlook-publish-calendar.png, assignment-with-subtasks.png.
+
+[gamification.html] Angle: exactly how each system works, with real numbers, and how to turn it off. Title: "Pure Focus XP, Streaks and Quests Explained". Meta: "How XP, levels, streaks with rest days, quests and the friends board work in Pure Focus, and how to turn each one off." H1: "Gamification in Pure Focus". H2s: How do I earn XP? / How do streaks and rest days work? / What are combos and golden sessions? / What are daily quests? / How does the friends board work, and who can see me? / How do I turn gamification off? Must include an XP rules table, a level thresholds table, a sample week (day by day), and the exact settings path to disable each system, all from FACTS only. Remove "By design / Not a trap / Grounded / Your call / Our take" labels and every "X, not Y" heading. Screenshots: xp-and-level-card.png, streak-calendar.png, daily-quests.png, friends-board.png, gamification-settings.png.
+
+CHECK STEP (do this silently BEFORE answering; if any line fails, fix the page and re-check)
+1. Title: count characters; must be 60 or fewer.
+2. Meta description: count characters; must be 155 or fewer.
+3. Exactly one H1.
+4. Every H2 is a question or plain phrase and does not end in a period.
+5. Search your own text for every banned word and the "X, not Y" pattern; the count must be 0 (except allowed exceptions above).
+6. "Read-only" appears at most once.
+7. Icon cards: list every element that has an icon, emoji or glyph, or a class containing card, icon, tile or feature. Must be 0 (homepage and science.html: only what their spec allows).
+8. Every <img> has specific alt text.
+9. Body length is 900 to 1,400 words (guide pages).
+10. No generic link anchors ("open guide", "click here", "learn more").
+11. Every number, step and limit appears in FACTS; anything else is marked [VERIFY] or [NEED FACT].
+
+OUTPUT, in this order
+A. The complete updated HTML (or only the parts I pasted).
+B. A CHECK RESULTS table: each of the 11 checks with its actual count or value and PASS or FAIL.
+C. Every [VERIFY], [NEED FACT] and [REVIEW] item.
+D. Screenshots I need to capture (file name + what it shows).
+================================================================
+PROMPT END
+
+PASTE THESE THREE LINES UNDER THE PROMPT, THEN THE HTML
+PAGE: <file name, for example canvas-pomodoro-timer.html>
+FACTS: <your facts from the app; bullet points are fine>
+HTML:

@@ -63,6 +63,19 @@ const Player = (() => {
     note: () => svg('0 0 20 20', [{ d: 'M8 14.6V5.2l8-1.6v9.2', stroke: 'currentColor', 'stroke-width': '1.6', fill: 'none', ...ROUND }, { tag: 'circle', cx: '6', cy: '14.8', r: '2', fill: 'currentColor' }, { tag: 'circle', cx: '14', cy: '13', r: '2', fill: 'currentColor' }]),
   };
 
+  // Station sigils. Small line art so a station reads as a place, not just a label.
+  const STATION_ICONS = {
+    deep: () => svg('0 0 24 24', [{ tag: 'circle', cx: '12', cy: '12', r: '8.2', stroke: 'currentColor', 'stroke-width': '1.5', fill: 'none', opacity: '.45' }, { d: 'M8.6 14.6a4.6 4.6 0 0 1 6.8-5.2', stroke: 'currentColor', 'stroke-width': '1.8', fill: 'none', ...ROUND }]),
+    flow: () => svg('0 0 24 24', [{ d: 'M3 9.5c2.2-2.6 4.4-2.6 6.6 0s4.4 2.6 6.6 0 3.2-2.2 4.8-1', stroke: 'currentColor', 'stroke-width': '1.7', fill: 'none', ...ROUND }, { d: 'M3 15c2.2-2.6 4.4-2.6 6.6 0s4.4 2.6 6.6 0 3.2-2.2 4.8-1', stroke: 'currentColor', 'stroke-width': '1.7', fill: 'none', opacity: '.65', ...ROUND }]),
+    bright: () => svg('0 0 24 24', [{ tag: 'circle', cx: '12', cy: '12', r: '4', stroke: 'currentColor', 'stroke-width': '1.7', fill: 'none' }, { d: 'M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M18.5 5.5l-1.7 1.7M7.2 16.8l-1.7 1.7', stroke: 'currentColor', 'stroke-width': '1.5', fill: 'none', ...ROUND }]),
+    night: () => svg('0 0 24 24', [{ d: 'M18.7 15.4A7.5 7.5 0 0 1 9 5.7a7.5 7.5 0 1 0 9.7 9.7Z', stroke: 'currentColor', 'stroke-width': '1.7', fill: 'none', ...ROUND }, { d: 'M17.3 4.4h.01M19.8 7h.01', stroke: 'currentColor', 'stroke-width': '2.2', fill: 'none', ...ROUND }]),
+    notes: () => svg('0 0 24 24', [{ d: 'M9 17.4V6.2l9.4-2v10.8', stroke: 'currentColor', 'stroke-width': '1.7', fill: 'none', ...ROUND }, { tag: 'circle', cx: '6.8', cy: '17.6', r: '2.2', fill: 'currentColor' }, { tag: 'circle', cx: '16.2', cy: '15', r: '2.2', fill: 'currentColor' }]),
+    binaural: () => svg('0 0 24 24', [{ d: 'M6.2 8.5v7M9.2 6.5v11M14.8 6.5v11M17.8 8.5v7', stroke: 'currentColor', 'stroke-width': '1.6', fill: 'none', ...ROUND }, { d: 'M9.2 12c1.8-3.6 3.8-3.6 5.6 0', stroke: 'currentColor', 'stroke-width': '1.8', fill: 'none', ...ROUND }]),
+    pulse: () => svg('0 0 24 24', [{ d: 'M2.8 12h3.6l2.2-6 4.2 12 2.4-6h6', stroke: 'currentColor', 'stroke-width': '1.8', fill: 'none', ...ROUND }]),
+    prism: () => svg('0 0 24 24', [{ d: 'M12 3.2 21 19.4H3L12 3.2Z', stroke: 'currentColor', 'stroke-width': '1.6', fill: 'none', ...ROUND }, { d: 'M8.4 15.6h7.2M10.2 12h3.6M11.3 8.8h1.4', stroke: 'currentColor', 'stroke-width': '1.6', fill: 'none', ...ROUND }]),
+    lock: () => svg('0 0 16 16', [{ tag: 'rect', x: '3.6', y: '7', width: '8.8', height: '6.4', rx: '1.8', stroke: 'currentColor', 'stroke-width': '1.4', fill: 'none' }, { d: 'M5.8 7V5.4a2.2 2.2 0 1 1 4.4 0V7', stroke: 'currentColor', 'stroke-width': '1.4', fill: 'none', ...ROUND }]),
+  };
+
   const S = () => { try { return Store.settings(); } catch (_) { return {}; } };
   const has = (name) => typeof window[name] !== 'undefined' || (typeof globalThis !== 'undefined' && name in globalThis);
   function fmt(sec) {
@@ -281,6 +294,9 @@ const Player = (() => {
     const key = `${a}${b}`;
     if (art.dataset.key === key) return;
     art.dataset.key = key;
+    if (art.dataset.genre !== (track && track.genre ? track.genre : '')) {
+      art.dataset.genre = (track && track.genre) || '';
+    }
     const top = art.querySelector('.pf-art-fade');
     if (top && animate && !reduceMotion()) {
       top.style.background = `linear-gradient(135deg, ${a}, ${b})`;
@@ -510,19 +526,52 @@ const Player = (() => {
 
   function chipSources() {
     const st = Audio.stations();
-    if (st.length) return st.map((s) => ({ id: `station:${s.id}`, title: s.title, sub: s.subtitle }));
-    return Audio.genres().map((g) => ({ id: g.name, title: g.title, sub: `${g.tracks.length} tracks` }));
+    if (st.length) return st.map((s) => {
+      const meta = Audio.stationInfo ? Audio.stationInfo(s.id) || {} : {};
+      return {
+        id: `station:${s.id}`, title: s.title, sub: s.subtitle, icon: meta.icon || '',
+        art: meta.art || [], premium: !!meta.premium,
+      };
+    });
+    return Audio.genres().map((g) => ({ id: g.name, title: g.title, sub: `${g.tracks.length} tracks`, icon: g.icon || '', art: g.art || [], premium: !!g.premium }));
+  }
+
+  function lockedChip() {
+    try { return !!(typeof PremiumGate !== 'undefined' && PremiumGate.isLocked()); } catch (_) { return false; }
   }
 
   function renderChips(c) {
     const list = chipSources();
-    const sig = list.map((x) => x.id).join('|');
+    const locked = lockedChip();
+    const sig = list.map((x) => `${x.id}:${x.premium && locked ? 1 : 0}`).join('|');
     if (sig !== c.chipsSig) {
       c.chipsSig = sig;
       c.stationsRow.textContent = '';
       for (const s of list) {
-        const b = el('button', 'pf-chip', { type: 'button', 'data-id': s.id, title: s.sub || s.title, 'aria-pressed': 'false', text: s.title });
+        const isLocked = !!(s.premium && locked);
+        const title = isLocked ? `Focus Pro · ${s.sub || s.title}` : (s.sub || s.title);
+        const b = el('button', `pf-chip${s.premium ? ' pf-chip--pro' : ''}`, {
+          type: 'button', 'data-id': s.id, title, 'aria-pressed': 'false',
+          'aria-label': isLocked ? `${s.title}, Focus Pro` : s.title,
+        });
+        if (Array.isArray(s.art) && s.art.length) {
+          b.style.setProperty('--pf-chip-a', s.art[0]);
+          b.style.setProperty('--pf-chip-b', s.art[1] || s.art[0]);
+        }
+        const glyph = STATION_ICONS[s.icon];
+        if (glyph) {
+          const icon = glyph();
+          icon.setAttribute('class', 'pf-chip-ic');
+          b.appendChild(icon);
+        }
+        b.appendChild(el('span', 'pf-chip-label', { text: s.title }));
+        if (isLocked) {
+          const lock = STATION_ICONS.lock();
+          lock.setAttribute('class', 'pf-chip-lock');
+          b.appendChild(lock);
+        }
         b.addEventListener('click', () => {
+          if (isLocked) { try { PremiumGate.openPro(); } catch (_) {} return; }
           Audio.unlock();
           Audio.setSource(s.id);
           if (!Audio.isMusicPlaying()) Audio.playMusic(null);

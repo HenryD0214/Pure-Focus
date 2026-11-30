@@ -15,8 +15,8 @@
 </script>
 
 <!-- Title, description, indexing -->
-<title>Gamification in Pure Focus — Streaks, XP, Quests &amp; Playing with Friends | Pure Focus</title>
-<meta name="description" content="How Pure Focus gamification works: XP, levels and ranks, streaks and rest days, combos, golden sessions, daily quests, achievements and an opt-in friends board. Calm controls included.">
+<title>Pure Focus XP, Streaks and Quests Explained</title>
+<meta name="description" content="How XP, levels, streaks with rest days, quests and the friends board work in Pure Focus, and how to turn each one off.">
 <link rel="canonical" href="https://purefocus.me/gamification.html">
 <meta name="robots" content="index, follow, max-image-preview:large">
 <meta name="google-site-verification" content="ejVJGEmU9W2wMa5ySn_UHkmbHn4Gif2k2d47VwXTcLs" />
@@ -31,7 +31,7 @@
 <meta property="og:site_name" content="Pure Focus">
 <meta property="og:url" content="https://purefocus.me/gamification.html">
 <meta property="og:title" content="Gamification in Pure Focus | Pure Focus">
-<meta property="og:description" content="XP, levels, streaks, quests, achievements and an opt-in friends board — with calm controls so the game never interrupts the work.">
+<meta property="og:description" content="How XP, levels, streaks with rest days, quests and the friends board work in Pure Focus, and how to turn each one off.">
 <meta name="twitter:card" content="summary_large_image">
 
 <!-- Icons (real files so Google can find them) -->
@@ -95,13 +95,12 @@ try{var mq=window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)')
       </svg>
       <span class="brand-name">Pure Focus</span>
     </a>
-    <nav class="nav-links" aria-label="Gamification page sections">
-      <a href="#xp">XP &amp; levels</a>
-      <a href="#streaks">Streaks</a>
+        <nav class="nav-links" aria-label="Gamification page sections">
+      <a href="#xp">XP</a>
+      <a href="#levels">Streaks</a>
       <a href="#quests">Quests</a>
       <a href="#friends">Friends</a>
-      <a href="#calm">Calm controls</a>
-      <a href="#faq">FAQ</a>
+      <a href="#off">Turn off</a>
     </nav>
     <a class="btn btn-primary btn-sm nav-cta" href="https://purefocus.me/app.html" data-returning="Continue to your timer">Open the app</a>
   </div>
@@ -109,340 +108,226 @@ try{var mq=window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)')
 
 <main id="main">
 
-  <!-- ─────────────────────────  HERO  ───────────────────────── -->
   <section class="hero hero-science" id="top" aria-labelledby="hero-title">
     <span class="hero-halo" aria-hidden="true"></span>
-
     <div class="container hero-grid">
       <div class="hero-copy">
-        <p class="eyebrow"><span class="spark" aria-hidden="true"></span>Gamification, without the noise</p>
-        <h1 id="hero-title">Focus that gives something <span class="grad">back</span>.</h1>
-        <p class="lead hero-lead">Pure Focus keeps score quietly: XP for time worked, levels and ranks, streaks with rest days, three small quests a day, achievements to collect, and an opt-in board to focus alongside friends. Every part can be turned down or off.</p>
+        <p class="eyebrow"><span class="spark" aria-hidden="true"></span>Rewards guide</p>
+        <h1 id="hero-title">Gamification in Pure Focus</h1>
+        <p class="lead hero-lead">Pure Focus can award XP, levels, streaks, quests and an optional friends board. This page explains the exact rules and where to turn each part off.</p>
         <div class="cta-row">
           <a class="btn btn-primary btn-lg" href="#xp">
-            See how the rewards work
+            See the XP rules
             <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11m-4.5-4.5L15 10l-4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
           </a>
-          <a class="btn btn-glass btn-lg" href="https://purefocus.me/app.html">Open Pure Focus</a>
+          <a class="btn btn-glass btn-lg" href="https://purefocus.me/app.html">View your progress</a>
         </div>
         <div class="chip-row" aria-label="What to expect">
-          <span class="chip">XP · levels · ranks</span>
-          <span class="chip">Streaks &amp; rest days</span>
-          <span class="chip">Quests, achievements, friends</span>
+          <span class="chip">XP and levels</span>
+          <span class="chip">Streak rest days</span>
+          <span class="chip">Optional friends board</span>
         </div>
-        <p class="fine">Written November 2026 · About 9 minutes to read</p>
+        <p class="fine">Last updated: November 2026</p>
       </div>
-
-      <div class="ring-card glass glass-blur" aria-hidden="true">
-        <div class="glow"></div>
-        <div class="ring">
-          <svg viewBox="0 0 120 120">
-            <circle cx="60" cy="60" r="52" fill="none" stroke="rgba(140,130,125,.28)" stroke-width="7"/>
-            <circle cx="60" cy="60" r="52" fill="none" stroke="var(--accent)" stroke-width="7" stroke-linecap="round" stroke-dasharray="230 327" style="filter:drop-shadow(0 0 8px var(--accent))"/>
-          </svg>
-          <div class="c"><small>Level 14</small><b>Beacon</b></div>
-        </div>
-        <span class="float f1"><i></i>12-day streak</span>
-        <span class="float f2"><i></i>Quest 2 / 3</span>
-        <span class="float f3"><i></i>+15% XP</span>
-      </div>
+      <figure class="shot hero-shot reveal">
+        <img src="assets/screens/pure-focus-progress-card.png" alt="Pure Focus progress card showing level, XP and streak information" loading="lazy" width="1200" height="750">
+        <figcaption>Progress card with level, XP and streak</figcaption>
+      </figure>
     </div>
   </section>
 
-  <!-- ─────────────────────────  SUMMARY  ───────────────────────── -->
-  <section class="section sum" id="summary" aria-labelledby="summary-title">
-    <div class="container">
-      <header class="section-head reveal">
-        <p class="eyebrow"><span class="spark" aria-hidden="true"></span>The short version</p>
-        <h2 id="summary-title">Six systems, one principle: reward the work, not the noise.</h2>
-        <p class="lead">Points come from sessions you actually finished. Nothing in the game rewards opening the app more often or staring at a leaderboard.</p>
-      </header>
-
-      <div class="sum-list">
-        <div class="sum-row glass reveal">
-          <span class="sum-num">01</span>
-          <div class="sum-copy">
-            <h3>XP and levels</h3>
-            <p>Focus time earns XP; finishing and rating sessions adds a little. Levels rise and never fall.</p>
-          </div>
-          <span class="pill ev-good">From real sessions</span>
-        </div>
-        <div class="sum-row glass reveal">
-          <span class="sum-num">02</span>
-          <div class="sum-copy">
-            <h3>Streaks and rest days</h3>
-            <p>One solid session a day keeps it going. Every five days earns a rest day, up to two saved.</p>
-          </div>
-          <span class="pill ev-promise">Forgiving</span>
-        </div>
-        <div class="sum-row glass reveal">
-          <span class="sum-num">03</span>
-          <div class="sum-copy">
-            <h3>Combos and bonuses</h3>
-            <p>Back-to-back sessions, a growing streak and the occasional golden session add modest XP boosts.</p>
-          </div>
-          <span class="pill ev-good">Optional upside</span>
-        </div>
-        <div class="sum-row glass reveal">
-          <span class="sum-num">04</span>
-          <div class="sum-copy">
-            <h3>Daily quests</h3>
-            <p>Three small challenges each morning: 40, 70 and 120 XP, plus 70 for clearing all three.</p>
-          </div>
-          <span class="pill ev-promise">Fresh daily</span>
-        </div>
-        <div class="sum-row glass reveal">
-          <span class="sum-num">05</span>
-          <div class="sum-copy">
-            <h3>Achievements</h3>
-            <p>Thirty badges for milestones like a first ten-hour week, with progress shown before you unlock them.</p>
-          </div>
-          <span class="pill ev-depends">Long game</span>
-        </div>
-        <div class="sum-row glass reveal">
-          <span class="sum-num">06</span>
-          <div class="sum-copy">
-            <h3>Friends, if you want them</h3>
-            <p>Opt-in weekly board by focus minutes or XP. Invite by code or link; nothing is shown until you agree.</p>
-          </div>
-          <span class="pill ev-good">Opt-in</span>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- ─────────────────────────  XP  ───────────────────────── -->
   <section class="section" id="xp" aria-labelledby="xp-title">
+    <div class="container">
+      <header class="section-head reveal">
+        <p class="eyebrow">01 · XP</p>
+        <h2 id="xp-title">How do I earn XP?</h2>
+        <p class="lead">XP comes from focus minutes, completed sessions, ratings, goals and quests. The rules below are the current values used by Pure Focus.</p>
+      </header>
+      <div class="table-wrap reveal">
+        <table class="guide-table">
+          <thead><tr><th scope="col">Source</th><th scope="col">Rule</th><th scope="col">Cap or note</th></tr></thead>
+          <tbody>
+            <tr><td>Focus minutes</td><td>10 XP per minute for the first 300 minutes in a day</td><td>After 300 minutes: 5 XP per minute until 480 minutes</td></tr>
+            <tr><td>After 480 minutes</td><td>0 XP per minute from focus time</td><td>Daily focus-minute XP stops at 480 minutes</td></tr>
+            <tr><td>Completion bonus</td><td>2 XP per scheduled minute</td><td>Cap 100 XP per session</td></tr>
+            <tr><td>Rating</td><td>20 XP for giving any rating</td><td>Value of the rating does not change XP</td></tr>
+            <tr><td>Daily goal</td><td>2 XP per goal minute when you reach the goal</td><td>Goal bonus counts up to 480 goal minutes</td></tr>
+            <tr><td>Quests</td><td>Easy 40 XP, medium 70 XP, stretch 120 XP</td><td>Sweep bonus 70 XP when all three are done</td></tr>
+            <tr><td>Streak bonus</td><td>+5% / +10% / +15% / +20% / +25% XP</td><td>At 3 / 7 / 14 / 30 / 60 streak days</td></tr>
+            <tr><td>Combo bonus</td><td>+5% per session in a combo</td><td>Cap +20%</td></tr>
+            <tr><td>Golden session</td><td>About 1 in 10 completed sessions doubles minute XP</td><td>Applies to the session's minute XP</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <figure class="shot reveal" style="max-width:920px;margin:28px auto 0;">
+        <img src="assets/screens/xp-and-level-card.png" alt="Pure Focus rewards card showing current level, XP progress, and streak information" loading="lazy" width="1200" height="750">
+        <figcaption>The level card shows XP progress and the current level.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="section" id="levels" aria-labelledby="levels-title">
     <div class="container split">
       <div class="split-copy reveal">
-        <p class="eyebrow">01 · XP and levels</p>
-        <h2 id="xp-title">Points for minutes you actually focused.</h2>
-        <p class="lead">XP is experience points. It is calculated from your session history, so it is the same on every device.</p>
-        <p class="body">The largest source is focus time: <b>10 XP per minute</b> for your first five hours in a day, then <b>5 XP per minute</b> up to eight hours. After that the clock still works, but the points stop. Finishing a session adds <b>2 XP per minute</b>, up to a cap of 100. Rating a session adds <b>20 XP</b> whatever the rating — honest feedback counts, not flattering feedback. Reaching your daily goal adds <b>2 XP per goal minute</b>.</p>
-        <p class="body">XP accumulates into levels. Every five levels you move up a rank: <b>Spark</b> (1–5), <b>Glow</b> (6–10), <b>Lantern</b> (11–15), <b>Beacon</b> (16–20), <b>Aurora</b> (21–25) and <b>Zenith</b> (26+). The roman numeral after a rank — Glow III, for example — is your step inside it. Levels measure focus you have put in; they never go down.</p>
-        <div class="verdict"><span class="pill ev-good">By design</span><span><b>No purchase shortcut:</b> XP comes from sessions and the small bonuses below. There is nothing to buy and no way to farm points by idling.</span></div>
-      </div>
-      <figure class="viz glass reveal">
-        <div class="sum-list">
-          <div class="sum-row glass"><span class="sum-num">10</span><div class="sum-copy"><h3>Per focus minute</h3><p>First five hours of the day</p></div><span class="pill ev-good">Base</span></div>
-          <div class="sum-row glass"><span class="sum-num">05</span><div class="sum-copy"><h3>Per minute after 5 h</h3><p>Up to eight hours</p></div><span class="pill ev-promise">Lower rate</span></div>
-          <div class="sum-row glass"><span class="sum-num">02</span><div class="sum-copy"><h3>Finish a session</h3><p>Per session minute, up to 100 XP</p></div><span class="pill ev-good">Bonus</span></div>
-          <div class="sum-row glass"><span class="sum-num">20</span><div class="sum-copy"><h3>Rate a session</h3><p>Any rating from 1 to 10</p></div><span class="pill ev-promise">Bonus</span></div>
-          <div class="sum-row glass"><span class="sum-num">02</span><div class="sum-copy"><h3>Daily goal</h3><p>Per goal minute, when you reach it</p></div><span class="pill ev-good">Bonus</span></div>
+        <p class="eyebrow">02 · Levels</p>
+        <h2 id="levels-title">How do streaks and rest days work?</h2>
+        <p class="lead">A streak counts consecutive days where you complete at least one focus session of about 10 minutes.</p>
+        <p class="body">You earn one rest day every 5 streak days. You can hold up to 2 rest days. A rest day is used automatically when you miss a day, so the streak can continue. The streak bonus increases at 3, 7, 14, 30 and 60 days.</p>
+        <p class="body">Levels use cumulative XP thresholds. The table shows the XP needed to reach levels 2 through 7.</p>
+        <div class="table-wrap" style="margin-top:18px;">
+          <table class="guide-table" style="min-width:0;">
+            <thead><tr><th scope="col">Level</th><th scope="col">Cumulative XP</th></tr></thead>
+            <tbody>
+              <tr><td>Level 2</td><td>250</td></tr>
+              <tr><td>Level 3</td><td>1,000</td></tr>
+              <tr><td>Level 4</td><td>2,450</td></tr>
+              <tr><td>Level 5</td><td>4,750</td></tr>
+              <tr><td>Level 6</td><td>8,050</td></tr>
+              <tr><td>Level 7</td><td>12,450</td></tr>
+            </tbody>
+          </table>
         </div>
-        <figcaption>Illustration of the published XP rules, not your personal balance.</figcaption>
-      </figure>
-    </div>
-  </section>
-
-  <!-- ─────────────────────────  STREAKS  ───────────────────────── -->
-  <section class="section" id="streaks" aria-labelledby="streaks-title">
-    <div class="container split split-rev">
-      <figure class="viz glass reveal">
-        <svg viewBox="0 0 520 290" role="img" aria-label="A streak timeline: each day with a completed session keeps the streak alive, and a saved rest day covers a missed day">
-          <line class="s-hair" x1="36" y1="134" x2="484" y2="134" stroke-width="2"/>
-          <circle cx="60" cy="134" r="13" class="f-acc"/><circle cx="135" cy="134" r="13" class="f-acc"/>
-          <circle cx="210" cy="134" r="13" class="f-acc"/><circle cx="285" cy="134" r="13" class="f-acc"/>
-          <circle cx="360" cy="134" r="13" class="f-vio"/><circle cx="435" cy="134" r="13" class="f-acc"/>
-          <text class="svg-t t-ink" x="60" y="176" text-anchor="middle">1</text>
-          <text class="svg-t t-ink" x="135" y="176" text-anchor="middle">2</text>
-          <text class="svg-t t-ink" x="210" y="176" text-anchor="middle">3</text>
-          <text class="svg-t t-ink" x="285" y="176" text-anchor="middle">4</text>
-          <text class="svg-t t-ink" x="360" y="176" text-anchor="middle">5</text>
-          <text class="svg-t t-ink" x="435" y="176" text-anchor="middle">6</text>
-          <text class="svg-t t-mut" x="360" y="96" text-anchor="middle">rest day used</text>
-          <path d="M348 82c8-16 24-16 24 0" fill="none" class="s-vio" stroke-width="2.5" stroke-linecap="round"/>
-          <text class="svg-t t-mut" x="260" y="52" text-anchor="middle">A day counts after one session of about 10 minutes</text>
-          <text class="svg-t t-ink" x="260" y="248" text-anchor="middle">+5% XP from 3 days · +10% from 7 · +15% from 14</text>
-          <text class="svg-t t-ink" x="260" y="272" text-anchor="middle">+20% from 30 · +25% from 60</text>
-        </svg>
-        <figcaption>Illustration. A rested day is covered automatically by a saved rest day, so one missed day does not erase the run.</figcaption>
-      </figure>
-      <div class="split-copy reveal">
-        <p class="eyebrow">02 · Streaks and rest days</p>
-        <h2 id="streaks-title">Show up once a day. Give yourself room to miss one.</h2>
-        <p class="lead">A streak is consecutive days with at least one finished focus session of roughly ten minutes or more.</p>
-        <p class="body">A longer streak makes each session worth a little more: <b>+5% XP</b> from three days, <b>+10%</b> from seven, <b>+15%</b> from fourteen, <b>+20%</b> from thirty and <b>+25%</b> from sixty. The bonus is real but modest — it is a nudge, not the point of the timer.</p>
-        <p class="body">Every five days of streak earns a <b>rest day</b>, and you can hold up to two. Miss a day and one is used automatically, so the streak survives. Rest days show as small moons beside your streak. If you have none saved, the streak restarts — and one session today begins a new one.</p>
-        <div class="verdict"><span class="pill ev-promise">Not a trap</span><span><b>Why rest days exist:</b> a streak that breaks on the first bad day encourages all-or-nothing thinking. A saved rest day says a missed day is allowed.</span></div>
       </div>
+      <figure class="shot reveal">
+        <img src="assets/screens/streak-calendar.png" alt="Pure Focus streak calendar showing active days and a rest day protecting the streak" loading="lazy" width="1200" height="750">
+        <figcaption>The streak view shows active days and rest days.</figcaption>
+      </figure>
     </div>
   </section>
 
-  <!-- ─────────────────────────  BONUSES  ───────────────────────── -->
-  <section class="section" id="bonuses" aria-labelledby="bonuses-title">
+  <section class="section" id="combos" aria-labelledby="combos-title">
     <div class="container">
       <header class="section-head reveal">
-        <p class="eyebrow">03 · Small bonuses</p>
-        <h2 id="bonuses-title">Three ways a session can be worth a little more.</h2>
-        <p class="lead">All of them come from how you worked, not from how often you opened the app.</p>
+        <p class="eyebrow">03 · Combos and golden sessions</p>
+        <h2 id="combos-title">What are combos and golden sessions?</h2>
+        <p class="lead">Combos reward sessions that are close together with a real break. Golden sessions are a random bonus on completed sessions.</p>
       </header>
-
-      <div class="bento" data-stagger>
-        <article class="tile glass tile-4 reveal">
-          <div class="tile-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h4l2-5 3 10 2-5h5"/></svg></div>
-          <h3>Combo</h3>
-          <p>Sessions finished back-to-back with a break of 3 to 45 minutes form a chain. Your second is ×2, third ×3 and so on, each step adding 5% XP up to +20%.</p>
-          <span class="why">A gap over 45 minutes resets it</span>
-        </article>
-        <article class="tile glass tile-4 reveal">
-          <div class="tile-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.6 5.6L20.5 9l-4.2 4.2 1 6-5.3-2.9-5.3 2.9 1-6L3.5 9l5.9-.4L12 3Z"/></svg></div>
-          <h3>Golden session</h3>
-          <p>About one finished session in ten is randomly golden, doubling its minute XP. There is nothing to do and nothing to chase.</p>
-          <span class="why">A small surprise, not a strategy</span>
-        </article>
-        <article class="tile glass tile-4 reveal">
-          <div class="tile-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v8.5l5.5 4"/></svg></div>
-          <h3>Daily goal ring</h3>
-          <p>The ring fills as you focus. Reaching your goal pays 2 XP per goal minute and marks the day as complete.</p>
-          <span class="why">Set the goal in Settings › Timer</span>
-        </article>
+      <div class="def-list reveal">
+        <div>
+          <dt>Combo</dt>
+          <dd>A combo grows when the gap between qualified sessions is at least 3 minutes and at most 45 minutes. Each session in the combo adds +5% XP, up to +20%. A gap longer than 45 minutes resets the combo.</dd>
+        </div>
+        <div>
+          <dt>Golden session</dt>
+          <dd>About 1 in 10 completed sessions is golden. A golden session doubles the minute XP for that session. It is determined by the session, so it is not something you can toggle on for a specific session.</dd>
+        </div>
+        <div>
+          <dt>Sample week</dt>
+          <dd>
+            <div class="table-wrap" style="margin-top:12px;">
+              <table class="guide-table" style="min-width:620px;">
+                <thead><tr><th scope="col">Day</th><th scope="col">What happened</th><th scope="col">Result</th></tr></thead>
+                <tbody>
+                  <tr><td>Mon</td><td>One 25-minute focus session</td><td>Streak starts at 1 day</td></tr>
+                  <tr><td>Tue</td><td>Two 25-minute sessions, 10-minute break</td><td>Streak 2 days, combo reaches ×2</td></tr>
+                  <tr><td>Wed</td><td>No session, 1 rest day available</td><td>Rest day used automatically, streak preserved</td></tr>
+                  <tr><td>Thu</td><td>One 25-minute session with rating</td><td>Streak continues, +20 XP rating bonus</td></tr>
+                  <tr><td>Fri</td><td>Goal reached after four sessions</td><td>Daily goal XP bonus awarded</td></tr>
+                  <tr><td>Sat</td><td>One completed session is golden</td><td>Minute XP doubled for that session</td></tr>
+                  <tr><td>Sun</td><td>Three quests completed</td><td>Quest XP plus 70 XP sweep bonus</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </dd>
+        </div>
       </div>
     </div>
   </section>
 
-  <!-- ─────────────────────────  QUESTS  ───────────────────────── -->
   <section class="section" id="quests" aria-labelledby="quests-title">
+    <div class="container split split-rev">
+      <figure class="shot reveal">
+        <img src="assets/screens/daily-quests.png" alt="Pure Focus daily quests panel showing easy, medium, and stretch quests" loading="lazy" width="1200" height="750">
+        <figcaption>Daily quests include easy, medium and stretch goals.</figcaption>
+      </figure>
+      <div class="split-copy reveal">
+        <p class="eyebrow">04 · Quests</p>
+        <h2 id="quests-title">What are daily quests?</h2>
+        <p class="lead">Quests are small daily targets that reset each day. They give you another way to earn XP.</p>
+        <p class="body">There are three quest tiers: easy, medium and stretch. Completing a quest awards 40, 70 or 120 XP depending on the tier. If you complete all three quests in the same day, you also get a 70 XP sweep bonus.</p>
+        <p class="body">Quest progress is based on your focus activity for the day, such as completing sessions, rating sessions, taking breaks, reaching combos, or hitting your daily goal.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="friends" aria-labelledby="friends-title">
     <div class="container split">
       <div class="split-copy reveal">
-        <p class="eyebrow">04 · Quests and achievements</p>
-        <h2 id="quests-title">Three small challenges, fresh every morning.</h2>
-        <p class="lead">Quests turn “be productive today” into things you can actually finish.</p>
-        <p class="body">Each day brings three quests — an easy one worth <b>40 XP</b>, a medium one worth <b>70</b> and a stretch worth <b>120</b>. They are chosen from a pool of small, concrete challenges like finishing a number of sessions, focusing for a set time, or keeping a run of sessions without skipping. Clearing all three adds another <b>70 XP</b>. A row of seven dots shows the past week: bright means all three done, faint means some, empty means none.</p>
-        <p class="body">Achievements are the long game: badges for milestones such as a first ten-hour week or a four-session combo. There are thirty in total. Reports › Journey shows what is unlocked, what is next and how close you are, so an achievement is a marker on the way rather than a mystery.</p>
-        <div class="verdict"><span class="pill ev-good">Grounded</span><span><b>No daily streak punishment:</b> an unfinished quest simply expires with the day. There is no penalty, and yesterday's dots do not subtract from today.</span></div>
+        <p class="eyebrow">05 · Friends board</p>
+        <h2 id="friends-title">How does the friends board work, and who can see me?</h2>
+        <p class="lead">The friends board is optional. It is off until you choose to join it.</p>
+        <p class="body">You can add up to 50 friends. Invite codes look like four characters, a dash, and more characters. You can compare by Focus or XP, and the board resets every Monday. You only see yourself and the two rows above and below you.</p>
+        <p class="body">The board is opt-in. You can turn it on at <b>Settings › Calendar &amp; Accounts › Compete with friends</b>. If you do not opt in, you are not placed on the friends board.</p>
       </div>
-      <figure class="viz glass reveal">
-        <ul class="mini-tasks">
-          <li><span class="check" aria-hidden="true"></span><span class="t">Finish 2 sessions<small>Easy · 40 XP · done</small></span><span class="cat c1">40</span></li>
-          <li><span class="check" aria-hidden="true"></span><span class="t">Focus for 90 minutes<small>Medium · 70 XP · 60 / 90 min</small></span><span class="cat c2">70</span></li>
-          <li><span class="check" aria-hidden="true"></span><span class="t">Reach your daily goal<small>Stretch · 120 XP</small></span><span class="cat c3">120</span></li>
-        </ul>
-        <figcaption>Illustrative quests. The real three are generated for your day and shown in the app's Journey view.</figcaption>
+      <figure class="shot reveal">
+        <img src="assets/screens/friends-board.png" alt="Pure Focus friends board showing weekly Focus and XP rankings with nearby rows" loading="lazy" width="1200" height="750">
+        <figcaption>The friends board shows nearby rows and resets each Monday.</figcaption>
       </figure>
     </div>
   </section>
 
-  <!-- ─────────────────────────  FRIENDS  ───────────────────────── -->
-  <section class="section" id="friends" aria-labelledby="friends-title">
-    <div class="container split split-rev">
-      <figure class="viz glass reveal">
-        <ul class="mini-tasks">
-          <li><span class="check" aria-hidden="true"></span><span class="t">You<small>6 h 20 m this week</small></span><span class="cat c1">1</span></li>
-          <li><span class="check" aria-hidden="true"></span><span class="t">Maya<small>5 h 45 m this week</small></span><span class="cat c2">2</span></li>
-          <li><span class="check" aria-hidden="true"></span><span class="t">Sam<small>4 h 10 m this week</small></span><span class="cat c3">3</span></li>
-        </ul>
-        <figcaption>Illustrative board. Weekly focus time or XP, reset on Monday, shown only after you opt in and add friends.</figcaption>
+  <section class="section" id="off" aria-labelledby="off-title">
+    <div class="container">
+      <header class="section-head reveal">
+        <p class="eyebrow">06 · Controls</p>
+        <h2 id="off-title">How do I turn gamification off?</h2>
+        <p class="lead">Every major reward layer has a control. You can keep focus history while reducing or removing reward UI.</p>
+      </header>
+      <div class="table-wrap reveal">
+        <table class="guide-table">
+          <thead><tr><th scope="col">What to change</th><th scope="col">Path</th><th scope="col">Options</th></tr></thead>
+          <tbody>
+            <tr><td>Motivation system</td><td><b>Settings › Rewards › Motivation</b></td><td>Full, Calm, Off</td></tr>
+            <tr><td>Celebrations</td><td><b>Settings › Rewards › Celebrations</b></td><td>Full, Subtle, Off</td></tr>
+            <tr><td>Celebration sounds</td><td><b>Settings › Rewards › Celebration sounds</b></td><td>On or Off</td></tr>
+            <tr><td>Friends board</td><td><b>Settings › Calendar &amp; Accounts › Compete with friends</b></td><td>Opt in or leave off</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <figure class="shot reveal" style="max-width:920px;margin:28px auto 0;">
+        <img src="assets/screens/gamification-settings.png" alt="Pure Focus Rewards settings showing Motivation, Celebrations, and Celebration sounds controls" loading="lazy" width="1200" height="750">
+        <figcaption>Rewards settings let you choose Full, Calm or Off.</figcaption>
       </figure>
-      <div class="split-copy reveal">
-        <p class="eyebrow">05 · Playing with friends</p>
-        <h2 id="friends-title">A quiet board, not a noisy feed.</h2>
-        <p class="lead">You can focus alongside friends without turning your timer into a social network.</p>
-        <p class="body">Turn on <b>Compete with friends</b> and you agree to share your weekly focus time and XP with friends you add. Until then, the card shows only your own week. Invite someone with your friend code — shown as four digits, a dash, then the rest — or a share link. Add a friend by their code or a pasted link. Boards hold up to 50 friends.</p>
-        <p class="body">The board compares one metric at a time, <b>Focus</b> or <b>XP</b>, and resets on Monday. You see yourself and the friends immediately around you rather than a wall of names. The design is deliberately calm: bars grow once when first seen, there is no motion during a focus session, no “someone passed you” notifications, and no loss framing — only gains.</p>
-        <div class="verdict"><span class="pill ev-good">Your call</span><span><b>Opt-in is real:</b> friends are shown only after consent and sync setup. Turning competition off keeps your timer, XP and streaks exactly as they were.</span></div>
-      </div>
     </div>
   </section>
 
-  <!-- ─────────────────────────  CALM  ───────────────────────── -->
-  <section class="section" id="calm" aria-labelledby="calm-title">
-    <div class="container">
-      <header class="section-head reveal">
-        <p class="eyebrow">06 · Calm controls</p>
-        <h2 id="calm-title">The game works for you, or it gets out of the way.</h2>
-        <p class="lead">Rewards settings let you decide how much of this is visible at all.</p>
-      </header>
-
-      <div class="bento" data-stagger>
-        <article class="tile glass tile-4 reveal">
-          <div class="tile-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h4l2-6 4 12 2-6h4"/></svg></div>
-          <h3>Motivation</h3>
-          <p><b>Full</b> shows XP, quests, ranks and achievements. <b>Calm</b> keeps the gentle parts. <b>Off</b> removes the game from your timer.</p>
-          <span class="why">Settings › Rewards</span>
-        </article>
-        <article class="tile glass tile-4 reveal">
-          <div class="tile-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.6 5.6L20.5 9l-4.2 4.2 1 6-5.3-2.9-5.3 2.9 1-6L3.5 9l5.9-.4L12 3Z"/></svg></div>
-          <h3>Celebrations</h3>
-          <p><b>Full</b>, <b>Subtle</b> or <b>Off</b>. Milestones can be acknowledged without a burst of animation, or not at all.</p>
-          <span class="why">Celebration sounds have their own switch</span>
-        </article>
-        <article class="tile glass tile-4 reveal">
-          <div class="tile-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3 2"/></svg></div>
-          <h3>Nothing during focus</h3>
-          <p>Board rows and reward updates stay out of the way while a session is running. The timer stays the main thing.</p>
-          <span class="why">Calm by default</span>
-        </article>
-      </div>
-    </div>
-    <div class="container"><div class="uses glass reveal"><span class="tag">Our take</span><p>Gamification is optional scaffolding. If streaks and XP help you start, use them. If they become another thing to manage, switch them down — the timer still works exactly the same.</p></div></div>
-  </section>
-
-  <!-- ─────────────────────────  STEPS  ───────────────────────── -->
-  <section class="section" id="steps" aria-labelledby="steps-title">
-    <div class="container">
-      <header class="section-head reveal">
-        <p class="eyebrow">Try it</p>
-        <h2 id="steps-title">A week with the game, in five steps.</h2>
-        <p class="lead">Let the rewards follow your work instead of leading it.</p>
-      </header>
-      <ol class="steps steps-5" data-stagger>
-        <li class="step glass reveal"><span class="step-num">01</span><h3>Run one session</h3><p>About ten minutes counts for a streak; any length earns focus XP.</p></li>
-        <li class="step glass reveal"><span class="step-num">02</span><h3>Rate it honestly</h3><p>20 XP either way, and your ratings feed the Focus Fingerprint.</p></li>
-        <li class="step glass reveal"><span class="step-num">03</span><h3>Pick one quest</h3><p>Start with the easy one. Clearing all three is a bonus, not a duty.</p></li>
-        <li class="step glass reveal"><span class="step-num">04</span><h3>Protect the streak</h3><p>A rest day is saved every five days. Use it without guilt.</p></li>
-        <li class="step glass reveal"><span class="step-num">05</span><h3>Invite a friend, or don't</h3><p>The board is opt-in. Check Journey on Monday if you decide to try it.</p></li>
-      </ol>
-    </div>
-  </section>
-
-  <!-- ─────────────────────────  FAQ  ───────────────────────── -->
   <section class="section" id="faq" aria-labelledby="faq-title">
     <div class="container faq">
       <header class="section-head faq-head reveal">
         <p class="eyebrow">FAQ</p>
-        <h2 id="faq-title">Quick answers.</h2>
-        <p class="lead">The exact rules, and the honest boundaries.</p>
+        <h2 id="faq-title">Gamification questions</h2>
+        <p class="lead">The details people usually want before changing settings.</p>
       </header>
       <div class="faq-list" data-stagger>
         <details class="qa reveal">
-          <summary>How much XP does a session earn?</summary>
-          <p>10 XP per focused minute for the first five hours of the day, then 5 per minute up to eight hours, plus 2 per session minute up to 100 for finishing, 20 for rating, and 2 per goal minute when you reach your daily goal. Streak, combo and golden-session bonuses can add a little more.</p>
+          <summary>Do I lose my focus history if I turn rewards off?</summary>
+          <p>No. Turning Motivation off hides the reward UI, but your focus history is still kept.</p>
         </details>
         <details class="qa reveal">
-          <summary>What breaks a streak?</summary>
-          <p>A day with no finished session of about ten minutes or more — unless you have a saved rest day, which is used automatically. You earn one rest day every five streak days and can hold two.</p>
+          <summary>What counts toward a streak day?</summary>
+          <p>One finished focus session of about 10 minutes counts for the day. Rest days can protect the streak when you miss a day.</p>
         </details>
         <details class="qa reveal">
-          <summary>Do levels ever go down?</summary>
-          <p>No. XP is worked out from your session history and levels only rise. Ranks change every five levels, up to Zenith at 26 and above.</p>
+          <summary>Can I use Pure Focus without the friends board?</summary>
+          <p>Yes. The friends board is opt-in. If you do not turn on <b>Compete with friends</b>, you are not part of it.</p>
         </details>
         <details class="qa reveal">
-          <summary>Can I turn the whole game off?</summary>
-          <p>Yes. Motivation can be Full, Calm or Off, celebrations can be Full, Subtle or Off, and celebration sounds have their own toggle. Off removes the game without changing how the timer works.</p>
+          <summary>What is the highest level title?</summary>
+          <p>Level 30 gives the title Pure Focus. Ranks below that include Spark, Glow, Lantern, Beacon, Aurora and Zenith.</p>
         </details>
         <details class="qa reveal">
-          <summary>What do friends actually see?</summary>
-          <p>Only your weekly focus minutes or XP, and only after you opt in and add them. You choose the metric, the board resets Monday, and friends are never shown anything while you have not agreed to compete.</p>
-        </details>
-        <details class="qa reveal">
-          <summary>Are quests and achievements required?</summary>
-          <p>No. Quests expire at the end of the day with no penalty, and achievements are optional milestones you can see in Reports › Journey. Neither is needed for the timer or for XP from focus time.</p>
+          <summary>Do quests change every day?</summary>
+          <p>Yes. Daily quests are generated for the day and include easy, medium and stretch targets, with a sweep bonus for completing all three.</p>
         </details>
       </div>
     </div>
   </section>
 
-  <!-- ─────────────────────────  FINAL CTA  ───────────────────────── -->
   <section class="section final" aria-labelledby="final-title">
     <div class="container final-inner reveal">
-      <div class="orbit" aria-hidden="true">
-        <svg viewBox="0 0 200 200"><circle cx="100" cy="100" r="84" class="t"/><circle cx="100" cy="100" r="84" class="p" transform="rotate(-90 100 100)"/></svg>
-        <span class="orbit-dot"></span>
-      </div>
-      <h2 id="final-title">Start a session. The rest follows.</h2>
-      <p class="lead">XP, streaks and quests arrive on their own. Free to start.</p>
-      <a class="btn btn-primary btn-lg" href="https://purefocus.me/app.html" data-returning="Continue to your timer">Open Pure Focus</a>
+      <h2 id="final-title">Choose the reward level that fits you</h2>
+      <p class="lead">Use Full, Calm or Off, and keep the parts that help you come back.</p>
+      <a class="btn btn-primary btn-lg" href="https://purefocus.me/app.html" data-returning="Continue to your timer">View your progress</a>
     </div>
   </section>
 
@@ -461,7 +346,7 @@ try{var mq=window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)')
         </svg>
         <span class="brand-name">Pure Focus</span>
       </a>
-      <p>A calm Pomodoro timer for the web and macOS.</p>
+      <p>A Pomodoro timer for the web and macOS.</p>
       <p class="copy">© 2026 Pure Focus</p>
     </div>
     <nav class="footer-links" aria-label="Footer">
