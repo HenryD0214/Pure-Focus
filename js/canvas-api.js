@@ -1,29 +1,26 @@
-/* ══════════════════════════════════════════════════════════════════════
+/* ═════════════════════════════════════════════════════════════════════
    canvas-api.js — Canvas LMS REST API integration (owner: W2)
 
-   Links a Canvas host + access token through the local proxy
-   (serve.py: POST /__pf/canvas/link, GET /__pf/canvas?host=&path=).
-   The token is validated against /api/v1/users/self and stored
-   server-side; the browser never keeps it.
+   Works in two modes:
 
-   With the proxy available, linking + sync go through /__pf/canvas
-   (no CORS, no token in the browser). Without the proxy (static file),
-   falls back to a direct fetch with the token kept in localStorage
-   (Canvas CORS may block this; run python3 serve.py for the reliable path).
+   • Proxy mode (localhost with python3 serve.py): linking + sync go through
+     /__pf/canvas/link (POST) and /__pf/canvas (GET). The token is validated
+     and stored server-side; the browser never keeps it.
+
+   • Direct mode (GitHub Pages / static hosting, no proxy): the token is
+     validated directly against Canvas's /api/v1/users/self and kept in this
+     browser's localStorage; Canvas is then called directly (CORS). If Canvas
+     blocks CORS, run python3 serve.py for the reliable path.
 
    Public API:
-     probe()                 → 'proxy' | 'direct' | 'none'  (checks /__pf/health)
+     probe()                 → 'proxy' | 'direct' | 'none'
      linked(host)            → bool
      currentHost()           → the linked Canvas host (Store.settings.canvasDomain)
-     link(host, token)       → {host, user}  (stores domain in settings)
+     link(host, token)       → {host, user}  (stores domain + key)
      unlink(host)            → {}
      sync()                  → {courses, assignments, tasks, events}
-        • fetches courses   → Store.upsertCourse  (courseKeys: canvas:<host>:<id>)
-        • fetches assignments per course → Assignments.replaceFeed +
-          Assignments.refreshPromotions()  (creates Today's Tasks)
-        • fetches upcoming events → Feeds canvas feed, events coloured/
-          assigned to their course
-   ══════════════════════════════════════════════════════════════════════ */
+     renderCard(el)          → renders the Settings › Calendar & Accounts card
+   ═════════════════════════════════════════════════════════════════════ */
 
 const CanvasAPI = (() => {
   'use strict';
@@ -33,71 +30,56 @@ const CanvasAPI = (() => {
   const HEALTH = '/__pf/health';
   const K_KEY = 'purefocus.canvas.key';   // direct-mode token (localStorage only)
 
-  let mode = null;           // 'proxy' | 'direct' | 'none'
-  let hosts = [];            // linked Canvas hosts (proxy mode)
+  let mode = null;           // 'proxy' | 'direct' | 'none' (set by probe())
   let probed = false;
-  let probedOnce = false;    // renderCardUI: re-render once after first probe
+  let hosts = [];            // linked Canvas hosts (proxy mode, from /__pf/health)
   let cardEl = null;         // settings card slot element (for re-render)
 
-  // ── proxy detection (mirrors Feeds.proxyMode) ────────────────────
+  // ── proxy detection ───────────────────────────────────────────────
   async function probe() {
     if (probed) return mode;
     probed = true;
+    if (typeof fetch === 'undefined') { mode = 'none'; return mode; }
     try {
       const r = await fetch(HEALTH, { headers: { 'X-PF-Proxy': '1' }, cache: 'no-store' });
       if (r.ok) {
-        const j = await r.json();
-        hosts = Array.isArray(j.canvasHosts) ? j.canvasHosts.slice() : [];
+        try {
+          const j = await r.json();
+          hosts = Array.isArray(j.canvasHosts) ? j.canvasHosts.slice() : [];
+        } catch (_) { hosts = []; }
         mode = 'proxy';
         return mode;
       }
-    } catch (_) { /* static host / server down */ }
-    mode = 'none';
+    } catch (_) { /* static host / server down → direct mode */ }
+    mode = 'direct';
     return mode;
   }
 
   function currentHost() { return String(Store.settings().canvasDomain || '').toLowerCase(); }
-  function linked(host) { return hosts.includes(String(host || '').toLowerCase()); }
-
-  // ── link / unlink (proxy) ────────────────────────────────────────
-  async function link(host, token) {
-    host = String(host || '').trim().toLowerCase();
-    token = String(token || '').trim();
-    if (!host || !token) throw new Error('Enter your Canvas address and access token.');
-    const r = await fetch(LINK, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-PF-Proxy': '1' },
-      body: JSON.stringify({ host, token }),
-    });
-    let j;
-    try { j = await r.json(); } catch (_) { j = {}; }
-    if (!r.ok) throw new Error(j.error || j.message || `Canvas link failed (HTTP ${r.status})`);
-    await probe();
-    Store.setSetting('canvasDomain', host);
-    if (cardEl) renderCardUISync(cardEl);
-    return { host, user: j.user || {} };
+  function linked(host) {
+    host = String(host || '').toLowerCase();
+    if (!host) return false;
+    if (mode === 'proxy') return hosts.includes(host);
+    return host === currentHost() && !!directKey();
   }
 
-  function unlink(host) {
-    host = String(host || '').trim().toLowerCase();
-    return fetch(`${LINK}?host=${encodeURIComponent(host)}`, {
-      method: 'DELETE', headers: { 'X-PF-Proxy': '1' },
-    }).then(async (r) => {
-      let j;
-      try { j = await r.json(); } catch (_) { j = {}; }
-      if (!r.ok) throw new Error(j.error || j.message || 'Unlink failed');
-      await probe();
-      if (currentHost() === host) Store.setSetting('canvasDomain', '');
-      if (cardEl) renderCardUISync(cardEl);
-      return j;
-    });
-  }
-
-  // ── direct-fetch fallback (token kept in this browser) ───────────
+  // ── direct-mode key helpers (localStorage only) ───────────────────
   function directKey() { try { return localStorage.getItem(K_KEY) || ''; } catch (_) { return ''; } }
   function directSetKey(token) { try { localStorage.setItem(K_KEY, token); } catch (_) {} }
   function directRemoveKey() { try { localStorage.removeItem(K_KEY); } catch (_) {} }
 
+  // ── refresh the proxy's linked-host list ──────────────────────────
+  async function refreshHosts() {
+    try {
+      const r = await fetch(HEALTH, { headers: { 'X-PF-Proxy': '1' }, cache: 'no-store' });
+      if (r.ok) {
+        const j = await r.json();
+        hosts = Array.isArray(j.canvasHosts) ? j.canvasHosts.slice() : hosts;
+      }
+    } catch (_) { /* keep the previous list */ }
+  }
+
+  // ── direct fetch to Canvas API (CORS) ─────────────────────────────
   async function directFetch(path, query = {}) {
     const host = currentHost();
     const key = directKey();
@@ -108,7 +90,15 @@ const CanvasAPI = (() => {
     let next = url.toString();
     let pages = 0;
     while (next && pages < 10) {
-      const r = await fetch(next, { headers: { Authorization: `Bearer ${key}`, Accept: 'application/json' } });
+      let r;
+      try {
+        r = await fetch(next, {
+          headers: { Authorization: `Bearer ${key}`, Accept: 'application/json' },
+          mode: 'cors',
+        });
+      } catch (err) {
+        throw new Error('canvas_cors');
+      }
       if (r.status === 401 || r.status === 403) throw new Error('canvas_unauthorized');
       if (!r.ok) throw new Error(`Canvas ${r.status}`);
       const data = await r.json();
@@ -125,14 +115,80 @@ const CanvasAPI = (() => {
     const qs = new URLSearchParams({ host, path, ...query });
     const r = await fetch(`${PROXY}?${qs}`, { headers: { 'X-PF-Proxy': '1' }, cache: 'no-store' });
     if (r.status === 401) throw new Error('canvas_unauthorized');
-    if (r.status === 403) throw new Error('path_not_allowed');
     if (!r.ok) throw new Error(`Canvas request failed (HTTP ${r.status})`);
     return r.json();
   }
 
+  // ── link / unlink ─────────────────────────────────────────────────
+  async function link(host, token) {
+    await probe();                      // make sure we know if the proxy exists
+    host = String(host || '').trim().toLowerCase();
+    token = String(token || '').trim();
+    if (!host || !token) throw new Error('Enter your Canvas address and access token.');
+
+    if (mode === 'proxy') {
+      // Server-side: validate + store via the local proxy (no token in browser).
+      const r = await fetch(LINK, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-PF-Proxy': '1' },
+        body: JSON.stringify({ host, token }),
+      });
+      let j = {};
+      try { j = await r.json(); } catch (_) {}
+      if (!r.ok) throw new Error(j.error || j.message || `Canvas link failed (HTTP ${r.status})`);
+      await refreshHosts();
+      Store.setSetting('canvasDomain', host);
+      if (cardEl) renderCardUISync(cardEl);
+      return { host, user: j.user || {} };
+    }
+
+    // Direct mode: validate token against Canvas directly, store in localStorage.
+    const url = new URL(`https://${host}/api/v1/users/self`);
+    let r;
+    try {
+      r = await fetch(url, {
+        headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
+        mode: 'cors',
+      });
+    } catch (err) {
+      throw new Error('canvas_cors');
+    }
+    if (r.status === 401 || r.status === 403) throw new Error('canvas_unauthorized');
+    if (!r.ok) throw new Error(`Canvas ${r.status}`);
+    let user = {};
+    try { user = await r.json(); } catch (_) {}
+    if (!user || typeof user !== 'object') user = {};
+
+    directSetKey(token);
+    Store.setSetting('canvasDomain', host);
+    if (cardEl) renderCardUISync(cardEl);
+    return { host, user };
+  }
+
+  async function unlink(host) {
+    host = String(host || '').trim().toLowerCase();
+    if (mode === 'proxy') {
+      const r = await fetch(`${LINK}?host=${encodeURIComponent(host)}`, {
+        method: 'DELETE', headers: { 'X-PF-Proxy': '1' },
+      });
+      let j = {};
+      try { j = await r.json(); } catch (_) {}
+      if (!r.ok) throw new Error(j.error || j.message || 'Unlink failed');
+      await refreshHosts();
+      if (currentHost() === host) Store.setSetting('canvasDomain', '');
+      if (cardEl) renderCardUISync(cardEl);
+      return j;
+    }
+    // Direct mode: just drop the local key + domain.
+    directRemoveKey();
+    if (currentHost() === host) Store.setSetting('canvasDomain', '');
+    if (cardEl) renderCardUISync(cardEl);
+    return {};
+  }
+
   // ── helpers ─────────────────────────────────────────────────────
-  function courseKey(host, id) { return `canvas:${host}:${id}`; }
-  function feedID(host) { return `canvas:api:${host}`; }
+  function courseKey(h, id) { return `canvas:${h}:${id}`; }
+  function feedID(h) { return `canvas:api:${h}`; }
 
   function classifyKind(title) {
     const t = String(title || '').toLowerCase();
@@ -155,13 +211,13 @@ const CanvasAPI = (() => {
     return div.innerHTML;
   }
 
-  // ── settings card UI (synchronous render) ───────────────────────
+  // ── settings card UI ──────────────────────────────────────────────
   function renderCardUISync(el) {
     el.textContent = '';
     el.className = 'glass card settings-card pf-canvas-card';
     const host = currentHost();
     const isProxy = mode === 'proxy';
-    const isLinked = isProxy ? linked(host) : (host && !!directKey());
+    const isLinked = linked(host);
 
     const header = document.createElement('div');
     header.className = 'card-header';
@@ -187,6 +243,7 @@ const CanvasAPI = (() => {
 
       const row = document.createElement('div');
       row.className = 'pf-card-actions';
+
       const syncBtn = document.createElement('button');
       syncBtn.className = 'btn btn-primary';
       syncBtn.type = 'button';
@@ -196,13 +253,13 @@ const CanvasAPI = (() => {
         syncBtn.classList.add('is-busy');
         syncBtn.textContent = 'Syncing…';
         try {
-          const r = await sync();
-          const res = el.querySelector('.pf-canvas-result');
-          if (res) res.textContent =
-            `Synced: ${r.courses} courses · ${r.assignments} assignments → ${r.tasks} tasks · ${r.events} calendar events`;
+          const res = await sync();
+          const out = el.querySelector('.pf-canvas-result');
+          if (out) out.textContent =
+            `Synced: ${res.courses} courses · ${res.assignments} assignments → ${res.tasks} tasks · ${res.events} calendar events`;
           App.toast('Canvas synced', 'success');
-          if (typeof CalendarView !== 'undefined' && CalendarView.render) CalendarView.render();
-          if (typeof Tasks !== 'undefined' && Tasks.render) Tasks.render();
+          if (typeof CalendarView !== 'undefined' && typeof CalendarView.render === 'function') CalendarView.render();
+          if (typeof Tasks !== 'undefined' && typeof Tasks.render === 'function') Tasks.render();
         } catch (err) {
           App.toast(err.message || 'Canvas sync failed');
         } finally {
@@ -229,7 +286,7 @@ const CanvasAPI = (() => {
       hint.className = 'pf-muted';
       hint.textContent = isProxy
         ? 'Get your token: Canvas › Account › Settings › New Access Token. It is validated and stored by the local server (python3 serve.py); your browser never keeps it.'
-        : 'The local server isn’t running, so the token would be kept in this browser and Canvas may block direct calls (CORS). Run python3 serve.py for the reliable path.';
+        : 'No local server, so the token is kept in this browser. Canvas may block direct calls (CORS). Run python3 serve.py for the reliable path.';
       body.appendChild(hint);
 
       const form = document.createElement('form');
@@ -266,7 +323,10 @@ const CanvasAPI = (() => {
           await link(h, t);
           App.toast(`Linked Canvas (${h})`, 'success');
         } catch (err_) {
-          err.textContent = err_.message || 'Could not link Canvas.';
+          let msg = err_.message || 'Could not link Canvas.';
+          if (err_.message === 'canvas_cors') msg = 'Canvas blocked this browser from calling its API. Run python3 serve.py and link through the local proxy instead.';
+          if (err_.message === 'canvas_unauthorized') msg = 'That Canvas token was rejected. Generate a new one in Canvas › Account › Settings.';
+          err.textContent = msg;
           err.hidden = false;
         } finally {
           btn.disabled = false;
@@ -279,15 +339,9 @@ const CanvasAPI = (() => {
   }
 
   function renderCardUI(el) {
-    // Render with current state, then re-render once the first probe() resolves
-    // so the linked state is accurate (probe() is cached after the first call).
+    cardEl = el;
     renderCardUISync(el);
-    if (!probedOnce) {
-      probedOnce = true;
-      probe().then(() => renderCardUISync(el));
-    } else {
-      probe(); // keep hosts/mode fresh
-    }
+    probe().then(() => renderCardUISync(el));
   }
 
   // ── sync ────────────────────────────────────────────────────────
@@ -295,20 +349,20 @@ const CanvasAPI = (() => {
     await probe();
     const host = currentHost();
     if (!host) throw new Error('No Canvas address in Settings.');
-    if (mode === 'proxy' && !linked(host)) throw new Error('Canvas not linked. Add your access token first.');
-    if (mode === 'none' && !directKey()) throw new Error('Canvas not linked. Add your access token first.');
+    if (!linked(host)) throw new Error('Canvas not linked. Add your access token first.');
 
     const get = (path, query) => (mode === 'proxy' ? proxyGet(host, path, query) : directFetch(path, query));
 
-    // 1. Courses → Store courses
-    const coursesRaw = await get('/api/v1/courses', { per_page: '100' });
+    // 1. Courses → Store courses (courseKeys: canvas:<host>:<id>)
+    let coursesRaw;
+    try { coursesRaw = await get('/api/v1/courses', { per_page: '100' }); } catch (e) { throw new Error('Failed to fetch Canvas courses.'); }
     const courses = Array.isArray(coursesRaw) ? coursesRaw : [coursesRaw];
     const courseMap = new Map();
     Store.bulk(() => {
       for (const c of courses) {
         if (!c || c.id == null) continue;
         const key = courseKey(host, c.id);
-        const saved = Store.upsertCourse({
+        Store.upsertCourse({
           id: key,
           name: String(c.name || '').trim() || `Course ${c.id}`,
           code: String(c.course_code || c.name || '').trim().slice(0, 24) || null,
@@ -317,7 +371,7 @@ const CanvasAPI = (() => {
           courseKeys: [key],
           sources: ['canvas'],
         });
-        courseMap.set(c.id, saved);
+        courseMap.set(c.id, { id: key, name: c.name, course_color: c.course_color });
       }
     });
 
@@ -365,8 +419,8 @@ const CanvasAPI = (() => {
         console.warn(`Canvas: assignments for course ${cid} skipped`, e);
       }
     }
-    const nAsg = Assignments.replaceFeed(feedID(host), allAsg, { full: true });
-    const actions = Assignments.refreshPromotions();   // creates Today's Tasks
+    Assignments.replaceFeed(feedID(host), allAsg, { full: true });
+    const actions = Assignments.refreshPromotions();
 
     // 3. Upcoming events → calendar feed, assigned to courses
     let eventsRaw = [];
@@ -410,22 +464,16 @@ const CanvasAPI = (() => {
     };
   }
 
-  // Kick off proxy detection immediately so the card's linked state is ready
-  // when the settings view opens.
   probe();
 
   return {
-    probe, mode, linked, currentHost, hosts,
-    link, unlink,
-    proxyGet, directFetch, directSetKey, directRemoveKey, directKey,
-    sync, courseKey, feedID,
+    probe, linked, currentHost, link, unlink, sync,
+    courseKey, feedID,
     renderCard: (el) => { cardEl = el; renderCardUI(el); },
   };
 })();
 
-/* Register the Canvas card in Settings › Calendar & Accounts (order 50, between
-   the Calendars card at 20 and the account card at 90). Mounted by
-   Settings.initRegistry() once the settings view initialises. */
+/* Register the Canvas card in Settings › Calendar & Accounts (order 50). */
 try {
   if (typeof Settings !== 'undefined' && typeof Settings.registerCard === 'function') {
     Settings.registerCard('calendar', { id: 'canvas', order: 50, render: CanvasAPI.renderCard });
