@@ -1,4 +1,4 @@
-/* ═════════════════════════════════════════════════════════════════════
+/* ══════════════════════════════════════════════════════════════════════
    canvas-api.js — Canvas LMS REST API integration (owner: W2)
 
    Works in two modes:
@@ -16,11 +16,11 @@
      probe()                 → 'proxy' | 'direct' | 'none'
      linked(host)            → bool
      currentHost()           → the linked Canvas host (Store.settings.canvasDomain)
-     link(host, token)       → {host, user}  (stores domain + key)
+     link(host, token)       → {host, user}
      unlink(host)            → {}
      sync()                  → {courses, assignments, tasks, events}
      renderCard(el)          → renders the Settings › Calendar & Accounts card
-   ═════════════════════════════════════════════════════════════════════ */
+   ══════════════════════════════════════════════════════════════════════ */
 
 const CanvasAPI = (() => {
   'use strict';
@@ -31,14 +31,11 @@ const CanvasAPI = (() => {
   const K_KEY = 'purefocus.canvas.key';   // direct-mode token (localStorage only)
 
   let mode = null;           // 'proxy' | 'direct' | 'none' (set by probe())
-  let probed = false;
   let hosts = [];            // linked Canvas hosts (proxy mode, from /__pf/health)
   let cardEl = null;         // settings card slot element (for re-render)
 
   // ── proxy detection ───────────────────────────────────────────────
   async function probe() {
-    if (probed) return mode;
-    probed = true;
     if (typeof fetch === 'undefined') { mode = 'none'; return mode; }
     try {
       const r = await fetch(HEALTH, { headers: { 'X-PF-Proxy': '1' }, cache: 'no-store' });
@@ -121,13 +118,12 @@ const CanvasAPI = (() => {
 
   // ── link / unlink ─────────────────────────────────────────────────
   async function link(host, token) {
-    await probe();                      // make sure we know if the proxy exists
+    await probe();
     host = String(host || '').trim().toLowerCase();
     token = String(token || '').trim();
     if (!host || !token) throw new Error('Enter your Canvas address and access token.');
 
     if (mode === 'proxy') {
-      // Server-side: validate + store via the local proxy (no token in browser).
       const r = await fetch(LINK, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'X-PF-Proxy': '1' },
@@ -179,7 +175,6 @@ const CanvasAPI = (() => {
       if (cardEl) renderCardUISync(cardEl);
       return j;
     }
-    // Direct mode: just drop the local key + domain.
     directRemoveKey();
     if (currentHost() === host) Store.setSetting('canvasDomain', '');
     if (cardEl) renderCardUISync(cardEl);
@@ -211,38 +206,55 @@ const CanvasAPI = (() => {
     return div.innerHTML;
   }
 
-  // ── settings card UI ──────────────────────────────────────────────
+  // ── settings card UI (uses existing app CSS classes) ──────────────
   function renderCardUISync(el) {
     el.textContent = '';
-    el.className = 'glass card settings-card pf-canvas-card';
+    el.className = 'settings-card-slot';
     const host = currentHost();
     const isProxy = mode === 'proxy';
     const isLinked = linked(host);
 
+    // Card container — matches existing settings-card styling
+    const card = document.createElement('div');
+    card.className = 'settings-card';
+    el.appendChild(card);
+
+    // Header
     const header = document.createElement('div');
     header.className = 'card-header';
-    header.appendChild(document.createElement('h3'));
-    header.querySelector('h3').className = 'card-title';
-    header.querySelector('h3').textContent = 'Canvas (LMS)';
-    el.appendChild(header);
+    const title = document.createElement('h3');
+    title.className = 'card-title';
+    title.textContent = 'Canvas (LMS)';
+    header.appendChild(title);
+    card.appendChild(header);
 
+    // Lead text
     const lead = document.createElement('p');
-    lead.className = 'pf-muted';
+    lead.className = 'muted-note';
+    lead.style.margin = '0 0 10px 0';
+    lead.style.fontSize = '13px';
+    lead.style.color = 'var(--text-secondary)';
     lead.textContent = 'Link your Canvas school to bring in courses, assignments and calendar events. Assignments land on Today’s Tasks; events land on the Calendar under their course.';
-    el.appendChild(lead);
+    card.appendChild(lead);
 
+    // Body (two stacked sections)
     const body = document.createElement('div');
-    body.className = 'pf-canvas-body';
-    el.appendChild(body);
+    body.className = 'settings-rows';
+    card.appendChild(body);
 
     if (isLinked) {
+      // Connected state
       const userP = document.createElement('p');
-      userP.className = 'pf-muted';
+      userP.className = 'muted-note';
+      userP.style.margin = '0';
+      userP.style.fontSize = '13px';
       userP.textContent = `Connected to ${escapeHtml(host)}.`;
       body.appendChild(userP);
 
-      const row = document.createElement('div');
-      row.className = 'pf-card-actions';
+      // Actions row
+      const actions = document.createElement('div');
+      actions.className = 'data-actions';
+      actions.style.marginTop = '8px';
 
       const syncBtn = document.createElement('button');
       syncBtn.className = 'btn btn-primary';
@@ -250,11 +262,10 @@ const CanvasAPI = (() => {
       syncBtn.textContent = 'Sync Canvas now';
       syncBtn.addEventListener('click', async () => {
         syncBtn.disabled = true;
-        syncBtn.classList.add('is-busy');
         syncBtn.textContent = 'Syncing…';
         try {
           const res = await sync();
-          const out = el.querySelector('.pf-canvas-result');
+          const out = card.querySelector('.pf-canvas-result');
           if (out) out.textContent =
             `Synced: ${res.courses} courses · ${res.assignments} assignments → ${res.tasks} tasks · ${res.events} calendar events`;
           App.toast('Canvas synced', 'success');
@@ -264,61 +275,104 @@ const CanvasAPI = (() => {
           App.toast(err.message || 'Canvas sync failed');
         } finally {
           syncBtn.disabled = false;
-          syncBtn.classList.remove('is-busy');
           syncBtn.textContent = 'Sync Canvas now';
         }
       });
-      row.appendChild(syncBtn);
+      actions.appendChild(syncBtn);
 
       const unBtn = document.createElement('button');
       unBtn.className = 'btn btn-sm btn-quiet-danger';
       unBtn.type = 'button';
       unBtn.textContent = 'Unlink Canvas';
       unBtn.addEventListener('click', () => unlink(host));
-      row.appendChild(unBtn);
+      actions.appendChild(unBtn);
 
+      body.appendChild(actions);
+
+      // Result line
       const result = document.createElement('p');
-      result.className = 'pf-canvas-result muted-note';
+      result.className = 'muted-note pf-canvas-result';
+      result.style.margin = '8px 0 0 0';
+      result.style.fontSize = '12.5px';
       body.appendChild(result);
-      body.appendChild(row);
     } else {
+      // Disconnected state — hint
       const hint = document.createElement('p');
-      hint.className = 'pf-muted';
+      hint.className = 'muted-note';
+      hint.style.margin = '0 0 10px 0';
+      hint.style.fontSize = '12.5px';
       hint.textContent = isProxy
         ? 'Get your token: Canvas › Account › Settings › New Access Token. It is validated and stored by the local server (python3 serve.py); your browser never keeps it.'
-        : 'No local server, so the token is kept in this browser. Canvas may block direct calls (CORS). Run python3 serve.py for the reliable path.';
+        : 'No local server running, so the token is kept in this browser. Canvas may block direct calls (CORS). Run python3 serve.py for the reliable path.';
       body.appendChild(hint);
 
+      // Link form
       const form = document.createElement('form');
       form.className = 'pf-canvas-link';
       form.autocomplete = 'off';
-      form.innerHTML = `
-        <label class="field">
-          <span class="field-label">Canvas address</span>
-          <input class="text-input" name="host" type="text" placeholder="school.instructure.com" maxlength="120">
-        </label>
-        <label class="field">
-          <span class="field-label">Access token</span>
-          <input class="text-input" name="token" type="password" placeholder="Access token" maxlength="200">
-        </label>
-        <div class="pf-card-actions">
-          <button class="btn btn-primary" type="submit">Link Canvas</button>
-        </div>
-        <p class="pf-canvas-error error-msg" role="alert" hidden></p>
-      `;
-      const err = form.querySelector('.pf-canvas-error');
+      form.style.display = 'flex';
+      form.style.flexDirection = 'column';
+      form.style.gap = '10px';
+
+      // Host field
+      const hostField = document.createElement('div');
+      hostField.className = 'field';
+      const hostLabel = document.createElement('span');
+      hostLabel.className = 'field-label';
+      hostLabel.textContent = 'Canvas address';
+      const hostInput = document.createElement('input');
+      hostInput.className = 'text-input';
+      hostInput.name = 'host';
+      hostInput.type = 'text';
+      hostInput.placeholder = 'school.instructure.com';
+      hostInput.maxLength = 120;
+      hostField.appendChild(hostLabel);
+      hostField.appendChild(hostInput);
+      form.appendChild(hostField);
+
+      // Token field
+      const tokenField = document.createElement('div');
+      tokenField.className = 'field';
+      const tokenLabel = document.createElement('span');
+      tokenLabel.className = 'field-label';
+      tokenLabel.textContent = 'Access token';
+      const tokenInput = document.createElement('input');
+      tokenInput.className = 'text-input';
+      tokenInput.name = 'token';
+      tokenInput.type = 'password';
+      tokenInput.placeholder = 'Access token';
+      tokenInput.maxLength = 200;
+      tokenField.appendChild(tokenLabel);
+      tokenField.appendChild(tokenInput);
+      form.appendChild(tokenField);
+
+      // Submit button
+      const btnWrap = document.createElement('div');
+      btnWrap.className = 'data-actions';
+      const submitBtn = document.createElement('button');
+      submitBtn.className = 'btn btn-primary';
+      submitBtn.type = 'submit';
+      submitBtn.textContent = 'Link Canvas';
+      btnWrap.appendChild(submitBtn);
+      form.appendChild(btnWrap);
+
+      // Error message
+      const err = document.createElement('p');
+      err.className = 'pf-canvas-error error-msg';
+      err.style.margin = '0';
+      err.style.fontSize = '12.5px';
+      err.style.color = '#e66767';
+      err.hidden = true;
+      form.appendChild(err);
+
       form.addEventListener('submit', async (ev) => {
         ev.preventDefault();
         err.hidden = true;
-        const hostInput = form.elements.host;
-        const tokenInput = form.elements.token;
         const h = String(hostInput.value || '').trim();
         const t = String(tokenInput.value || '').trim();
         if (!h || !t) { err.textContent = 'Fill in both fields.'; err.hidden = false; return; }
-        const btn = form.querySelector('button[type="submit"]');
-        btn.disabled = true;
-        btn.classList.add('is-busy');
-        btn.textContent = 'Linking…';
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Linking…';
         try {
           await link(h, t);
           App.toast(`Linked Canvas (${h})`, 'success');
@@ -329,9 +383,8 @@ const CanvasAPI = (() => {
           err.textContent = msg;
           err.hidden = false;
         } finally {
-          btn.disabled = false;
-          btn.classList.remove('is-busy');
-          btn.textContent = 'Link Canvas';
+          submitBtn.disabled = false;
+          submitBtn.textContent = 'Link Canvas';
         }
       });
       body.appendChild(form);
@@ -435,8 +488,8 @@ const CanvasAPI = (() => {
       const m = e.context_code && /^course_(\d+)$/.exec(String(e.context_code));
       const cid = m ? +m[1] : null;
       const course = cid ? courseMap.get(cid) : null;
-      const start = e.start_at || e.start_at;
-      const end = e.end_at || e.end_at;
+      const start = e.start_at || e.start_date;
+      const end = e.end_at || e.end_date;
       return {
         id: `canvas:${host}:e${e.id}`,
         title: String(e.title || 'Untitled event').slice(0, 200),
