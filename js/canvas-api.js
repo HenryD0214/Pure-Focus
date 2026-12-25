@@ -41,8 +41,10 @@ const CanvasAPI = (() => {
   let cardEl = null;         // settings card slot element (for re-render)
 
   // ── proxy detection (cloud → local → direct) ──────────────────────
+  // Re-checks every call so a newly deployed Edge Function is picked up.
+  // Cloud.capabilities() caches its own ping result (24h positive / 1min negative),
+  // so re-probing is cheap.
   async function probe() {
-    if (mode) return mode;
     if (typeof fetch === 'undefined') { mode = 'none'; return mode; }
 
     // 1. Cloud proxy (Supabase Edge Function "calendar-proxy") — works on GitHub Pages
