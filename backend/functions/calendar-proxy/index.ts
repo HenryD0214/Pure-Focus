@@ -246,6 +246,62 @@ export async function fetchCalendar(rawUrl: string, etag: string | null = null):
   throw new ProxyError(502, 'too_many_redirects', 'That link redirects too many times.');
 }
 
+/** Proxy a Canvas REST API call. Returns the Canvas JSON response. */
+async function proxyCanvas(host: string, token: string, path: string, query: Record<string, string>): Promise<any> {
+  const h = String(host || '').trim().toLowerCase();
+  if (!h || /[\r\n\t\0 ]/.test(h) || h.length > 120) {
+    throw new ProxyError(400, 'bad_host', "Enter your school's Canvas address, like school.instructure.com.");
+  }
+  const low = h.toLowerCase();
+  if (BLOCKED_NAMES.has(low) || BLOCKED_SUFFIXES.some((s) => low.endsWith(s)) || !low.includes('.')) {
+    throw new ProxyError(403, 'blocked_host', 'Links to this computer or a private network can’t be added.');
+  }
+  const url = new URL(`https://${h}${path}`);
+  Object.entries(query || {}).forEach(([k, v]) => url.searchParams.set(k, String(v)));
+  const deadline = Date.now() + TOTAL_TIMEOUT_MS;
+  let next = url.toString();
+  let pages = 0;
+  const all: any[] = [];
+  while (next && pages < 10) {
+    const remaining = deadline - Date.now();
+    if (remaining <= 0) throw new ProxyError(504, 'timeout', 'Canvas took too long to answer.');
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), remaining);
+    let res: Response;
+    try {
+      res = await fetch(next, {
+        method: 'GET',
+        redirect: 'manual',
+        cache: 'no-store',
+        signal: controller.signal,
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Accept': 'application/json',
+          'User-Agent': 'PureFocus/1 (canvas proxy; cloud)',
+        },
+      });
+    } catch (err) {
+      if (controller.signal.aborted) throw new ProxyError(504, 'timeout', 'Canvas took too long to answer.');
+      throw new ProxyError(502, 'connect_failed', "Couldn’t reach Canvas.");
+    } finally {
+      clearTimeout(timer);
+    }
+    if (res.status === 401 || res.status === 403) {
+      throw new ProxyError(401, 'canvas_unauthorized', "Canvas didn't accept that token. Link Canvas again.");
+    }
+    if (!res.ok) {
+      throw new ProxyError(502, 'upstream_status', `Canvas said no (HTTP ${res.status}).`, res.status);
+    }
+    const data = await res.json().catch(() => null);
+    if (Array.isArray(data)) all.push(...data);
+    else { all.push(data); break; }
+    const m = (res.headers.get('Link') || '').match(/<([^>]+)>;\s*rel="next"/);
+    next = m ? m[1] : null;
+    pages += 1;
+  }
+  return all;
+}
+
 function cors(req: Request): Record<string, string> {
   const origin = req.headers.get('origin') || '*';
   return {
@@ -298,14 +354,62 @@ async function requireUser(req: Request): Promise<{ id: string }> {
 
 export async function handleRequest(req: Request): Promise<Response> {
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(req) });
-  if (req.method !== 'GET' && req.method !== 'POST') {
-    return json({ error: 'method_not_allowed', message: 'Use GET or POST.' }, 405, req);
+  if (req.method !== 'GET' && req.method !== 'POST' && req.method !== 'DELETE') {
+    return json({ error: 'method_not_allowed', message: 'Use GET, POST or DELETE.' }, 405, req);
   }
   try {
     const user = await requireUser(req);
     rateLimit(user.id);
 
-    if (new URL(req.url).searchParams.get('ping') === '1') {
+    const url = new URL(req.url);
+    const path = url.pathname;
+
+    // ── Canvas API proxy endpoints ──────────────────────────────
+    if (path === '/link' || path === '/calendar-proxy/link') {
+      if (req.method === 'POST') {
+        const body = await req.json().catch(() => null);
+        const host = body && typeof body.host === 'string' ? body.host : '';
+        const token = body && typeof body.token === 'string' ? body.token : '';
+        if (!host || !token) throw new ProxyError(400, 'bad_request', 'Enter your Canvas address and access token.');
+        const checkUrl = new URL(`https://${host.toLowerCase()}/api/v1/users/self`);
+        let cres: Response;
+        try {
+          cres = await fetch(checkUrl.toString(), {
+            headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
+            redirect: 'manual',
+          });
+        } catch {
+          throw new ProxyError(502, 'connect_failed', "Couldn’t reach Canvas.");
+        }
+        if (cres.status === 401 || cres.status === 403) {
+          throw new ProxyError(401, 'canvas_unauthorized', "Canvas didn't accept that token. Link Canvas again.");
+        }
+        if (!cres.ok) throw new ProxyError(502, 'upstream_status', `Canvas said no (HTTP ${cres.status}).`, cres.status);
+        const u = await cres.json().catch(() => null);
+        return json({ ok: true, user: { id: u?.id, name: u?.name } }, 200, req);
+      }
+      if (req.method === 'DELETE') {
+        return json({ ok: true }, 200, req);
+      }
+      return json({ error: 'method_not_allowed', message: 'Use POST or DELETE.' }, 405, req);
+    }
+
+    if (path === '/fetch' || path === '/calendar-proxy/fetch') {
+      if (req.method !== 'POST') {
+        return json({ error: 'method_not_allowed', message: 'Use POST.' }, 405, req);
+      }
+      const body = await req.json().catch(() => null);
+      const host = body && typeof body.host === 'string' ? body.host : '';
+      const token = body && typeof body.token === 'string' ? body.token : '';
+      const path_ = body && typeof body.path === 'string' ? body.path : '';
+      const query = body && typeof body.query === 'object' ? body.query : {};
+      if (!host || !token || !path_) throw new ProxyError(400, 'bad_request', 'Missing host, token or path.');
+      const data = await proxyCanvas(host, token, path_, query);
+      return json(data, 200, req);
+    }
+
+    // ── ICS calendar proxy endpoints (existing) ───────────────────
+    if (url.searchParams.get('ping') === '1') {
       return json({ ok: true, calendarProxy: true }, 200, req);
     }
 

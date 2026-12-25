@@ -1,19 +1,24 @@
 /* ══════════════════════════════════════════════════════════════════════
    canvas-api.js — Canvas LMS REST API integration (owner: W2)
 
-   Works in two modes:
+   Works in three modes:
 
-   • Proxy mode (localhost with python3 serve.py): linking + sync go through
-     /__pf/canvas/link (POST) and /__pf/canvas (GET). The token is validated
-     and stored server-side; the browser never keeps it.
+   • Cloud proxy (GitHub Pages + Supabase Edge Function "calendar-proxy"):
+     Linking + sync go through Cloud.functionURL('calendar-proxy').
+     The token travels from the browser to the proxy function, which makes
+     the server-to-server Canvas API call — no CORS issues. Works on static
+     hosting. Token is kept in this browser's localStorage.
 
-   • Direct mode (GitHub Pages / static hosting, no proxy): the token is
-     validated directly against Canvas's /api/v1/users/self and kept in this
-     browser's localStorage; Canvas is then called directly (CORS). If Canvas
-     blocks CORS, run python3 serve.py for the reliable path.
+   • Local proxy (localhost with python3 serve.py): linking + sync go
+     through /__pf/canvas/link (POST) and /__pf/canvas (GET). The token is
+     validated and stored server-side; the browser never keeps it.
+
+   • Direct mode (fallback): the token is validated directly against
+     Canvas's /api/v1/users/self and kept in localStorage; Canvas is then
+     called directly (CORS). Canvas often blocks this — use a proxy.
 
    Public API:
-     probe()                 → 'proxy' | 'direct' | 'none'
+     probe()                 → 'cloud' | 'local' | 'direct' | 'none'
      linked(host)            → bool
      currentHost()           → the linked Canvas host (Store.settings.canvasDomain)
      link(host, token)       → {host, user}
@@ -25,18 +30,33 @@
 const CanvasAPI = (() => {
   'use strict';
 
-  const PROXY = '/__pf/canvas';
-  const LINK = '/__pf/canvas/link';
+  const LOCAL_PROXY = '/__pf/canvas';
+  const LOCAL_LINK = '/__pf/canvas/link';
   const HEALTH = '/__pf/health';
-  const K_KEY = 'purefocus.canvas.key';   // direct-mode token (localStorage only)
+  const K_KEY = 'purefocus.canvas.key';   // token (localStorage only)
 
-  let mode = null;           // 'proxy' | 'direct' | 'none' (set by probe())
-  let hosts = [];            // linked Canvas hosts (proxy mode, from /__pf/health)
+  let mode = null;           // 'cloud' | 'local' | 'direct' | 'none' (set by probe())
+  let proxyURL = null;       // cloud proxy URL or LOCAL_PROXY
+  let hosts = [];            // linked Canvas hosts (local proxy mode, from /__pf/health)
   let cardEl = null;         // settings card slot element (for re-render)
 
-  // ── proxy detection ───────────────────────────────────────────────
+  // ── proxy detection (cloud → local → direct) ──────────────────────
   async function probe() {
+    if (mode) return mode;
     if (typeof fetch === 'undefined') { mode = 'none'; return mode; }
+
+    // 1. Cloud proxy (Supabase Edge Function "calendar-proxy") — works on GitHub Pages
+    if (typeof Cloud !== 'undefined' && typeof Cloud.functionURL === 'function' && typeof Cloud.capabilities === 'function') {
+      try {
+        const caps = await Cloud.capabilities();
+        if (caps && caps.calendarProxy) {
+          const url = Cloud.functionURL('calendar-proxy');
+          if (url) { proxyURL = url; mode = 'cloud'; return mode; }
+        }
+      } catch (_) { /* cloud not configured or not signed in yet */ }
+    }
+
+    // 2. Local proxy (serve.py on localhost) — testing only
     try {
       const r = await fetch(HEALTH, { headers: { 'X-PF-Proxy': '1' }, cache: 'no-store' });
       if (r.ok) {
@@ -44,10 +64,13 @@ const CanvasAPI = (() => {
           const j = await r.json();
           hosts = Array.isArray(j.canvasHosts) ? j.canvasHosts.slice() : [];
         } catch (_) { hosts = []; }
-        mode = 'proxy';
+        proxyURL = LOCAL_PROXY;
+        mode = 'local';
         return mode;
       }
-    } catch (_) { /* static host / server down → direct mode */ }
+    } catch (_) { /* static host / server down */ }
+
+    // 3. Direct mode — Canvas may block CORS
     mode = 'direct';
     return mode;
   }
@@ -56,17 +79,18 @@ const CanvasAPI = (() => {
   function linked(host) {
     host = String(host || '').toLowerCase();
     if (!host) return false;
-    if (mode === 'proxy') return hosts.includes(host);
+    if (mode === 'local') return hosts.includes(host);
     return host === currentHost() && !!directKey();
   }
 
-  // ── direct-mode key helpers (localStorage only) ───────────────────
+  // ── token helpers (localStorage only, all modes) ───────────────────
   function directKey() { try { return localStorage.getItem(K_KEY) || ''; } catch (_) { return ''; } }
   function directSetKey(token) { try { localStorage.setItem(K_KEY, token); } catch (_) {} }
   function directRemoveKey() { try { localStorage.removeItem(K_KEY); } catch (_) {} }
 
-  // ── refresh the proxy's linked-host list ──────────────────────────
+  // ── refresh the local proxy's linked-host list ────────────────────
   async function refreshHosts() {
+    if (mode !== 'local') return;
     try {
       const r = await fetch(HEALTH, { headers: { 'X-PF-Proxy': '1' }, cache: 'no-store' });
       if (r.ok) {
@@ -76,7 +100,7 @@ const CanvasAPI = (() => {
     } catch (_) { /* keep the previous list */ }
   }
 
-  // ── direct fetch to Canvas API (CORS) ─────────────────────────────
+  // ── direct fetch to Canvas API (CORS, fallback only) ──────────────
   async function directFetch(path, query = {}) {
     const host = currentHost();
     const key = directKey();
@@ -108,13 +132,36 @@ const CanvasAPI = (() => {
     return all;
   }
 
-  async function proxyGet(host, path, query = {}) {
+  // ── cloud proxy fetch (POST to Edge Function) ─────────────────────
+  async function cloudFetch(path, query = {}) {
+    const host = currentHost();
+    const key = directKey();
+    if (!host || !key) throw new Error('Canvas not linked.');
+    if (!proxyURL) throw new Error('Canvas proxy not available.');
+    const r = await fetch(`${proxyURL}/fetch`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ host, token: key, path, query }),
+    });
+    if (r.status === 401 || r.status === 403) throw new Error('canvas_unauthorized');
+    if (!r.ok) throw new Error(`Canvas proxy ${r.status}`);
+    return r.json();
+  }
+
+  // ── local proxy fetch (GET /__pf/canvas) ──────────────────────────
+  async function localFetch(host, path, query = {}) {
     const qs = new URLSearchParams({ host, path, ...query });
-    const r = await fetch(`${PROXY}?${qs}`, { headers: { 'X-PF-Proxy': '1' }, cache: 'no-store' });
+    const r = await fetch(`${LOCAL_PROXY}?${qs}`, { headers: { 'X-PF-Proxy': '1' }, cache: 'no-store' });
     if (r.status === 401) throw new Error('canvas_unauthorized');
     if (!r.ok) throw new Error(`Canvas request failed (HTTP ${r.status})`);
     return r.json();
   }
+
+  const canvasGet = (host, path, query) => {
+    if (mode === 'cloud') return cloudFetch(path, query);
+    if (mode === 'local') return localFetch(host, path, query);
+    return directFetch(path, query);
+  };
 
   // ── link / unlink ─────────────────────────────────────────────────
   async function link(host, token) {
@@ -123,8 +170,24 @@ const CanvasAPI = (() => {
     token = String(token || '').trim();
     if (!host || !token) throw new Error('Enter your Canvas address and access token.');
 
-    if (mode === 'proxy') {
-      const r = await fetch(LINK, {
+    if (mode === 'cloud') {
+      if (!proxyURL) throw new Error('Canvas proxy not available.');
+      const r = await fetch(`${proxyURL}/link`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ host, token }),
+      });
+      let j = {};
+      try { j = await r.json(); } catch (_) {}
+      if (!r.ok) throw new Error(j.error || j.message || `Canvas link failed (HTTP ${r.status})`);
+      directSetKey(token);
+      Store.setSetting('canvasDomain', host);
+      if (cardEl) renderCardUISync(cardEl);
+      return { host, user: j.user || {} };
+    }
+
+    if (mode === 'local') {
+      const r = await fetch(LOCAL_LINK, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'X-PF-Proxy': '1' },
         body: JSON.stringify({ host, token }),
@@ -163,8 +226,21 @@ const CanvasAPI = (() => {
 
   async function unlink(host) {
     host = String(host || '').trim().toLowerCase();
-    if (mode === 'proxy') {
-      const r = await fetch(`${LINK}?host=${encodeURIComponent(host)}`, {
+    if (mode === 'cloud') {
+      if (!proxyURL) throw new Error('Canvas proxy not available.');
+      const r = await fetch(`${proxyURL}/link?host=${encodeURIComponent(host)}`, {
+        method: 'DELETE',
+      });
+      let j = {};
+      try { j = await r.json(); } catch (_) {}
+      if (!r.ok) throw new Error(j.error || j.message || 'Unlink failed');
+      directRemoveKey();
+      if (currentHost() === host) Store.setSetting('canvasDomain', '');
+      if (cardEl) renderCardUISync(cardEl);
+      return j;
+    }
+    if (mode === 'local') {
+      const r = await fetch(`${LOCAL_LINK}?host=${encodeURIComponent(host)}`, {
         method: 'DELETE', headers: { 'X-PF-Proxy': '1' },
       });
       let j = {};
@@ -211,7 +287,9 @@ const CanvasAPI = (() => {
     el.textContent = '';
     el.className = 'settings-card-slot';
     const host = currentHost();
-    const isProxy = mode === 'proxy';
+    const isCloud = mode === 'cloud';
+    const isLocal = mode === 'local';
+    const isProxy = isCloud || isLocal;
     const isLinked = linked(host);
 
     // Card container — matches existing settings-card styling
@@ -237,13 +315,12 @@ const CanvasAPI = (() => {
     lead.textContent = 'Link your Canvas school to bring in courses, assignments and calendar events. Assignments land on Today’s Tasks; events land on the Calendar under their course.';
     card.appendChild(lead);
 
-    // Body (two stacked sections)
+    // Body
     const body = document.createElement('div');
     body.className = 'settings-rows';
     card.appendChild(body);
 
     if (isLinked) {
-      // Connected state
       const userP = document.createElement('p');
       userP.className = 'muted-note';
       userP.style.margin = '0';
@@ -251,7 +328,6 @@ const CanvasAPI = (() => {
       userP.textContent = `Connected to ${escapeHtml(host)}.`;
       body.appendChild(userP);
 
-      // Actions row
       const actions = document.createElement('div');
       actions.className = 'data-actions';
       actions.style.marginTop = '8px';
@@ -289,24 +365,23 @@ const CanvasAPI = (() => {
 
       body.appendChild(actions);
 
-      // Result line
       const result = document.createElement('p');
       result.className = 'muted-note pf-canvas-result';
       result.style.margin = '8px 0 0 0';
       result.style.fontSize = '12.5px';
       body.appendChild(result);
     } else {
-      // Disconnected state — hint
       const hint = document.createElement('p');
       hint.className = 'muted-note';
       hint.style.margin = '0 0 10px 0';
       hint.style.fontSize = '12.5px';
-      hint.textContent = isProxy
+      hint.textContent = isCloud
+        ? 'Get your token: Canvas › Account › Settings › New Access Token. The proxy function calls Canvas server-side; your browser keeps the token in localStorage.'
+        : isLocal
         ? 'Get your token: Canvas › Account › Settings › New Access Token. It is validated and stored by the local server (python3 serve.py); your browser never keeps it.'
-        : 'No local server running, so the token is kept in this browser. Canvas may block direct calls (CORS). Run python3 serve.py for the reliable path.';
+        : 'No proxy available, so the token is kept in this browser. Canvas may block direct calls (CORS). Deploy the calendar-proxy Edge Function or run python3 serve.py locally.';
       body.appendChild(hint);
 
-      // Link form
       const form = document.createElement('form');
       form.className = 'pf-canvas-link';
       form.autocomplete = 'off';
@@ -314,7 +389,6 @@ const CanvasAPI = (() => {
       form.style.flexDirection = 'column';
       form.style.gap = '10px';
 
-      // Host field
       const hostField = document.createElement('div');
       hostField.className = 'field';
       const hostLabel = document.createElement('span');
@@ -330,7 +404,6 @@ const CanvasAPI = (() => {
       hostField.appendChild(hostInput);
       form.appendChild(hostField);
 
-      // Token field
       const tokenField = document.createElement('div');
       tokenField.className = 'field';
       const tokenLabel = document.createElement('span');
@@ -346,7 +419,6 @@ const CanvasAPI = (() => {
       tokenField.appendChild(tokenInput);
       form.appendChild(tokenField);
 
-      // Submit button
       const btnWrap = document.createElement('div');
       btnWrap.className = 'data-actions';
       const submitBtn = document.createElement('button');
@@ -356,7 +428,6 @@ const CanvasAPI = (() => {
       btnWrap.appendChild(submitBtn);
       form.appendChild(btnWrap);
 
-      // Error message
       const err = document.createElement('p');
       err.className = 'pf-canvas-error error-msg';
       err.style.margin = '0';
@@ -378,7 +449,7 @@ const CanvasAPI = (() => {
           App.toast(`Linked Canvas (${h})`, 'success');
         } catch (err_) {
           let msg = err_.message || 'Could not link Canvas.';
-          if (err_.message === 'canvas_cors') msg = 'Canvas blocked this browser from calling its API. Run python3 serve.py and link through the local proxy instead.';
+          if (err_.message === 'canvas_cors') msg = 'Canvas blocked this browser from calling its API. Deploy the calendar-proxy Edge Function or run python3 serve.py locally.';
           if (err_.message === 'canvas_unauthorized') msg = 'That Canvas token was rejected. Generate a new one in Canvas › Account › Settings.';
           err.textContent = msg;
           err.hidden = false;
@@ -404,11 +475,9 @@ const CanvasAPI = (() => {
     if (!host) throw new Error('No Canvas address in Settings.');
     if (!linked(host)) throw new Error('Canvas not linked. Add your access token first.');
 
-    const get = (path, query) => (mode === 'proxy' ? proxyGet(host, path, query) : directFetch(path, query));
-
     // 1. Courses → Store courses (courseKeys: canvas:<host>:<id>)
     let coursesRaw;
-    try { coursesRaw = await get('/api/v1/courses', { per_page: '100' }); } catch (e) { throw new Error('Failed to fetch Canvas courses.'); }
+    try { coursesRaw = await canvasGet(host, '/api/v1/courses', { per_page: '100' }); } catch (e) { throw new Error('Failed to fetch Canvas courses.'); }
     const courses = Array.isArray(coursesRaw) ? coursesRaw : [coursesRaw];
     const courseMap = new Map();
     Store.bulk(() => {
@@ -446,7 +515,7 @@ const CanvasAPI = (() => {
     const allAsg = [];
     for (const [cid, course] of courseMap) {
       try {
-        const raw = await get(`/api/v1/courses/${cid}/assignments`, { per_page: '100' });
+        const raw = await canvasGet(host, `/api/v1/courses/${cid}/assignments`, { per_page: '100' });
         const asgs = Array.isArray(raw) ? raw : [raw];
         for (const a of asgs) {
           if (!a || a.id == null) continue;
@@ -478,7 +547,7 @@ const CanvasAPI = (() => {
     // 3. Upcoming events → calendar feed, assigned to courses
     let eventsRaw = [];
     try {
-      eventsRaw = await get('/api/v1/users/self/upcoming_events', { per_page: '100' });
+      eventsRaw = await canvasGet(host, '/api/v1/users/self/upcoming_events', { per_page: '100' });
     } catch (e) {
       console.warn('Canvas: upcoming_events skipped', e);
     }
