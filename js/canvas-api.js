@@ -606,8 +606,7 @@ const CanvasAPI = (() => {
       };
       syncBtn.addEventListener('click', () => runSync(syncBtn));
 
-      if (last || (lastSyncResult && lastSyncResult.host === host)) {
-        const pastBtn = document.createElement('button');
+      const pastBtn = document.createElement('button');
         pastBtn.className = 'btn btn-glass btn-sm';
         pastBtn.type = 'button';
         pastBtn.textContent = pastOpen && lastSyncResult && lastSyncResult.host === host ? 'Hide past course data' : 'Show past course data';
@@ -650,7 +649,6 @@ const CanvasAPI = (() => {
           }
           rows.appendChild(box);
         }
-      }
 
       unBtn.addEventListener('click', async () => {
         unBtn.disabled = true;
