@@ -467,6 +467,7 @@ const Player = (() => {
     transport.append(srcBtn, tc, vol);
 
     const stationsRow = el('div', 'pf-stations', { role: 'group', 'aria-label': 'Stations' });
+    const tuneHost = el('div', 'pf-tune-host');
 
     const foot = el('div', 'pf-card-foot');
     const upnext = el('span', 'pf-upnext');
@@ -475,12 +476,13 @@ const Player = (() => {
 
     const menu = el('div', 'pf-menu', { role: 'menu', hidden: true, 'aria-label': 'Music source' });
 
-    root.append(head, seek, transport, stationsRow, foot, menu);
+    root.append(head, seek, transport, stationsRow, tuneHost, foot, menu);
     host.appendChild(root);
 
     const c = { root, art, eq, titles, like, track, sfill, thumb, bubble, tEl, tRem, srcBtn, srcLabel, prev, pp, next, vr, stationsRow,
       upnext, credit, menu, dragging: false, chipsSig: '', embedded: !!o.embedded };
     cards.add(c);
+    try { if (typeof Tunes !== 'undefined' && Tunes.mount) Tunes.mount(tuneHost); } catch (_) {}
     attachEq(eq);
 
     pp.addEventListener('click', () => playPause());
@@ -526,14 +528,14 @@ const Player = (() => {
 
   function chipSources() {
     const st = Audio.stations();
-    if (st.length) return st.map((s) => {
-      const meta = Audio.stationInfo ? Audio.stationInfo(s.id) || {} : {};
-      return {
-        id: `station:${s.id}`, title: s.title, sub: s.subtitle, icon: meta.icon || '',
-        art: meta.art || [], premium: !!meta.premium,
-      };
-    });
-    return Audio.genres().map((g) => ({ id: g.name, title: g.title, sub: `${g.tracks.length} tracks`, icon: g.icon || '', art: g.art || [], premium: !!g.premium }));
+    const list = st.length
+      ? st.map((s) => {
+          const meta = Audio.stationInfo ? Audio.stationInfo(s.id) || {} : {};
+          return { id: `station:${s.id}`, title: s.title, sub: s.subtitle, icon: meta.icon || '', art: meta.art || [], premium: !!meta.premium };
+        })
+      : Audio.genres().map((g) => ({ id: g.name, title: g.title, sub: `${g.tracks.length} tracks`, icon: g.icon || '', art: g.art || [], premium: !!g.premium }));
+    list.push({ id: 'tune', title: 'Tunes', sub: 'Color tones & beats', icon: 'binaural', art: ['#8B5CF6', '#22D3EE'], premium: false });
+    return list;
   }
 
   function lockedChip() {
@@ -572,6 +574,11 @@ const Player = (() => {
         }
         b.addEventListener('click', () => {
           if (isLocked) { try { PremiumGate.openPro(); } catch (_) {} return; }
+          if (s.id === 'tune') {
+            try { Tunes.toggle(); } catch (_) {}
+            return;
+          }
+          try { if (typeof Tunes !== 'undefined') Tunes.stop(); } catch (_) {}
           Audio.unlock();
           Audio.setSource(s.id);
           if (!Audio.isMusicPlaying()) Audio.playMusic(null);
