@@ -388,6 +388,12 @@ const CalendarView = (() => {
   }
 
   const isSchoolFeed = (f) => !!f && (f.provider === 'canvas' || f.provider === 'blackbaud');
+  const isCanvasFeed = (f) => !!f && f.provider === 'canvas';
+  function isCanvasFeedEvent(e) {
+    if (!e) return false;
+    if (e.source === 'canvas') return true;
+    return isCanvasFeed(feedMap().get(e.calendarID));
+  }
 
   /* Canvas assignments that a school calendar you've added holds (dismissed ones too): their numbers,
      and "title|due time" keys for copies that carry a different ID. Copies of them in other calendars
@@ -679,6 +685,20 @@ const CalendarView = (() => {
     invalidate();
     render();
     openPopover(id, anchorFor(id));
+  }
+  /* Canvas events are first-class Calendar events: opening, moving or resizing one makes the
+     local editable copy it needs automatically, exactly like the existing “Edit here” action. */
+  function ensureCanvasOverride(e) {
+    if (!e || !e.readOnly || !isCanvasFeedEvent(e)) return e;
+    const id = overrideKey(e);
+    if (!id) return e;
+    const existing = findLocal(id);
+    if (existing) return existing;
+    const b = makeImportedOverride(e);
+    const step = commitBlocks('Edit Canvas event', (list) => { if (!list.some((x) => x.id === id)) list.push(b); });
+    if (!step) return e;
+    invalidate();
+    return findLocal(id) || b;
   }
   /* Removing an imported event hides the feed original with a tombstone instead of deleting the
      feed item. Undo restores the tombstone's visibility. */
@@ -2909,8 +2929,12 @@ const CalendarView = (() => {
     if (!col) return;
     const block = ev.target.closest('.cal-ev');
     if (block && !block.classList.contains('is-ghost')) {
-      const e = findEvent(block.dataset.id);
+      let e = findEvent(block.dataset.id);
       if (!e) return;
+      if (e.readOnly && isCanvasFeedEvent(e)) {
+        e = ensureCanvasOverride(e);
+        block.dataset.id = e.id;
+      }
       if (ev.pointerType !== 'touch') ev.preventDefault();
       const locked = e.readOnly || previewing();
       if (locked || ev.pointerType === 'touch') { beginDrag({ kind: 'click', id: e.id }, ev); return; }
@@ -3091,10 +3115,14 @@ const CalendarView = (() => {
   function onBlockKey(ev) {
     const block = ev.target.closest && ev.target.closest('.cal-ev');
     if (!block) return;
-    const e = findEvent(block.dataset.id);
+    let e = findEvent(block.dataset.id);
     if (!e) return;
     if (ev.key === 'Enter' && !ev.target.closest('.cal-ev-check, .cal-ev-play')) { ev.preventDefault(); openPopover(e.id, block); }
-    if ((ev.key === 'Delete' || ev.key === 'Backspace') && !e.readOnly && !previewing()) { ev.preventDefault(); deleteEvent(e.id); }
+    if (ev.key === 'Delete' || ev.key === 'Backspace') {
+      if (previewing()) return;
+      if (e.readOnly && isCanvasFeedEvent(e)) e = ensureCanvasOverride(e);
+      if (!e.readOnly) { ev.preventDefault(); deleteEvent(e.id); }
+    }
   }
 
   // ───────────────────────────  popovers  ───────────────────────────
@@ -3116,8 +3144,16 @@ const CalendarView = (() => {
       if (!d) return;
       el = buildDueDetails(d);
     } else {
-      const e = findEvent(id);
+      let e = findEvent(id);
       if (!e) return;
+      if (e.readOnly && isCanvasFeedEvent(e)) {
+        const local = ensureCanvasOverride(e);
+        if (local && local.id !== id) {
+          id = local.id;
+          anchorEl = anchorFor(id) || anchorEl;
+          e = local;
+        }
+      }
       if (e.readOnly) el = buildDetails(e);
       else {
         session = { before: clone(e), step: opts.step || null };

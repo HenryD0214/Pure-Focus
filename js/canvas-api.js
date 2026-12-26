@@ -46,6 +46,9 @@ const CanvasAPI = (() => {
   let manualProxyURL = null; // user-entered Edge Function URL (localStorage)
   let hosts = [];            // linked Canvas hosts (local proxy mode, from /__pf/health)
   let cardEl = null;         // settings card slot element (for re-render)
+  let lastSyncResult = null; // the latest sync summary, for the past-course panel
+  let pastOpen = false;      // whether past course data is being shown
+  const syncSummary = (res) => `Synced ${res.courses} course${res.courses === 1 ? '' : 's'} · ${res.assignments} assignment${res.assignments === 1 ? '' : 's'} · ${res.tasks} new task${res.tasks === 1 ? '' : 's'} · ${res.events} event${res.events === 1 ? '' : 's'}.`;
 
   // ── small helpers ─────────────────────────────────────────────────
   function normalizeHost(raw) {
@@ -102,21 +105,23 @@ const CanvasAPI = (() => {
     return Number.isFinite(d.getTime()) ? d.toISOString() : null;
   }
 
-  function isAvailableCourse(c, now = Date.now()) {
+  /* Sync the account's whole course history. Past terms are useful (and Canvas still exposes
+     their assignments and events), so nothing is filtered by term dates here. */
+  function isAvailableCourse(c) {
     if (!c || c.id == null) return false;
-    if (c.access_restricted_by_date === true) return false;
     if (!String(c.name || '').trim()) return false;
-    const ws = String(c.workflow_state || '').toLowerCase();
-    if (ws && ws !== 'available') return false;
-    // Old terms stay in Canvas forever; only sync a course while its own term is running.
-    const term = c.term && typeof c.term === 'object' ? c.term : {};
-    const startRaw = c.start_at || term.start_at || null;
-    const endRaw = c.end_at || term.end_at || null;
-    const start = startRaw ? Date.parse(startRaw) : NaN;
-    const end = endRaw ? Date.parse(endRaw) : NaN;
-    if (Number.isFinite(start) && start > now) return false;
-    if (Number.isFinite(end) && end < now) return false;
-    return true;
+    return String(c.workflow_state || '').toLowerCase() !== 'deleted';
+  }
+
+  function courseEndsAt(c) {
+    const term = c && c.term && typeof c.term === 'object' ? c.term : {};
+    const raw = (c && c.end_at) || term.end_at || null;
+    const ms = raw ? Date.parse(raw) : NaN;
+    return Number.isFinite(ms) ? ms : null;
+  }
+  function isPastCourse(c, now = Date.now()) {
+    const end = courseEndsAt(c);
+    return end != null && end < now;
   }
 
   function submissionSubmitted(sub) {
@@ -573,28 +578,79 @@ const CanvasAPI = (() => {
       result.className = 'muted-note pf-canvas-result';
       result.setAttribute('role', 'status');
       const last = lastSyncedText(host);
-      if (last) result.textContent = last;
+      if (lastSyncResult && lastSyncResult.host === host) result.textContent = syncSummary(lastSyncResult);
+      else if (last) result.textContent = last;
       rows.appendChild(result);
 
-      syncBtn.addEventListener('click', async () => {
-        syncBtn.disabled = true;
-        syncBtn.textContent = 'Syncing…';
+      const runSync = async (btn, opts) => {
+        const label = btn.textContent;
+        btn.disabled = true;
+        btn.textContent = 'Syncing…';
         result.textContent = '';
         try {
-          const res = await sync();
-          result.textContent = `Synced ${res.courses} course${res.courses === 1 ? '' : 's'} · ${res.assignments} assignment${res.assignments === 1 ? '' : 's'} · ${res.tasks} new task${res.tasks === 1 ? '' : 's'} · ${res.events} event${res.events === 1 ? '' : 's'}.`;
+          const res = await sync(opts);
+          lastSyncResult = res;
+          result.textContent = syncSummary(res);
           App.toast('Canvas synced', 'success');
           if (typeof CalendarView !== 'undefined' && typeof CalendarView.render === 'function') CalendarView.render();
           if (typeof Tasks !== 'undefined' && typeof Tasks.render === 'function') Tasks.render();
+          if (cardEl) renderCardUISync(cardEl);     // reveals the past-course button after the first sync
         } catch (err) {
+          if (opts && opts.past) pastOpen = false;
           const msg = friendlyError(err);
           result.textContent = msg;
           App.toast(msg);
-        } finally {
-          syncBtn.disabled = false;
-          syncBtn.textContent = 'Sync Canvas now';
+          btn.disabled = false;
+          btn.textContent = label;
         }
-      });
+      };
+      syncBtn.addEventListener('click', () => runSync(syncBtn));
+
+      if (last || (lastSyncResult && lastSyncResult.host === host)) {
+        const pastBtn = document.createElement('button');
+        pastBtn.className = 'btn btn-glass btn-sm';
+        pastBtn.type = 'button';
+        pastBtn.textContent = pastOpen && lastSyncResult && lastSyncResult.host === host ? 'Hide past course data' : 'Show past course data';
+        pastBtn.title = 'Sync and show courses, assignments and events from past terms';
+        pastBtn.addEventListener('click', async () => {
+          if (pastOpen && lastSyncResult && lastSyncResult.host === host) {
+            pastOpen = false;
+            renderCardUISync(cardEl);
+            return;
+          }
+          pastOpen = true;
+          await runSync(pastBtn, { past: true });
+        });
+        rows.appendChild(pastBtn);
+
+        if (pastOpen && lastSyncResult && lastSyncResult.host === host) {
+          const past = Array.isArray(lastSyncResult.pastCourses) ? lastSyncResult.pastCourses : [];
+          const box = document.createElement('div');
+          box.className = 'muted-note pf-canvas-past';
+          const head = document.createElement('p');
+          head.className = 'muted-note';
+          head.textContent = past.length
+            ? `${past.length} past course${past.length === 1 ? '' : 's'} · ${lastSyncResult.pastAssignments} past assignment${lastSyncResult.pastAssignments === 1 ? '' : 's'} · ${lastSyncResult.pastEvents} past event${lastSyncResult.pastEvents === 1 ? '' : 's'}`
+            : 'No past courses were returned by Canvas.';
+          box.appendChild(head);
+          if (past.length) {
+            const list = document.createElement('ul');
+            list.className = 'settings-list';
+            for (const c of past.slice(0, 24)) {
+              const li = document.createElement('li');
+              li.textContent = c.term ? `${c.name} · ${c.term}` : c.name;
+              list.appendChild(li);
+            }
+            if (past.length > 24) {
+              const more = document.createElement('li');
+              more.textContent = `+${past.length - 24} more past courses`;
+              list.appendChild(more);
+            }
+            box.appendChild(list);
+          }
+          rows.appendChild(box);
+        }
+      }
 
       unBtn.addEventListener('click', async () => {
         unBtn.disabled = true;
@@ -769,7 +825,7 @@ const CanvasAPI = (() => {
   }
 
   // ── sync ────────────────────────────────────────────────────────
-  async function sync() {
+  async function sync(opts = {}) {
     await probe();
     const host = currentHost();
     if (!linked(host)) throw new Error('canvas_not_linked');
@@ -778,7 +834,6 @@ const CanvasAPI = (() => {
     let coursesRaw;
     try {
       coursesRaw = await canvasGet(host, '/api/v1/courses', {
-        enrollment_state: 'active',
         'include[]': ['term'],
         per_page: '100',
       });
@@ -825,24 +880,12 @@ const CanvasAPI = (() => {
         });
         courseMap.set(cid, { id: key, name, colorHex });
       }
-      // Courses that are no longer active leave the course list. Their open Canvas tasks go
-      // with them; completed work stays as history, and tasks the user made stay untouched.
-      const staleCourseKeys = new Set();
+      // Only legacy key shapes go; every course Canvas returned stays in the list.
       for (const ex of before) {
         const m = canvasCourseRe.exec(String(ex.id || ''));
         if (!m) continue;
         const cid = Number(m[1]);
-        const isOld = String(ex.id).toLowerCase() === oldCourseKey(host, cid).toLowerCase();
-        if (isOld || !courseMap.has(cid)) {
-          staleCourseKeys.add(String(ex.id).toLowerCase());
-          Store.removeCourse(ex.id);
-        }
-      }
-      if (staleCourseKeys.size) {
-        for (const t of Store.tasks()) {
-          if (t.isDone || String(t.externalSource || '').toLowerCase() !== 'canvas') continue;
-          if (staleCourseKeys.has(String(t.courseKey || '').toLowerCase())) Store.deleteTask(t.id);
-        }
+        if (String(ex.id).toLowerCase() === oldCourseKey(host, cid).toLowerCase()) Store.removeCourse(ex.id);
       }
     });
 
@@ -897,14 +940,11 @@ const CanvasAPI = (() => {
     Assignments.replaceFeed(fid, allAsg, { full: true });
     const actions = Assignments.refreshPromotions();
 
-    // 3. Calendar events (wide window; Canvas returns events, not assignments, with type=event)
+    // 3. Calendar events — no date window: Canvas returns the account's past and upcoming events.
     let eventsRaw = [];
     try {
-      const y = new Date().getFullYear();
       eventsRaw = await canvasGet(host, '/api/v1/calendar_events', {
         type: 'event',
-        start_date: `${y - 2}-01-01`,
-        end_date: `${y + 2}-12-31`,
         per_page: '100',
       });
     } catch (e) {
@@ -969,12 +1009,24 @@ const CanvasAPI = (() => {
     Feeds.upsertFeed({ id: fid, lastSyncedAt: new Date().toISOString(), lastError: null });
     if (typeof CalendarView !== 'undefined' && typeof CalendarView.render === 'function') CalendarView.render();
 
+    const now = Date.now();
+    const pastCourses = courses.filter((c) => isPastCourse(c, now)).map((c) => ({
+      id: c.id,
+      name: String(c.name || '').trim().slice(0, 80),
+      term: c.term && c.term.name ? String(c.term.name).slice(0, 60) : '',
+    }));
+    const pastAssignments = allAsg.filter((a) => a.dueDay && Date.parse(a.dueDay) < now).length;
+    const pastEvents = evRecords.filter((e) => e.start && Date.parse(e.start) < now).length;
     return {
       host,
       courses: courseMap.size,
       assignments: allAsg.length,
       tasks: actions.length,
       events: evRecords.length,
+      pastCourses,
+      pastAssignments,
+      pastEvents,
+      past: !!opts.past,
     };
   }
 
