@@ -529,7 +529,7 @@ const CanvasAPI = (() => {
     spacer.className = 'header-spacer';
     const status = document.createElement('span');
     status.className = 'muted-note';
-    status.textContent = isLinked ? 'Connected' : (isLocal || isCloud ? 'Not linked' : 'Direct mode');
+    status.textContent = isLinked ? 'Connected' : (isLocal || isCloud ? 'Not linked' : 'No proxy found');
     header.append(title, spacer, status);
     card.appendChild(header);
 
@@ -609,8 +609,28 @@ const CanvasAPI = (() => {
         ? 'Paste an access token from Canvas › Account › Settings › New Access Token. The local helper (serve.py) checks it and keeps it on this computer, never in your browser. Keep “python3 serve.py” running while you use the site.'
         : isCloud
         ? 'Paste an access token from Canvas › Account › Settings › New Access Token. The proxy function calls Canvas for you.'
-        : 'Paste an access token from Canvas › Account › Settings › New Access Token. No proxy was found: start the local helper with “python3 serve.py” and keep it running, allow local network access if your browser asks, then reload (or deploy the calendar-proxy function). Direct browser calls to Canvas are usually blocked.';
+        : 'Paste an access token from Canvas › Account › Settings › New Access Token. No proxy was found: start the local helper with “python3 serve.py” and keep it running, allow local network access for this site if your browser asks, then click Check connection (or reload). Or deploy the calendar-proxy function.';
       card.appendChild(hint);
+
+      if (!isLocal && !isCloud) {
+        const retryWrap = document.createElement('div');
+        retryWrap.className = 'data-actions';
+        const retryBtn = document.createElement('button');
+        retryBtn.className = 'btn btn-glass btn-sm';
+        retryBtn.type = 'button';
+        retryBtn.textContent = 'Check connection';
+        retryWrap.appendChild(retryBtn);
+        card.appendChild(retryWrap);
+        retryBtn.addEventListener('click', async () => {
+          retryBtn.disabled = true;
+          retryBtn.textContent = 'Checking…';
+          const m = await probe();
+          if (m === 'local') App.toast('Local helper connected', 'success');
+          else if (m === 'cloud') App.toast('Cloud proxy connected', 'success');
+          else App.toast('No proxy found yet. Keep “python3 serve.py” running and allow local network access for this site.');
+          if (cardEl) renderCardUISync(cardEl);
+        });
+      }
 
       const form = document.createElement('form');
       form.className = 'settings-rows pf-canvas-link';
