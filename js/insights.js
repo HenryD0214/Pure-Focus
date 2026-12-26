@@ -32,7 +32,7 @@ const Insights = (() => {
   };
   /* H4: one plain sentence per card — what it measures. */
   const WHAT = {
-    fingerprint: 'When, where, with what music and on what kind of work your sessions go best — from every qualifying session in the last 8 weeks, including unrated ones.',
+    fingerprint: 'When, where and with what music your sessions go best — from every qualifying session in the last 8 weeks, including unrated ones. Type of work lives with your focus insights.',
     works: 'Your average session score (1–10) for each time of day, place, music and type of work. Unrated sessions use a score estimated from how they went; longer bars = sessions that went better.',
     kpis: 'The headline numbers for this period. Hover one to see exactly how it’s worked out.',
     planVsFocus: 'Of the focus time you planned on the Calendar, how much you actually did — day by day.',
@@ -442,6 +442,9 @@ const Insights = (() => {
     { id: 'music', label: 'Music', unset: 'No music' },
     { id: 'type', label: 'Type of work', unset: 'No type set' },
   ];
+  // The fingerprint is about when, where and with what music. Type of work is a focus insight
+  // (What works for you), where it can be compared with an average score like the other dimensions.
+  const FP_DIMS = DIMS.filter((d) => d.id !== 'type');
   const DAYPARTS = [['Morning', 5, 12], ['Afternoon', 12, 17], ['Evening', 17, 21], ['Night', 21, 29]];
   function daypart(ms) {
     const hr = new Date(ms).getHours(), x = hr < 5 ? hr + 24 : hr;
@@ -565,10 +568,10 @@ const Insights = (() => {
     return out.slice(0, 3);
   }
 
-  /* The fingerprint: four tiles — best time of day, place, music, type of work. Each says what won
+  /* The fingerprint: three tiles — best time of day, place and music. Each says what won
      and by how much (or, without enough ratings yet, where most of your focus went), and an empty
      one says exactly what to do to fill it. Then up to two plain sentences (a factor that helps,
-     your longest deep run). */
+     your longest deep run). Type of work is a focus insight, not a fingerprint trait. */
   function renderFingerprint(c) {
     const k = card('fingerprint', NAMES.fingerprint);
     k.el.classList.add('ins-fingerprint');
@@ -578,7 +581,7 @@ const Insights = (() => {
       return k.el;
     }
     const grid = h('div', 'ins-fp-grid');
-    for (const d of DIMS) {
+    for (const d of FP_DIMS) {
       const b = bestOf(pool, d.id);
       const tile = h('div', 'ins-fp-tile' + (b.kind === 'none' ? ' is-empty' : ''));
       const ic = h('span', 'ins-fp-ic');

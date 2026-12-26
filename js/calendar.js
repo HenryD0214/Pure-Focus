@@ -470,10 +470,10 @@ const CalendarView = (() => {
     return [s, en];
   }
 
-  // Imported timed events lasting ≥ 24 h are drawn in the all-day row (SPEC §3.5).
+  // Only events the source really marks as date-only live in the all-day row. An imported timed
+  // event stays a timed event even when it runs for 24 hours or more, just like a local one.
   function isAllDayish(e) {
-    if (e.allDay) return true;
-    return e.readOnly && (new Date(e.end) - new Date(e.start)) >= DAY_MS;
+    return !!e.allDay;
   }
 
   function overlaps(e, from, to) {
@@ -3885,7 +3885,7 @@ const CalendarView = (() => {
       const fid = only || (arr[0] && (arr[0].calendarID || arr[0].calendarId)) || null;
       if (!fid) return 0;
       const id = fid.startsWith('ics:') || fid.startsWith('icsurl:') ? fid : 'ics:' + (typeof ICS !== 'undefined' ? ICS.fnv1a(String(fid).toLowerCase()) : fid);
-      if (!Feeds.get(id)) Feeds.upsertFeed({ id, source: 'ics', name: (arr[0] && arr[0].calendarName) || 'Calendar', provider: 'ics', groupKey: 'files', itemRole: 'events', lastSyncedAt: new Date().toISOString() });
+      if (!Feeds.get(id)) { if (Feeds.allowRemoved) Feeds.allowRemoved(id); Feeds.upsertFeed({ id, source: 'ics', name: (arr[0] && arr[0].calendarName) || 'Calendar', provider: 'ics', groupKey: 'files', itemRole: 'events', lastSyncedAt: new Date().toISOString() }); }
       Feeds.replaceEvents(id, arr.map((e) => toCacheRecord(e, id)).filter(Boolean));
       invalidate(); scheduleRender();
       return arr.length;
@@ -3902,6 +3902,7 @@ const CalendarView = (() => {
     const targets = only ? ['google:' + only.replace(/^google:/, '')] : Feeds.list().filter((f) => f.source === 'google').map((f) => f.id);
     let n = 0;
     for (const [fid, g] of groups) {
+      if (Feeds.allowRemoved) Feeds.allowRemoved(fid);  // quiet sync passes only feeds the user kept; imports are explicit
       const existing = Feeds.get(fid);
       if (!existing) {
         Feeds.upsertFeed({ id: fid, source: 'google', name: g.name, provider: 'google', groupKey: email ? 'google:' + email : 'google',

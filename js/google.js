@@ -459,6 +459,7 @@ const GoogleSync = (() => {
           isVisible: isSelectedCalendar(cal) && !birthdays, blocksTime: !birthdays && !holidays,
         });
       }
+      if (Feeds.allowRemoved) Feeds.allowRemoved(id);   // callers pass only calendars the user is adding or keeping
       Feeds.upsertFeed(patch);
     }
   }

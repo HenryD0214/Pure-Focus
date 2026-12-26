@@ -37,6 +37,7 @@ const Feeds = (() => {
 
   const K_CACHE = 'purefocus.calcache.v1';
   const K_URLS = 'purefocus.feedurls.v1';
+  const K_REMOVED = 'purefocus.feeds.removed.v1';
   const FILE_MAX = 5 * 1024 * 1024;
   const WINDOW_BACK = 14, WINDOW_AHEAD = 120;            // web parse window (localStorage budget)
   const BACKOFF = [5, 15, 60];                            // minutes
@@ -227,6 +228,7 @@ const Feeds = (() => {
 
   /* Replace one feed's cached events: all of them, or only those intersecting [from, to). */
   function replaceEvents(feedID, list, range = null) {
+    if (isRemoved(feedID)) return false;
     const c = loadCache();
     const from = range && range.from ? new Date(range.from).getTime() : null;
     const to = range && range.to ? new Date(range.to).getTime() : null;
@@ -264,6 +266,26 @@ const Feeds = (() => {
   function list() { try { return Store.calendar().feeds.slice(); } catch (_) { return []; } }
   function get(id) { return list().find((f) => lower(f.id) === lower(id)) || null; }
 
+  /* Removed feeds stay removed. Background refreshes, imports already in flight and remote
+     catch-ups may still hold the old record; these tombstones stop them putting it back.
+     Only an explicit add (allowRemoved) clears one. */
+  function removedList() {
+    try {
+      const a = JSON.parse(localStorage.getItem(key(K_REMOVED)) || '[]');
+      return Array.isArray(a) ? a.map(lower).filter(Boolean) : [];
+    } catch (_) { return []; }
+  }
+  function isRemoved(id) { return removedList().includes(lower(id)); }
+  function markRemoved(id) {
+    const list = removedList();
+    if (!list.includes(lower(id))) { list.push(lower(id)); safeSet(key(K_REMOVED), JSON.stringify(list)); }
+  }
+  function allowRemoved(id) {
+    const list = removedList();
+    const next = list.filter((x) => x !== lower(id));
+    if (next.length !== list.length) safeSet(key(K_REMOVED), JSON.stringify(next));
+  }
+
   function baseFeed(f) {
     return {
       id: f.id, source: f.source || 'ics', name: String(f.name || 'Calendar').slice(0, 80), colorHex: f.colorHex || nextColor(),
@@ -278,6 +300,7 @@ const Feeds = (() => {
 
   function upsertFeed(f) {
     if (!f || !f.id || typeof Store === 'undefined') return null;
+    if (isRemoved(f.id)) return null;
     const feeds = list();
     const i = feeds.findIndex((x) => lower(x.id) === lower(f.id));
     const next = i >= 0 ? { ...feeds[i], ...f } : baseFeed(f);
@@ -291,7 +314,7 @@ const Feeds = (() => {
 
   function update(id, patch) {
     const f = get(id);
-    if (!f || !isObj(patch)) return null;
+    if (!f || !isObj(patch) || isRemoved(id)) return null;
     const clean = {};
     for (const k of EDITABLE) if (k in patch) clean[k] = patch[k];
     if ('displayName' in clean) clean.displayName = String(clean.displayName || '').trim().slice(0, 80) || null;
@@ -307,6 +330,7 @@ const Feeds = (() => {
   function remove(id) {
     const f = get(id);
     if (!f) return false;
+    markRemoved(f.id);
     Store.updateCalendar({ feeds: list().filter((x) => lower(x.id) !== lower(id)) });
     dropEvents(f.id);
     try { Assignments.dropFeed(f.id); } catch (_) {}
@@ -429,6 +453,7 @@ const Feeds = (() => {
         parsed.feedID = id;
       } catch (_) { out.errors.push({ name, message: `Couldn’t read ${name}. Is it an .ics calendar file?` }); continue; }
       const existing = get(parsed.feedID);
+      allowRemoved(parsed.feedID);          // adding a file is explicit
       const provider = (typeof Assignments !== 'undefined' ? Assignments.detectProvider(null, parsed.prodid) : 'ics');
       const feed = upsertFeed(existing ? { id: existing.id, lastSyncedAt: nowISO(), lastError: null } : {
         id: parsed.feedID, source: 'ics', name: parsed.calendarName, provider, groupKey: 'files',
@@ -566,6 +591,7 @@ const Feeds = (() => {
     const provider = Assignments.detectProvider(url, parsed.prodid);
     const label = providerLabel(provider);
     const feedName = String(name || (parsed.namedInFile ? parsed.calendarName : '') || label).trim().slice(0, 80) || label;
+    allowRemoved(id);                     // adding a link is explicit
     setUrl(id, url);
     const feed = upsertFeed({
       id, source: 'ics', name: feedName, provider, groupKey: defaultGroup(provider), hasURL: true,
@@ -696,6 +722,12 @@ const Feeds = (() => {
       Store.on('change', (kind) => {
         if (kind === 'reset' || kind === 'remote') {
           cache = null;
+          if (kind === 'reset') { try { localStorage.removeItem(key(K_REMOVED)); } catch (_) {} }
+          // A remote catch-up can carry a feed this device removed while another tab still had it.
+          if (kind === 'remote') {
+            const kept = list().filter((f) => !isRemoved(f.id));
+            if (kept.length !== list().length) Store.updateCalendar({ feeds: kept });
+          }
           // drop cached events of feeds that no longer exist (reset, another device removed it)
           const ids = new Set(list().map((f) => f.id));
           const c = loadCache();
@@ -1142,6 +1174,7 @@ const Feeds = (() => {
 
   return {
     init, proxyMode, knownMode, fetchICS, subscribe, importFiles, refresh, remove, update, list, get, status,
+    allowRemoved, isRemoved,
     events, toBlock, replaceEvents, dropEvents, upsertFeed, normalizeColor, nextColor, normalizeURL, urlMask,
     errorCopy, providerLabel, refreshMinutesOf, openAddSheet, closeAddSheet, hasURL: (id) => !!urlFor(id),
     _split: split, _looksLikeHomework: looksLikeHomework,

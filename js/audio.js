@@ -143,21 +143,27 @@ const Audio = (() => {
      library is never requested on a free plan. Keep ids in sync with music.json. */
   const FREE_DIR = 'assets/music/free/';
   const FREE_TRACKS = [
-    'hz-tranquil-mindscape', // Lofi
-    'km-bossa-antigua',     // Jazz
-    'km-deliberate-thought', // Ambient
-    'km-dreamer',          // Piano
-    'hz-kodama',           // Nature
-    'kb-sound-poem',       // Jazz
+    // Lo-Fi Beats
+    'hz-tranquil-mindscape', 'hz-still-life', 'hz-bubbles',
+    // Chillhop
+    'km-past-sadness', 'hz-the-last-long-day', 'km-sincerely',
+    // Jazz Café
+    'km-bossa-antigua', 'km-study-and-relax', 'km-lobby-time', 'kb-sound-poem',
+    // Piano
+    'km-dreamer', 'km-dreams-become-real', 'km-starry',
+    // Classical
+    'km-satie-gymnopedie-1', 'km-gymnopedie-no-3', 'km-canon-in-d-major',
+    // Ambient
+    'km-deliberate-thought', 'km-organic-meditations-one', 'km-numinous-shine',
+    // Nature & Acoustic
+    'hz-kodama', 'km-ishikari-lore', 'km-cherry-blossom',
+    // Synthwave
+    'km-what-is-love', 'km-space-1990-b', 'km-newer-wave',
+    // Deep Focus
+    'km-tranquility-base', 'km-wisps-of-whorls', 'km-eastminster',
   ];
-  const FREE_FILES = {
-    'hz-tranquil-mindscape': 'hz-tranquil-mindscape.m4a',
-    'km-bossa-antigua': 'km-bossa-antigua.m4a',
-    'km-deliberate-thought': 'km-deliberate-thought.m4a',
-    'km-dreamer': 'km-dreamer.m4a',
-    'hz-kodama': 'hz-kodama.m4a',
-    'kb-sound-poem': 'kb-sound-poem.m4a',
-  };
+  const FREE_FILES = {};
+  for (const id of FREE_TRACKS) FREE_FILES[id] = `${id}.m4a`;
 
   function freeTrack(t) {
     const file = FREE_FILES[t.id];

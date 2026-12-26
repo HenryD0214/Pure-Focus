@@ -38,7 +38,7 @@ const CanvasAPI = (() => {
   const LOCAL_PORTS = [8765];                    // serve.py default port
   const K_KEY = 'purefocus.canvas.key';          // token (localStorage, cloud/direct modes only)
   const K_PROXY = 'purefocus.canvas.proxyURL';   // optional cloud proxy URL override
-  const DEFAULT_HOST = 'athenian.instructure.com';
+  const HOST_PLACEHOLDER = 'your-school.instructure.com';
 
   let mode = null;           // 'cloud' | 'local' | 'direct' | 'none' (set by probe())
   let proxyURL = null;       // cloud proxy URL or local proxy URL
@@ -102,12 +102,20 @@ const CanvasAPI = (() => {
     return Number.isFinite(d.getTime()) ? d.toISOString() : null;
   }
 
-  function isAvailableCourse(c) {
+  function isAvailableCourse(c, now = Date.now()) {
     if (!c || c.id == null) return false;
     if (c.access_restricted_by_date === true) return false;
     if (!String(c.name || '').trim()) return false;
     const ws = String(c.workflow_state || '').toLowerCase();
     if (ws && ws !== 'available') return false;
+    // Old terms stay in Canvas forever; only sync a course while its own term is running.
+    const term = c.term && typeof c.term === 'object' ? c.term : {};
+    const startRaw = c.start_at || term.start_at || null;
+    const endRaw = c.end_at || term.end_at || null;
+    const start = startRaw ? Date.parse(startRaw) : NaN;
+    const end = endRaw ? Date.parse(endRaw) : NaN;
+    if (Number.isFinite(start) && start > now) return false;
+    if (Number.isFinite(end) && end < now) return false;
     return true;
   }
 
@@ -262,9 +270,7 @@ const CanvasAPI = (() => {
   }
 
   function currentHost() {
-    let h = '';
-    try { h = normalizeHost(Store.settings().canvasDomain || ''); } catch (_) {}
-    return h || DEFAULT_HOST;
+    try { return normalizeHost(Store.settings().canvasDomain || ''); } catch (_) { return ''; }
   }
 
   function linked(host) {
@@ -646,9 +652,9 @@ const CanvasAPI = (() => {
       hostInput.className = 'text-input';
       hostInput.name = 'host';
       hostInput.type = 'text';
-      hostInput.placeholder = DEFAULT_HOST;
+      hostInput.placeholder = HOST_PLACEHOLDER;
       hostInput.maxLength = 120;
-      hostInput.value = host;
+      hostInput.value = '';
       hostInput.autocomplete = 'off';
       hostInput.spellcheck = false;
       hostField.append(hostLabel, hostInput);
@@ -722,7 +728,7 @@ const CanvasAPI = (() => {
         ev.preventDefault();
         err.hidden = true;
         err.textContent = '';
-        const h = normalizeHost(hostInput.value) || DEFAULT_HOST;
+        const h = normalizeHost(hostInput.value);
         const t = String(tokenInput.value || '').trim();
         const p = String(proxyInput.value || '').trim();
         if (!h || !t) { err.textContent = 'Enter your Canvas address and access token.'; err.hidden = false; return; }
@@ -771,7 +777,11 @@ const CanvasAPI = (() => {
     // 1. Courses → Store courses (only the ones this account can actually open)
     let coursesRaw;
     try {
-      coursesRaw = await canvasGet(host, '/api/v1/courses', { per_page: '100' });
+      coursesRaw = await canvasGet(host, '/api/v1/courses', {
+        enrollment_state: 'active',
+        'include[]': ['term'],
+        per_page: '100',
+      });
     } catch (e) {
       const m = e && e.message;
       if (m === 'canvas_unauthorized' || m === 'canvas_not_linked' || m === 'canvas_offline' || m === 'canvas_proxy_unreachable') throw e;
@@ -815,20 +825,30 @@ const CanvasAPI = (() => {
         });
         courseMap.set(cid, { id: key, name, colorHex });
       }
-      // Remove legacy key shapes and restricted placeholder courses left by older builds.
+      // Courses that are no longer active leave the course list. Their open Canvas tasks go
+      // with them; completed work stays as history, and tasks the user made stay untouched.
+      const staleCourseKeys = new Set();
       for (const ex of before) {
         const m = canvasCourseRe.exec(String(ex.id || ''));
         if (!m) continue;
         const cid = Number(m[1]);
         const isOld = String(ex.id).toLowerCase() === oldCourseKey(host, cid).toLowerCase();
-        const placeholder = /^Course \d+$/i.test(String(ex.name || '').trim())
-          && !((ex.meetingTimes || []).length) && !((ex.assessments || []).length);
-        if (isOld || (!courseMap.has(cid) && placeholder)) Store.removeCourse(ex.id);
+        if (isOld || !courseMap.has(cid)) {
+          staleCourseKeys.add(String(ex.id).toLowerCase());
+          Store.removeCourse(ex.id);
+        }
+      }
+      if (staleCourseKeys.size) {
+        for (const t of Store.tasks()) {
+          if (t.isDone || String(t.externalSource || '').toLowerCase() !== 'canvas') continue;
+          if (staleCourseKeys.has(String(t.courseKey || '').toLowerCase())) Store.deleteTask(t.id);
+        }
       }
     });
 
     // 2. Feed + assignments (with submission state) → cache → Today's Tasks
     const fid = feedID(host);
+    if (Feeds.allowRemoved) Feeds.allowRemoved(fid);   // the user pressed Sync
     Feeds.upsertFeed({
       id: fid,
       source: 'ics',
@@ -906,7 +926,7 @@ const CanvasAPI = (() => {
       if (cid != null && !courseMap.has(cid)) continue;   // restricted or unknown course
       const course = cid != null ? courseMap.get(cid) : null;
 
-      const allDay = !!e.all_day;
+      const allDay = e.all_day === true || String(e.all_day || '').toLowerCase() === 'true';
       let start = null, end = null, startDay = null, endDay = null;
       if (allDay) {
         startDay = /^\d{4}-\d{2}-\d{2}$/.test(String(e.all_day_date || '')) ? String(e.all_day_date) : dayOf(e.start_at);

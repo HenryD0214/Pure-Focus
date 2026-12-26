@@ -53,10 +53,12 @@ const Tasks = (() => {
   const SORTS = [
     { id: 'manual', label: 'Manual', hint: 'your order' },
     { id: 'due', label: 'Due date', hint: 'soonest first' },
+    { id: 'course', label: 'Course', hint: 'A–Z' },
+    { id: 'location', label: 'Location', hint: 'A–Z' },
     { id: 'type', label: 'Type of work', hint: 'A–Z' },
     { id: 'title', label: 'Title', hint: 'A–Z' },
   ];
-  let ui = { upcomingOpen: false, pastdueOpen: true, completedOpen: null, sort: 'manual' };
+  let ui = { upcomingOpen: false, pastdueOpen: false, overdueVersion: 2, completedOpen: null, sort: 'manual' };
 
   const $ = (sel) => document.querySelector(sel);
   const TS = () => (typeof TaskSync !== 'undefined' ? TaskSync : null);
@@ -90,6 +92,11 @@ const Tasks = (() => {
       const raw = localStorage.getItem(UI_KEY);
       if (raw) ui = { ...ui, ...JSON.parse(raw) };
     } catch (_) {}
+    if (ui.overdueVersion !== 2) {        // existing profiles: start with Overdue folded away
+      ui.pastdueOpen = false;
+      ui.overdueVersion = 2;
+      saveUI();
+    }
     if (!SORTS.some((s) => s.id === ui.sort)) ui.sort = 'manual';
   }
   function saveUI() { try { localStorage.setItem(UI_KEY, JSON.stringify(ui)); } catch (_) {} }
@@ -323,7 +330,7 @@ const Tasks = (() => {
         return { sec, list, toggle };
       };
       const up = mkSection('tk-upcoming', 'Upcoming', 'Tasks due or scheduled on a later day');
-      const past = mkSection('tk-pastdue', 'Past due', 'Open tasks whose due date has passed — reschedule, finish or delete them');
+      const past = mkSection('tk-pastdue', 'Overdue', 'Open tasks whose due date has passed — reschedule, finish or delete them');
       const done = mkSection('tk-done', 'Completed', 'Finished tasks — tick one again to bring it back');
       up.toggle.addEventListener('click', () => { ui.upcomingOpen = !ui.upcomingOpen; saveUI(); render(); });
       past.toggle.addEventListener('click', () => { ui.pastdueOpen = !ui.pastdueOpen; saveUI(); render(); });
@@ -388,9 +395,12 @@ const Tasks = (() => {
     renderPending = false;
     const all = Store.tasks();
     const today = [], upcoming = [], pastdue = [], done = [];
+    const tk = todayKey();
     for (const t of all) {
-      const s = sectionOf(t);
+      let s = sectionOf(t);
       if (s === 'later') continue;        // beyond the Upcoming horizon — not shown here
+      // An overdue task never crowds Today's Tasks, even when it is the active task or has a block today.
+      if (s === 'today' && !t.isDone && t.dueDate && t.dueDate < tk) s = 'pastdue';
       (s === 'done' ? done : s === 'pastdue' ? pastdue : s === 'upcoming' ? upcoming : today).push(t);
     }
     // Overdue tasks are now visible in Past due, so the current task can stay current even
@@ -416,7 +426,7 @@ const Tasks = (() => {
       empty.hidden = todayView.length > 0;
       line.textContent = !all.length
         ? 'Type a task above and press Enter. Give it a due date and it shows on your calendar too.'
-        : (pastdue.length && !today.length ? 'Nothing due today — past-due tasks are below.' : 'Nothing due');
+        : (pastdue.length && !today.length ? 'Nothing due today — overdue tasks are under Overdue.' : 'Nothing due');
     }
 
     renderSection('tk-upcoming', upcomingView, ui.upcomingOpen, 'upcoming');
@@ -442,6 +452,10 @@ const Tasks = (() => {
     const arr = list.slice();
     const byTitle = (a, b) => String(a.title || '').localeCompare(String(b.title || ''), undefined, { sensitivity: 'base' });
     if (ui.sort === 'due') arr.sort((a, b) => sortKey(a).localeCompare(sortKey(b)) || byTitle(a, b));
+    else if (ui.sort === 'course') arr.sort((a, b) =>
+      String(a.course ? shortCourse(a.course) : '\uffff').localeCompare(String(b.course ? shortCourse(b.course) : '\uffff'), undefined, { sensitivity: 'base' }) || byTitle(a, b));
+    else if (ui.sort === 'location') arr.sort((a, b) =>
+      String(locationsOf(a)[0] || '\uffff').localeCompare(String(locationsOf(b)[0] || '\uffff'), undefined, { sensitivity: 'base' }) || byTitle(a, b));
     else if (ui.sort === 'type') arr.sort((a, b) =>
       String(a.category || '\uffff').localeCompare(String(b.category || '\uffff'), undefined, { sensitivity: 'base' }) || byTitle(a, b));
     else if (ui.sort === 'title') arr.sort(byTitle);

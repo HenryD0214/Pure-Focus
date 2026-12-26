@@ -26,9 +26,6 @@ const Shell = (() => {
 
   let mq = null;
   const isDrawer = () => !!(mq && mq.matches);
-  // The Calendar opens as a full-width workspace: the sidebar folds away on the way in
-  // and comes back on the way out, without overwriting the remembered preference.
-  let autoCollapsed = false;
 
   // The page width changes under the calendar and charts when a panel folds: let them re-measure
   // once the slide has finished.
@@ -54,7 +51,6 @@ const Shell = (() => {
     } else {
       root.classList.toggle('sb-collapsed', !open);
       write(K_SIDEBAR, open ? 'open' : 'collapsed');
-      autoCollapsed = false;
       settle();
     }
     syncSidebar();
@@ -100,21 +96,7 @@ const Shell = (() => {
 
   function onView(name) {
     root.dataset.view = name;
-    // Calendar is a full-width workspace: fold the sidebar on the way in and bring it
-    // back on the way out, leaving the remembered open/collapsed choice untouched.
-    if (!isDrawer()) {
-      if (name === 'calendar' && !root.classList.contains('sb-collapsed')) {
-        root.classList.add('sb-collapsed');
-        autoCollapsed = true;
-        syncSidebar();
-        settle();
-      } else if (name !== 'calendar' && autoCollapsed) {
-        root.classList.remove('sb-collapsed');
-        autoCollapsed = false;
-        syncSidebar();
-        settle();
-      }
-    }
+    // The sidebar is entirely the user's choice: changing tabs never closes or reopens it.
     // Declutter hides the way back, and it only means anything on the Focus page
     if (name !== 'focus' && typeof Declutter !== 'undefined' && Declutter.level()) Declutter.set(0);
     // a popover belongs to the page it opened on (a mouse click closes these already, a keyboard doesn't)
