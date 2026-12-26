@@ -34,6 +34,23 @@ const RATE_PER_MINUTE = 60;
 const BLOCKED_SUFFIXES = ['.localhost', '.local', '.internal', '.lan', '.home.arpa', '.intranet', '.corp'];
 const BLOCKED_NAMES = new Set(['localhost', 'localhost.localdomain', 'ip6-localhost', 'ip6-loopback', 'metadata', 'metadata.google.internal']);
 
+const CANVAS_HOST_RE = /^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)+$/;
+const CANVAS_TOKEN_RE = /^[A-Za-z0-9~_.-]{20,200}$/;
+const CANVAS_PATH_PATTERNS = [
+  /^\/api\/v1\/users\/self$/,
+  /^\/api\/v1\/users\/self\/todo$/,
+  /^\/api\/v1\/users\/self\/upcoming_events$/,
+  /^\/api\/v1\/planner\/items$/,
+  /^\/api\/v1\/courses$/,
+  /^\/api\/v1\/courses\/\d{1,15}$/,
+  /^\/api\/v1\/courses\/\d{1,15}\/assignments$/,
+  /^\/api\/v1\/courses\/\d{1,15}\/assignment_groups$/,
+  /^\/api\/v1\/calendar_events$/,
+];
+const CANVAS_QUERY_KEYS = new Set([
+  'per_page', 'include[]', 'type', 'start_date', 'end_date', 'context_codes[]', 'page', 'as_user_id',
+]);
+
 class ProxyError extends Error {
   status: number;
   code: string;
@@ -246,18 +263,61 @@ export async function fetchCalendar(rawUrl: string, etag: string | null = null):
   throw new ProxyError(502, 'too_many_redirects', 'That link redirects too many times.');
 }
 
-/** Proxy a Canvas REST API call. Returns the Canvas JSON response. */
-async function proxyCanvas(host: string, token: string, path: string, query: Record<string, string>): Promise<any> {
-  const h = String(host || '').trim().toLowerCase();
-  if (!h || /[\r\n\t\0 ]/.test(h) || h.length > 120) {
+function normalizeCanvasHost(raw: unknown): string {
+  let h = String(raw || '').trim().toLowerCase();
+  h = h.replace(/^https?:\/\//, '').split('/')[0].replace(/\.+$/, '');
+  if (!h || h.length > 120 || !CANVAS_HOST_RE.test(h)) {
     throw new ProxyError(400, 'bad_host', "Enter your school's Canvas address, like school.instructure.com.");
   }
-  const low = h.toLowerCase();
-  if (BLOCKED_NAMES.has(low) || BLOCKED_SUFFIXES.some((s) => low.endsWith(s)) || !low.includes('.')) {
+  const bare = h.replace(/^\[|\]$/g, '');
+  if (BLOCKED_NAMES.has(bare) || BLOCKED_SUFFIXES.some((s) => bare.endsWith(s))) {
     throw new ProxyError(403, 'blocked_host', 'Links to this computer or a private network can’t be added.');
   }
-  const url = new URL(`https://${h}${path}`);
-  Object.entries(query || {}).forEach(([k, v]) => url.searchParams.set(k, String(v)));
+  if (/^\d+\.\d+\.\d+\.\d+$/.test(bare) || bare.includes(':')) {
+    if (!isPublicIp(bare)) throw new ProxyError(403, 'blocked_host', 'Links to this computer or a private network can’t be added.');
+  }
+  return h;
+}
+
+function normalizeCanvasToken(raw: unknown): string {
+  const token = String(raw || '').trim();
+  if (!CANVAS_TOKEN_RE.test(token)) {
+    throw new ProxyError(400, 'bad_token', "That doesn't look like a Canvas access token.");
+  }
+  return token;
+}
+
+function normalizeCanvasPath(raw: unknown): string {
+  const path = String(raw || '').trim();
+  if (!path || path.length > 200 || /[?#\s\\]/.test(path) || path.includes('..') || path.includes('//')) {
+    throw new ProxyError(403, 'path_not_allowed', "That Canvas request isn't allowed.");
+  }
+  if (!CANVAS_PATH_PATTERNS.some((rx) => rx.test(path))) {
+    throw new ProxyError(403, 'path_not_allowed', "That Canvas request isn't allowed.");
+  }
+  return path;
+}
+
+/** Proxy a Canvas REST API call. Returns the Canvas JSON response. */
+async function proxyCanvas(host: string, token: string, path: string, query: Record<string, unknown>): Promise<any> {
+  const h = normalizeCanvasHost(host);
+  const key = normalizeCanvasToken(token);
+  const safePath = normalizeCanvasPath(path);
+  await resolvePublic(h);
+
+  const url = new URL(`https://${h}${safePath}`);
+  if (query && typeof query === 'object') {
+    for (const [k, v] of Object.entries(query)) {
+      if (!CANVAS_QUERY_KEYS.has(k)) continue;
+      const vals = Array.isArray(v) ? v : [v];
+      for (const item of vals) {
+        if (item == null) continue;
+        const s = String(item);
+        if (!s || s.length > 200 || /[\r\n\0]/.test(s)) continue;
+        url.searchParams.append(k, s);
+      }
+    }
+  }
   const deadline = Date.now() + TOTAL_TIMEOUT_MS;
   let next = url.toString();
   let pages = 0;
@@ -275,7 +335,7 @@ async function proxyCanvas(host: string, token: string, path: string, query: Rec
         cache: 'no-store',
         signal: controller.signal,
         headers: {
-          'Authorization': `Bearer ${token}`,
+          'Authorization': `Bearer ${key}`,
           'Accept': 'application/json',
           'User-Agent': 'PureFocus/1 (canvas proxy; cloud)',
         },
@@ -307,7 +367,7 @@ function cors(req: Request): Record<string, string> {
   return {
     'Access-Control-Allow-Origin': origin,
     'Access-Control-Allow-Headers': 'authorization, apikey, content-type, x-pf-proxy, x-pf-if-none-match',
-    'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+    'Access-Control-Allow-Methods': 'GET, POST, DELETE, OPTIONS',
     'Access-Control-Expose-Headers': 'X-PF-ETag',
     'Vary': 'Origin',
   };
@@ -358,23 +418,20 @@ export async function handleRequest(req: Request): Promise<Response> {
     return json({ error: 'method_not_allowed', message: 'Use GET, POST or DELETE.' }, 405, req);
   }
   try {
-    const user = await requireUser(req);
-    rateLimit(user.id);
-
     const url = new URL(req.url);
     const path = url.pathname;
 
-    // ── Canvas API proxy endpoints ──────────────────────────────
+    // ── Canvas API proxy endpoints (the Canvas token is the credential) ──
     if (path === '/link' || path === '/calendar-proxy/link') {
       if (req.method === 'POST') {
         const body = await req.json().catch(() => null);
-        const host = body && typeof body.host === 'string' ? body.host : '';
-        const token = body && typeof body.token === 'string' ? body.token : '';
-        if (!host || !token) throw new ProxyError(400, 'bad_request', 'Enter your Canvas address and access token.');
-        const checkUrl = new URL(`https://${host.toLowerCase()}/api/v1/users/self`);
+        const host = normalizeCanvasHost(body?.host);
+        const token = normalizeCanvasToken(body?.token);
+        await resolvePublic(host);
+        const checkUrl = `https://${host}/api/v1/users/self`;
         let cres: Response;
         try {
-          cres = await fetch(checkUrl.toString(), {
+          cres = await fetch(checkUrl, {
             headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
             redirect: 'manual',
           });
@@ -399,32 +456,32 @@ export async function handleRequest(req: Request): Promise<Response> {
         return json({ error: 'method_not_allowed', message: 'Use POST.' }, 405, req);
       }
       const body = await req.json().catch(() => null);
-      const host = body && typeof body.host === 'string' ? body.host : '';
-      const token = body && typeof body.token === 'string' ? body.token : '';
-      const path_ = body && typeof body.path === 'string' ? body.path : '';
-      const query = body && typeof body.query === 'object' ? body.query : {};
-      if (!host || !token || !path_) throw new ProxyError(400, 'bad_request', 'Missing host, token or path.');
-      const data = await proxyCanvas(host, token, path_, query);
+      const data = await proxyCanvas(body?.host, body?.token, body?.path, body?.query || {});
       return json(data, 200, req);
     }
 
-    // ── ICS calendar proxy endpoints (existing) ───────────────────
-    if (url.searchParams.get('ping') === '1') {
+    // ── Health probe: open so the browser can detect the function before signing in ──
+    if (req.method === 'GET' && url.searchParams.get('ping') === '1') {
       return json({ ok: true, calendarProxy: true }, 200, req);
     }
 
-    let url = '';
+    // ── Everything else requires a signed-in Supabase user ──────────────
+    const user = await requireUser(req);
+    rateLimit(user.id);
+
+    // ── ICS calendar proxy endpoints (existing) ───────────────────
+    let calendarUrl = '';
     let etag: string | null = req.headers.get('x-pf-if-none-match');
     if (req.method === 'POST') {
       const body = await req.json().catch(() => null);
-      url = body && typeof body.url === 'string' ? body.url : '';
+      calendarUrl = body && typeof body.url === 'string' ? body.url : '';
       if (body && typeof body.etag === 'string') etag = body.etag;
     } else {
-      url = new URL(req.url).searchParams.get('url') || '';
+      calendarUrl = url.searchParams.get('url') || '';
     }
-    if (!url) throw new ProxyError(400, 'bad_url', 'No calendar link was supplied.');
+    if (!calendarUrl) throw new ProxyError(400, 'bad_url', 'No calendar link was supplied.');
 
-    const result = await fetchCalendar(url, etag);
+    const result = await fetchCalendar(calendarUrl, etag);
     if (result.status === 304) {
       return new Response(null, { status: 304, headers: { ...cors(req), ...(result.etag ? { 'X-PF-ETag': result.etag } : {}) } });
     }

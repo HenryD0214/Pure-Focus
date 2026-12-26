@@ -1,17 +1,17 @@
 /* ══════════════════════════════════════════════════════════════════════
    canvas-api.js — Canvas LMS REST API integration (owner: W2)
 
-   Works in three modes:
+   Works in three modes (probe() picks the first available):
 
-   • Cloud proxy (GitHub Pages + Supabase Edge Function "calendar-proxy"):
-     Linking + sync go through Cloud.functionURL('calendar-proxy').
-     The token travels from the browser to the proxy function, which makes
-     the server-to-server Canvas API call — no CORS issues. Works on static
-     hosting. Token is kept in this browser's localStorage.
+   • Local proxy (python3 serve.py): linking + sync go through
+     /__pf/canvas/link (POST) and /__pf/canvas (GET). The token is
+     validated and stored server-side in .pf-local/canvas.json; the
+     browser never keeps it. Preferred whenever the local helper answers.
 
-   • Local proxy (localhost with python3 serve.py): linking + sync go
-     through /__pf/canvas/link (POST) and /__pf/canvas (GET). The token is
-     validated and stored server-side; the browser never keeps it.
+   • Cloud proxy (static hosting + Supabase Edge Function "calendar-proxy"):
+     Linking + sync go through Cloud.functionURL('calendar-proxy'). The
+     function calls Canvas server-to-server — no CORS issues. The token is
+     kept in this browser's localStorage.
 
    • Direct mode (fallback): the token is validated directly against
      Canvas's /api/v1/users/self and kept in localStorage; Canvas is then
@@ -23,7 +23,9 @@
      currentHost()           → the linked Canvas host (Store.settings.canvasDomain)
      link(host, token)       → {host, user}
      unlink(host)            → {}
-     sync()                  → {courses, assignments, tasks, events}
+     sync()                  → {host, courses, assignments, tasks, events}
+     courseKey(host, id)     → 'canvas:<host>:c<id>'
+     feedID(host)            → 'canvas:api:<host>'
      renderCard(el)          → renders the Settings › Calendar & Accounts card
    ══════════════════════════════════════════════════════════════════════ */
 
@@ -33,62 +35,197 @@ const CanvasAPI = (() => {
   const LOCAL_PROXY = '/__pf/canvas';
   const LOCAL_LINK = '/__pf/canvas/link';
   const HEALTH = '/__pf/health';
-  const K_KEY = 'purefocus.canvas.key';   // token (localStorage only)
+  const K_KEY = 'purefocus.canvas.key';          // token (localStorage, cloud/direct modes only)
+  const K_PROXY = 'purefocus.canvas.proxyURL';   // optional cloud proxy URL override
+  const DEFAULT_HOST = 'athenian.instructure.com';
 
   let mode = null;           // 'cloud' | 'local' | 'direct' | 'none' (set by probe())
   let proxyURL = null;       // cloud proxy URL or LOCAL_PROXY
+  let manualProxyURL = null; // user-entered Edge Function URL (localStorage)
   let hosts = [];            // linked Canvas hosts (local proxy mode, from /__pf/health)
   let cardEl = null;         // settings card slot element (for re-render)
 
-  // ── proxy detection (cloud → local → direct) ──────────────────────
-  // Re-checks every call so a newly deployed Edge Function is picked up.
-  // Cloud.capabilities() caches its own ping result (24h positive / 1min negative),
-  // so re-probing is cheap.
+  // ── small helpers ─────────────────────────────────────────────────
+  function normalizeHost(raw) {
+    let h = String(raw || '').trim().toLowerCase();
+    h = h.replace(/^https?:\/\//, '').split('/')[0].split(':')[0].replace(/\.+$/, '');
+    return h;
+  }
+
+  function directKey() { try { return localStorage.getItem(K_KEY) || ''; } catch (_) { return ''; } }
+  function directSetKey(token) { try { localStorage.setItem(K_KEY, token); } catch (_) {} }
+  function directRemoveKey() { try { localStorage.removeItem(K_KEY); } catch (_) {} }
+
+  function hexColor(v) {
+    const s = String(v || '').trim();
+    if (!s) return null;
+    if (/^#[0-9a-f]{6}$/i.test(s)) return s;
+    if (/^#[0-9a-f]{3}$/i.test(s)) return '#' + s.slice(1).split('').map((c) => c + c).join('');
+    if (/^[0-9a-f]{6}$/i.test(s)) return '#' + s;
+    return null;
+  }
+
+  function plainText(html) {
+    const s = String(html || '')
+      .replace(/<[^>]*>/g, ' ')
+      .replace(/&nbsp;/gi, ' ').replace(/&amp;/gi, '&').replace(/&lt;/gi, '<').replace(/&gt;/gi, '>')
+      .replace(/&quot;/gi, '"').replace(/&#39;/gi, "'")
+      .replace(/\s+/g, ' ').trim();
+    return s.slice(0, 2000) || null;
+  }
+
+  function dayOf(iso) {
+    if (!iso) return null;
+    const d = new Date(iso);
+    if (!Number.isFinite(d.getTime())) return null;
+    return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}-${String(d.getUTCDate()).padStart(2, '0')}`;
+  }
+
+  function localDayOf(d) {
+    if (!(d instanceof Date) || !Number.isFinite(d.getTime())) return null;
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  }
+
+  function addDaysKey(day, n) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(day || ''));
+    if (!m) return null;
+    const t = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]) + n));
+    return `${t.getUTCFullYear()}-${String(t.getUTCMonth() + 1).padStart(2, '0')}-${String(t.getUTCDate()).padStart(2, '0')}`;
+  }
+
+  function localMidnightISO(day) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(day || ''));
+    if (!m) return null;
+    const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+    return Number.isFinite(d.getTime()) ? d.toISOString() : null;
+  }
+
+  function isAvailableCourse(c) {
+    if (!c || c.id == null) return false;
+    if (c.access_restricted_by_date === true) return false;
+    if (!String(c.name || '').trim()) return false;
+    const ws = String(c.workflow_state || '').toLowerCase();
+    if (ws && ws !== 'available') return false;
+    return true;
+  }
+
+  function submissionSubmitted(sub) {
+    if (!sub || typeof sub !== 'object') return null;
+    if (sub.submitted_at) return true;
+    const ws = String(sub.workflow_state || '').toLowerCase();
+    if (ws === 'submitted' || ws === 'graded' || ws === 'pending_review' || ws === 'complete') return true;
+    if (ws === 'unsubmitted') return false;
+    return null;
+  }
+
+  function classifyKind(title) {
+    const t = String(title || '').toLowerCase();
+    if (/\b(midterm|final exam|exam|test)\b/.test(t)) return 'exam';
+    if (/\bquiz\b/.test(t)) return 'quiz';
+    if (/\b(discussion|reply|respond|post)\b/.test(t)) return 'discussion';
+    return 'assignment';
+  }
+
+  function friendlyError(err) {
+    const m = (err && err.message) || '';
+    if (m === 'canvas_cors') return 'Canvas blocked this browser from calling its API. Run python3 serve.py locally, or deploy the calendar-proxy function.';
+    if (m === 'canvas_unauthorized') return 'Canvas rejected that token. Generate a new one in Canvas › Account › Settings.';
+    if (m === 'canvas_not_linked') return 'Link Canvas first.';
+    if (m === 'canvas_offline') return 'The local Canvas helper isn’t responding. Run python3 serve.py and reload.';
+    if (m === 'canvas_proxy_unreachable') return 'Couldn’t reach the Canvas proxy. Check your connection or the proxy URL.';
+    return m || 'Something went wrong with Canvas.';
+  }
+
+  // ── proxy detection (manual → local → cloud → direct) ──────────────
+  // Re-checks every call. The local helper is tried first so a broken or
+  // slow cloud function never gets in the way when serve.py is running.
+  async function pingProxy(base) {
+    if (!base) return false;
+    try {
+      const r = await fetch(String(base).replace(/\/+$/, '') + '?ping=1', { method: 'GET', cache: 'no-store' });
+      if (r.ok) {
+        const j = await r.json().catch(() => null);
+        return !!(j && (j.ok === true || j.calendarProxy === true));
+      }
+      // A 401 means the function exists but wants a signed-in user.
+      return r.status === 401;
+    } catch (_) { return false; }
+  }
+
+  function cloudURLFromConfig() {
+    try {
+      if (typeof Cloud !== 'undefined' && typeof Cloud.functionURL === 'function') {
+        const u = Cloud.functionURL('calendar-proxy');
+        if (u) return u;
+      }
+    } catch (_) { /* ignore */ }
+    try {
+      if (typeof Cloud !== 'undefined' && typeof Cloud.config === 'function') {
+        const cfg = Cloud.config();
+        if (cfg && cfg.provider === 'supabase') {
+          if (cfg.url) return `${String(cfg.url).replace(/\/+$/, '')}/functions/v1/calendar-proxy`;
+          if (cfg.projectRef) return `https://${cfg.projectRef}.supabase.co/functions/v1/calendar-proxy`;
+        }
+      }
+    } catch (_) { /* ignore */ }
+    return null;
+  }
+
   async function probe() {
     if (typeof fetch === 'undefined') { mode = 'none'; return mode; }
 
-    // 1. Cloud proxy (Supabase Edge Function "calendar-proxy") — works on GitHub Pages
-    if (typeof Cloud !== 'undefined' && typeof Cloud.functionURL === 'function' && typeof Cloud.capabilities === 'function') {
-      try {
-        const caps = await Cloud.capabilities();
-        if (caps && caps.calendarProxy) {
-          const url = Cloud.functionURL('calendar-proxy');
-          if (url) { proxyURL = url; mode = 'cloud'; return mode; }
-        }
-      } catch (_) { /* cloud not configured or not signed in yet */ }
+    if (!manualProxyURL) {
+      try { manualProxyURL = localStorage.getItem(K_PROXY) || null; } catch (_) {}
     }
 
-    // 2. Local proxy (serve.py on localhost) — testing only
+    // 0. User-entered proxy URL override
+    if (manualProxyURL && await pingProxy(manualProxyURL)) {
+      proxyURL = manualProxyURL;
+      mode = 'cloud';
+      return mode;
+    }
+
+    // 1. Local proxy (serve.py on localhost) — preferred when present
     try {
       const r = await fetch(HEALTH, { headers: { 'X-PF-Proxy': '1' }, cache: 'no-store' });
       if (r.ok) {
-        try {
-          const j = await r.json();
-          hosts = Array.isArray(j.canvasHosts) ? j.canvasHosts.slice() : [];
-        } catch (_) { hosts = []; }
-        proxyURL = LOCAL_PROXY;
-        mode = 'local';
-        return mode;
+        let j = null;
+        try { j = await r.json(); } catch (_) { j = null; }
+        if (j && j.app === 'purefocus' && j.proxy === true) {
+          hosts = Array.isArray(j.canvasHosts) ? j.canvasHosts.map(normalizeHost).filter(Boolean) : [];
+          proxyURL = LOCAL_PROXY;
+          mode = 'local';
+          return mode;
+        }
       }
     } catch (_) { /* static host / server down */ }
+
+    // 2. Cloud proxy (Supabase Edge Function "calendar-proxy")
+    const cloudURL = cloudURLFromConfig();
+    if (cloudURL && await pingProxy(cloudURL)) {
+      proxyURL = cloudURL;
+      mode = 'cloud';
+      return mode;
+    }
 
     // 3. Direct mode — Canvas may block CORS
     mode = 'direct';
     return mode;
   }
 
-  function currentHost() { return String(Store.settings().canvasDomain || '').toLowerCase(); }
-  function linked(host) {
-    host = String(host || '').toLowerCase();
-    if (!host) return false;
-    if (mode === 'local') return hosts.includes(host);
-    return host === currentHost() && !!directKey();
+  function currentHost() {
+    let h = '';
+    try { h = normalizeHost(Store.settings().canvasDomain || ''); } catch (_) {}
+    return h || DEFAULT_HOST;
   }
 
-  // ── token helpers (localStorage only, all modes) ───────────────────
-  function directKey() { try { return localStorage.getItem(K_KEY) || ''; } catch (_) { return ''; } }
-  function directSetKey(token) { try { localStorage.setItem(K_KEY, token); } catch (_) {} }
-  function directRemoveKey() { try { localStorage.removeItem(K_KEY); } catch (_) {} }
+  function linked(host) {
+    host = normalizeHost(host);
+    if (!host) return false;
+    if (mode === 'local') return hosts.map(normalizeHost).includes(host);
+    if (mode === 'cloud' || mode === 'direct') return host === currentHost() && !!directKey();
+    return false;
+  }
 
   // ── refresh the local proxy's linked-host list ────────────────────
   async function refreshHosts() {
@@ -97,7 +234,7 @@ const CanvasAPI = (() => {
       const r = await fetch(HEALTH, { headers: { 'X-PF-Proxy': '1' }, cache: 'no-store' });
       if (r.ok) {
         const j = await r.json();
-        hosts = Array.isArray(j.canvasHosts) ? j.canvasHosts.slice() : hosts;
+        if (Array.isArray(j.canvasHosts)) hosts = j.canvasHosts.map(normalizeHost).filter(Boolean);
       }
     } catch (_) { /* keep the previous list */ }
   }
@@ -106,9 +243,13 @@ const CanvasAPI = (() => {
   async function directFetch(path, query = {}) {
     const host = currentHost();
     const key = directKey();
-    if (!host || !key) throw new Error('Canvas not linked.');
+    if (!host || !key) throw new Error('canvas_not_linked');
     const url = new URL(`https://${host}${path}`);
-    Object.entries(query).forEach(([k, v]) => url.searchParams.set(k, String(v)));
+    for (const [k, v] of Object.entries(query || {})) {
+      if (v == null) continue;
+      if (Array.isArray(v)) v.forEach((x) => url.searchParams.append(k, String(x)));
+      else url.searchParams.append(k, String(v));
+    }
     const all = [];
     let next = url.toString();
     let pages = 0;
@@ -123,7 +264,7 @@ const CanvasAPI = (() => {
         throw new Error('canvas_cors');
       }
       if (r.status === 401 || r.status === 403) throw new Error('canvas_unauthorized');
-      if (!r.ok) throw new Error(`Canvas ${r.status}`);
+      if (!r.ok) throw new Error(`Canvas request failed (HTTP ${r.status}).`);
       const data = await r.json();
       if (Array.isArray(data)) all.push(...data);
       else { all.push(data); break; }
@@ -138,24 +279,52 @@ const CanvasAPI = (() => {
   async function cloudFetch(path, query = {}) {
     const host = currentHost();
     const key = directKey();
-    if (!host || !key) throw new Error('Canvas not linked.');
-    if (!proxyURL) throw new Error('Canvas proxy not available.');
-    const r = await fetch(`${proxyURL}/fetch`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ host, token: key, path, query }),
-    });
-    if (r.status === 401 || r.status === 403) throw new Error('canvas_unauthorized');
-    if (!r.ok) throw new Error(`Canvas proxy ${r.status}`);
+    if (!host || !key) throw new Error('canvas_not_linked');
+    if (!proxyURL) throw new Error('canvas_proxy_unreachable');
+    let r;
+    try {
+      r = await fetch(`${String(proxyURL).replace(/\/+$/, '')}/fetch`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ host, token: key, path, query }),
+      });
+    } catch (_) {
+      throw new Error('canvas_proxy_unreachable');
+    }
+    if (!r.ok) {
+      let j = {};
+      try { j = await r.json(); } catch (_) {}
+      const code = j && j.error;
+      if (r.status === 401 || code === 'canvas_unauthorized' || code === 'not_signed_in') throw new Error('canvas_unauthorized');
+      if (code === 'rate_limited') throw new Error('Too many Canvas requests. Try again in a minute.');
+      throw new Error((j && (j.message || code)) || `Canvas proxy request failed (HTTP ${r.status}).`);
+    }
     return r.json();
   }
 
   // ── local proxy fetch (GET /__pf/canvas) ──────────────────────────
   async function localFetch(host, path, query = {}) {
-    const qs = new URLSearchParams({ host, path, ...query });
-    const r = await fetch(`${LOCAL_PROXY}?${qs}`, { headers: { 'X-PF-Proxy': '1' }, cache: 'no-store' });
-    if (r.status === 401) throw new Error('canvas_unauthorized');
-    if (!r.ok) throw new Error(`Canvas request failed (HTTP ${r.status})`);
+    const qs = new URLSearchParams({ host, path });
+    for (const [k, v] of Object.entries(query || {})) {
+      if (v == null) continue;
+      if (Array.isArray(v)) v.forEach((x) => qs.append(k, String(x)));
+      else qs.append(k, String(v));
+    }
+    let r;
+    try {
+      r = await fetch(`${LOCAL_PROXY}?${qs}`, { headers: { 'X-PF-Proxy': '1' }, cache: 'no-store' });
+    } catch (_) {
+      throw new Error('canvas_offline');
+    }
+    if (!r.ok) {
+      let j = {};
+      try { j = await r.json(); } catch (_) {}
+      const code = j && j.error;
+      if (r.status === 401 || code === 'canvas_unauthorized') throw new Error('canvas_unauthorized');
+      if (code === 'canvas_not_linked') throw new Error('canvas_not_linked');
+      if (code === 'rate_limited') throw new Error('Too many Canvas requests. Try again in a minute.');
+      throw new Error((j && (j.message || code)) || `Canvas request failed (HTTP ${r.status}).`);
+    }
     return r.json();
   }
 
@@ -168,20 +337,26 @@ const CanvasAPI = (() => {
   // ── link / unlink ─────────────────────────────────────────────────
   async function link(host, token) {
     await probe();
-    host = String(host || '').trim().toLowerCase();
+    host = normalizeHost(host);
     token = String(token || '').trim();
     if (!host || !token) throw new Error('Enter your Canvas address and access token.');
 
     if (mode === 'cloud') {
-      if (!proxyURL) throw new Error('Canvas proxy not available.');
-      const r = await fetch(`${proxyURL}/link`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ host, token }),
-      });
+      if (!proxyURL) throw new Error('canvas_proxy_unreachable');
+      let r;
+      try {
+        r = await fetch(`${String(proxyURL).replace(/\/+$/, '')}/link`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ host, token }),
+        });
+      } catch (_) { throw new Error('canvas_proxy_unreachable'); }
       let j = {};
       try { j = await r.json(); } catch (_) {}
-      if (!r.ok) throw new Error(j.error || j.message || `Canvas link failed (HTTP ${r.status})`);
+      if (!r.ok) {
+        if (j && j.error === 'canvas_unauthorized') throw new Error('canvas_unauthorized');
+        throw new Error((j && (j.message || j.error)) || `Canvas link failed (HTTP ${r.status}).`);
+      }
       directSetKey(token);
       Store.setSetting('canvasDomain', host);
       if (cardEl) renderCardUISync(cardEl);
@@ -189,14 +364,20 @@ const CanvasAPI = (() => {
     }
 
     if (mode === 'local') {
-      const r = await fetch(LOCAL_LINK, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'X-PF-Proxy': '1' },
-        body: JSON.stringify({ host, token }),
-      });
+      let r;
+      try {
+        r = await fetch(LOCAL_LINK, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-PF-Proxy': '1' },
+          body: JSON.stringify({ host, token }),
+        });
+      } catch (_) { throw new Error('canvas_offline'); }
       let j = {};
       try { j = await r.json(); } catch (_) {}
-      if (!r.ok) throw new Error(j.error || j.message || `Canvas link failed (HTTP ${r.status})`);
+      if (!r.ok) {
+        if (j && (j.error === 'canvas_unauthorized' || r.status === 401)) throw new Error('canvas_unauthorized');
+        throw new Error((j && (j.message || j.error)) || `Canvas link failed (HTTP ${r.status}).`);
+      }
       await refreshHosts();
       Store.setSetting('canvasDomain', host);
       if (cardEl) renderCardUISync(cardEl);
@@ -215,7 +396,7 @@ const CanvasAPI = (() => {
       throw new Error('canvas_cors');
     }
     if (r.status === 401 || r.status === 403) throw new Error('canvas_unauthorized');
-    if (!r.ok) throw new Error(`Canvas ${r.status}`);
+    if (!r.ok) throw new Error(`Canvas request failed (HTTP ${r.status}).`);
     let user = {};
     try { user = await r.json(); } catch (_) {}
     if (!user || typeof user !== 'object') user = {};
@@ -227,27 +408,31 @@ const CanvasAPI = (() => {
   }
 
   async function unlink(host) {
-    host = String(host || '').trim().toLowerCase();
+    if (!mode) await probe();
+    host = normalizeHost(host);
     if (mode === 'cloud') {
-      if (!proxyURL) throw new Error('Canvas proxy not available.');
-      const r = await fetch(`${proxyURL}/link?host=${encodeURIComponent(host)}`, {
+      if (!proxyURL) throw new Error('canvas_proxy_unreachable');
+      const r = await fetch(`${String(proxyURL).replace(/\/+$/, '')}/link?host=${encodeURIComponent(host)}`, {
         method: 'DELETE',
       });
       let j = {};
       try { j = await r.json(); } catch (_) {}
-      if (!r.ok) throw new Error(j.error || j.message || 'Unlink failed');
+      if (!r.ok) throw new Error((j && (j.message || j.error)) || 'Could not unlink Canvas.');
       directRemoveKey();
       if (currentHost() === host) Store.setSetting('canvasDomain', '');
       if (cardEl) renderCardUISync(cardEl);
       return j;
     }
     if (mode === 'local') {
-      const r = await fetch(`${LOCAL_LINK}?host=${encodeURIComponent(host)}`, {
-        method: 'DELETE', headers: { 'X-PF-Proxy': '1' },
-      });
+      let r;
+      try {
+        r = await fetch(`${LOCAL_LINK}?host=${encodeURIComponent(host)}`, {
+          method: 'DELETE', headers: { 'X-PF-Proxy': '1' },
+        });
+      } catch (_) { throw new Error('canvas_offline'); }
       let j = {};
       try { j = await r.json(); } catch (_) {}
-      if (!r.ok) throw new Error(j.error || j.message || 'Unlink failed');
+      if (!r.ok) throw new Error((j && (j.message || j.error)) || 'Could not unlink Canvas.');
       await refreshHosts();
       if (currentHost() === host) Store.setSetting('canvasDomain', '');
       if (cardEl) renderCardUISync(cardEl);
@@ -259,139 +444,132 @@ const CanvasAPI = (() => {
     return {};
   }
 
-  // ── helpers ─────────────────────────────────────────────────────
-  function courseKey(h, id) { return `canvas:${h}:${id}`; }
-  function feedID(h) { return `canvas:api:${h}`; }
+  // ── ids ───────────────────────────────────────────────────────────
+  function courseKey(h, id) { return `canvas:${normalizeHost(h)}:c${id}`; }
+  function oldCourseKey(h, id) { return `canvas:${normalizeHost(h)}:${id}`; }
+  function feedID(h) { return `canvas:api:${normalizeHost(h)}`; }
 
-  function classifyKind(title) {
-    const t = String(title || '').toLowerCase();
-    if (/\b(midterm|final exam|exam|test)\b/.test(t)) return 'exam';
-    if (/\bquiz\b/.test(t)) return 'quiz';
-    if (/\b(discussion|reply|respond|post)\b/.test(t)) return 'discussion';
-    return 'assignment';
+  // ── settings card UI (native app CSS classes, matching other cards) ─
+  function lastSyncedText(host) {
+    try {
+      if (typeof Feeds === 'undefined' || typeof Feeds.get !== 'function') return '';
+      const f = Feeds.get(feedID(host));
+      if (!f || !f.lastSyncedAt) return '';
+      const d = new Date(f.lastSyncedAt);
+      if (!Number.isFinite(d.getTime())) return '';
+      return `Last synced ${d.toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}.`;
+    } catch (_) { return ''; }
   }
 
-  function dayOf(iso) {
-    if (!iso) return null;
-    const d = new Date(iso);
-    if (!Number.isFinite(d.getTime())) return null;
-    return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}-${String(d.getUTCDate()).padStart(2, '0')}`;
-  }
-
-  function escapeHtml(s) {
-    const div = document.createElement('div');
-    div.textContent = s;
-    return div.innerHTML;
-  }
-
-  // ── settings card UI (uses existing app CSS classes) ──────────────
   function renderCardUISync(el) {
     el.textContent = '';
     el.className = 'settings-card-slot';
     const host = currentHost();
     const isCloud = mode === 'cloud';
     const isLocal = mode === 'local';
-    const isProxy = isCloud || isLocal;
     const isLinked = linked(host);
 
-    // Card container — matches existing settings-card styling
     const card = document.createElement('div');
-    card.className = 'settings-card';
-    el.appendChild(card);
+    card.className = 'glass card settings-card';
 
-    // Header
     const header = document.createElement('div');
     header.className = 'card-header';
     const title = document.createElement('h3');
     title.className = 'card-title';
-    title.textContent = 'Canvas (LMS)';
-    header.appendChild(title);
+    title.textContent = 'Canvas';
+    const spacer = document.createElement('div');
+    spacer.className = 'header-spacer';
+    const status = document.createElement('span');
+    status.className = 'muted-note';
+    status.textContent = isLinked ? 'Connected' : (isLocal || isCloud ? 'Not linked' : 'Direct mode');
+    header.append(title, spacer, status);
     card.appendChild(header);
 
-    // Lead text
     const lead = document.createElement('p');
     lead.className = 'muted-note';
-    lead.style.margin = '0 0 10px 0';
-    lead.style.fontSize = '13px';
-    lead.style.color = 'var(--text-secondary)';
-    lead.textContent = 'Link your Canvas school to bring in courses, assignments and calendar events. Assignments land on Today’s Tasks; events land on the Calendar under their course.';
+    lead.textContent = 'Bring in your Canvas courses, assignments and calendar events. Assignments due soon show up on Today’s Tasks; events appear on your Calendar.';
     card.appendChild(lead);
 
-    // Body
-    const body = document.createElement('div');
-    body.className = 'settings-rows';
-    card.appendChild(body);
-
     if (isLinked) {
-      const userP = document.createElement('p');
-      userP.className = 'muted-note';
-      userP.style.margin = '0';
-      userP.style.fontSize = '13px';
-      userP.textContent = `Connected to ${escapeHtml(host)}.`;
-      body.appendChild(userP);
+      const rows = document.createElement('div');
+      rows.className = 'settings-rows';
+
+      const info = document.createElement('p');
+      info.className = 'muted-note';
+      info.textContent = `Connected to ${host}.`;
+      rows.appendChild(info);
 
       const actions = document.createElement('div');
       actions.className = 'data-actions';
-      actions.style.marginTop = '8px';
 
       const syncBtn = document.createElement('button');
-      syncBtn.className = 'btn btn-primary';
+      syncBtn.className = 'btn btn-primary btn-sm';
       syncBtn.type = 'button';
       syncBtn.textContent = 'Sync Canvas now';
+      actions.appendChild(syncBtn);
+
+      const unBtn = document.createElement('button');
+      unBtn.className = 'btn btn-glass btn-sm btn-quiet-danger';
+      unBtn.type = 'button';
+      unBtn.textContent = 'Unlink Canvas';
+      actions.appendChild(unBtn);
+      rows.appendChild(actions);
+
+      const result = document.createElement('p');
+      result.className = 'muted-note pf-canvas-result';
+      result.setAttribute('role', 'status');
+      const last = lastSyncedText(host);
+      if (last) result.textContent = last;
+      rows.appendChild(result);
+
       syncBtn.addEventListener('click', async () => {
         syncBtn.disabled = true;
         syncBtn.textContent = 'Syncing…';
+        result.textContent = '';
         try {
           const res = await sync();
-          const out = card.querySelector('.pf-canvas-result');
-          if (out) out.textContent =
-            `Synced: ${res.courses} courses · ${res.assignments} assignments → ${res.tasks} tasks · ${res.events} calendar events`;
+          result.textContent = `Synced ${res.courses} course${res.courses === 1 ? '' : 's'} · ${res.assignments} assignment${res.assignments === 1 ? '' : 's'} · ${res.tasks} new task${res.tasks === 1 ? '' : 's'} · ${res.events} event${res.events === 1 ? '' : 's'}.`;
           App.toast('Canvas synced', 'success');
           if (typeof CalendarView !== 'undefined' && typeof CalendarView.render === 'function') CalendarView.render();
           if (typeof Tasks !== 'undefined' && typeof Tasks.render === 'function') Tasks.render();
         } catch (err) {
-          App.toast(err.message || 'Canvas sync failed');
+          const msg = friendlyError(err);
+          result.textContent = msg;
+          App.toast(msg);
         } finally {
           syncBtn.disabled = false;
           syncBtn.textContent = 'Sync Canvas now';
         }
       });
-      actions.appendChild(syncBtn);
 
-      const unBtn = document.createElement('button');
-      unBtn.className = 'btn btn-sm btn-quiet-danger';
-      unBtn.type = 'button';
-      unBtn.textContent = 'Unlink Canvas';
-      unBtn.addEventListener('click', () => unlink(host));
-      actions.appendChild(unBtn);
+      unBtn.addEventListener('click', async () => {
+        unBtn.disabled = true;
+        try {
+          await unlink(host);
+          App.toast('Canvas unlinked', 'success');
+        } catch (err) {
+          App.toast(friendlyError(err));
+          unBtn.disabled = false;
+        }
+      });
 
-      body.appendChild(actions);
-
-      const result = document.createElement('p');
-      result.className = 'muted-note pf-canvas-result';
-      result.style.margin = '8px 0 0 0';
-      result.style.fontSize = '12.5px';
-      body.appendChild(result);
+      card.appendChild(rows);
     } else {
       const hint = document.createElement('p');
       hint.className = 'muted-note';
-      hint.style.margin = '0 0 10px 0';
-      hint.style.fontSize = '12.5px';
-      hint.textContent = isCloud
-        ? 'Get your token: Canvas › Account › Settings › New Access Token. The proxy function calls Canvas server-side; your browser keeps the token in localStorage.'
-        : isLocal
-        ? 'Get your token: Canvas › Account › Settings › New Access Token. It is validated and stored by the local server (python3 serve.py); your browser never keeps it.'
-        : 'No proxy available, so the token is kept in this browser. Canvas may block direct calls (CORS). Deploy the calendar-proxy Edge Function or run python3 serve.py locally.';
-      body.appendChild(hint);
+      hint.textContent = isLocal
+        ? 'Paste an access token from Canvas › Account › Settings › New Access Token. The local helper (serve.py) checks it and keeps it on this computer, never in your browser.'
+        : isCloud
+        ? 'Paste an access token from Canvas › Account › Settings › New Access Token. The proxy function calls Canvas for you.'
+        : 'Paste an access token from Canvas › Account › Settings › New Access Token. No proxy was found, so the token stays in this browser and Canvas may block direct requests.';
+      card.appendChild(hint);
 
       const form = document.createElement('form');
-      form.className = 'pf-canvas-link';
+      form.className = 'settings-rows pf-canvas-link';
       form.autocomplete = 'off';
-      form.style.display = 'flex';
-      form.style.flexDirection = 'column';
-      form.style.gap = '10px';
+      form.noValidate = true;
 
-      const hostField = document.createElement('div');
+      const hostField = document.createElement('label');
       hostField.className = 'field';
       const hostLabel = document.createElement('span');
       hostLabel.className = 'field-label';
@@ -400,13 +578,15 @@ const CanvasAPI = (() => {
       hostInput.className = 'text-input';
       hostInput.name = 'host';
       hostInput.type = 'text';
-      hostInput.placeholder = 'school.instructure.com';
+      hostInput.placeholder = DEFAULT_HOST;
       hostInput.maxLength = 120;
-      hostField.appendChild(hostLabel);
-      hostField.appendChild(hostInput);
+      hostInput.value = host;
+      hostInput.autocomplete = 'off';
+      hostInput.spellcheck = false;
+      hostField.append(hostLabel, hostInput);
       form.appendChild(hostField);
 
-      const tokenField = document.createElement('div');
+      const tokenField = document.createElement('label');
       tokenField.className = 'field';
       const tokenLabel = document.createElement('span');
       tokenLabel.className = 'field-label';
@@ -415,173 +595,295 @@ const CanvasAPI = (() => {
       tokenInput.className = 'text-input';
       tokenInput.name = 'token';
       tokenInput.type = 'password';
-      tokenInput.placeholder = 'Access token';
+      tokenInput.placeholder = 'Canvas access token';
       tokenInput.maxLength = 200;
-      tokenField.appendChild(tokenLabel);
-      tokenField.appendChild(tokenInput);
+      tokenInput.autocomplete = 'off';
+      tokenField.append(tokenLabel, tokenInput);
       form.appendChild(tokenField);
 
       const btnWrap = document.createElement('div');
       btnWrap.className = 'data-actions';
       const submitBtn = document.createElement('button');
-      submitBtn.className = 'btn btn-primary';
+      submitBtn.className = 'btn btn-primary btn-sm';
       submitBtn.type = 'submit';
       submitBtn.textContent = 'Link Canvas';
       btnWrap.appendChild(submitBtn);
       form.appendChild(btnWrap);
 
       const err = document.createElement('p');
-      err.className = 'pf-canvas-error error-msg';
-      err.style.margin = '0';
-      err.style.fontSize = '12.5px';
-      err.style.color = '#e66767';
+      err.className = 'pf-canvas-error';
+      err.setAttribute('role', 'alert');
       err.hidden = true;
       form.appendChild(err);
+
+      // Proxy URL override — tucked away; only needed when auto-detection fails.
+      const more = document.createElement('details');
+      more.className = 'settings-more';
+      if (!isLocal && !isCloud) more.open = true;
+      const summary = document.createElement('summary');
+      summary.textContent = 'Proxy';
+      const moreBody = document.createElement('div');
+      moreBody.className = 'settings-more-body';
+      const proxyNote = document.createElement('p');
+      proxyNote.className = 'muted-note';
+      proxyNote.textContent = isLocal
+        ? 'Using the local helper on this computer.'
+        : isCloud
+        ? 'Using the calendar-proxy function.'
+        : 'Optional: paste a deployed calendar-proxy URL if you have one.';
+      const proxyField = document.createElement('label');
+      proxyField.className = 'field';
+      const proxyLabel = document.createElement('span');
+      proxyLabel.className = 'field-label';
+      proxyLabel.textContent = 'Proxy URL (optional)';
+      const proxyInput = document.createElement('input');
+      proxyInput.className = 'text-input';
+      proxyInput.name = 'proxyURL';
+      proxyInput.type = 'url';
+      proxyInput.placeholder = 'https://<project>.supabase.co/functions/v1/calendar-proxy';
+      proxyInput.maxLength = 256;
+      proxyInput.value = manualProxyURL || '';
+      proxyInput.autocomplete = 'off';
+      proxyInput.spellcheck = false;
+      proxyField.append(proxyLabel, proxyInput);
+      moreBody.append(proxyNote, proxyField);
+      more.append(summary, moreBody);
+      form.appendChild(more);
 
       form.addEventListener('submit', async (ev) => {
         ev.preventDefault();
         err.hidden = true;
-        const h = String(hostInput.value || '').trim();
+        err.textContent = '';
+        const h = normalizeHost(hostInput.value) || DEFAULT_HOST;
         const t = String(tokenInput.value || '').trim();
-        if (!h || !t) { err.textContent = 'Fill in both fields.'; err.hidden = false; return; }
+        const p = String(proxyInput.value || '').trim();
+        if (!h || !t) { err.textContent = 'Enter your Canvas address and access token.'; err.hidden = false; return; }
+        if (p && !/^https:\/\//i.test(p)) { err.textContent = 'The proxy URL must start with https://.'; err.hidden = false; return; }
+        const prevProxy = manualProxyURL;
+        manualProxyURL = p || null;
+        try {
+          if (p) localStorage.setItem(K_PROXY, p);
+          else localStorage.removeItem(K_PROXY);
+        } catch (_) {}
+        if (prevProxy !== manualProxyURL) { mode = null; proxyURL = null; }
         submitBtn.disabled = true;
         submitBtn.textContent = 'Linking…';
         try {
           await link(h, t);
           App.toast(`Linked Canvas (${h})`, 'success');
         } catch (err_) {
-          let msg = err_.message || 'Could not link Canvas.';
-          if (err_.message === 'canvas_cors') msg = 'Canvas blocked this browser from calling its API. Deploy the calendar-proxy Edge Function or run python3 serve.py locally.';
-          if (err_.message === 'canvas_unauthorized') msg = 'That Canvas token was rejected. Generate a new one in Canvas › Account › Settings.';
-          err.textContent = msg;
+          err.textContent = friendlyError(err_);
           err.hidden = false;
         } finally {
           submitBtn.disabled = false;
           submitBtn.textContent = 'Link Canvas';
         }
       });
-      body.appendChild(form);
+
+      card.appendChild(form);
     }
+
+    el.appendChild(card);
   }
 
   function renderCardUI(el) {
     cardEl = el;
     renderCardUISync(el);
-    probe().then(() => renderCardUISync(el));
+    const snap = () => `${mode}|${linked(currentHost())}|${hosts.join(',')}|${currentHost()}`;
+    const before = snap();
+    probe().then(() => { if (cardEl === el && snap() !== before) renderCardUISync(el); });
   }
 
   // ── sync ────────────────────────────────────────────────────────
   async function sync() {
     await probe();
     const host = currentHost();
-    if (!host) throw new Error('No Canvas address in Settings.');
-    if (!linked(host)) throw new Error('Canvas not linked. Add your access token first.');
+    if (!linked(host)) throw new Error('canvas_not_linked');
 
-    // 1. Courses → Store courses (courseKeys: canvas:<host>:<id>)
+    // 1. Courses → Store courses (only the ones this account can actually open)
     let coursesRaw;
-    try { coursesRaw = await canvasGet(host, '/api/v1/courses', { per_page: '100' }); } catch (e) { throw new Error('Failed to fetch Canvas courses.'); }
-    const courses = Array.isArray(coursesRaw) ? coursesRaw : [coursesRaw];
-    const courseMap = new Map();
+    try {
+      coursesRaw = await canvasGet(host, '/api/v1/courses', { per_page: '100' });
+    } catch (e) {
+      const m = e && e.message;
+      if (m === 'canvas_unauthorized' || m === 'canvas_not_linked' || m === 'canvas_offline' || m === 'canvas_proxy_unreachable') throw e;
+      throw new Error(m || 'Failed to fetch Canvas courses.');
+    }
+    const rawCourses = Array.isArray(coursesRaw) ? coursesRaw : (coursesRaw ? [coursesRaw] : []);
+    const courses = rawCourses.filter(isAvailableCourse);
+    const courseMap = new Map();   // canvas numeric id → {id: key, name, colorHex}
+    const before = Store.courses().slice();
+    const findPrev = (id) => before.find((x) => String(x.id || '').toLowerCase() === String(id).toLowerCase()) || null;
+    const hostRe = host.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const canvasCourseRe = new RegExp(`^canvas:${hostRe}:(?:c)?(\\d+)$`, 'i');
+
     Store.bulk(() => {
       for (const c of courses) {
-        if (!c || c.id == null) continue;
+        const cid = Number(c.id);
         const key = courseKey(host, c.id);
+        const prev = findPrev(key) || findPrev(oldCourseKey(host, c.id));
+        const name = String(c.name || '').trim().slice(0, 80);
+        const code = String(c.course_code || name || '').trim().slice(0, 24) || null;
+        const term = c.term && c.term.name ? String(c.term.name).slice(0, 40) : null;
+        const colorHex = hexColor(c.course_color);
         Store.upsertCourse({
+          ...(prev || {}),
           id: key,
-          name: String(c.name || '').trim() || `Course ${c.id}`,
-          code: String(c.course_code || c.name || '').trim().slice(0, 24) || null,
-          term: c.term && c.term.name ? String(c.term.name) : null,
-          colorHex: c.course_color ? '#' + String(c.course_color) : null,
-          courseKeys: [key],
-          sources: ['canvas'],
+          name,
+          code: (prev && prev.code) ? prev.code : (code || ''),
+          term: (prev && prev.term) ? prev.term : (term || ''),
+          instructor: (prev && prev.instructor) ? prev.instructor : '',
+          colorHex: (prev && prev.colorHex) ? prev.colorHex : colorHex,
+          termStart: (prev && prev.termStart) || null,
+          termEnd: (prev && prev.termEnd) || null,
+          meetingTimes: Array.isArray(prev && prev.meetingTimes) ? prev.meetingTimes : [],
+          meetingsBlockTime: !prev || prev.meetingsBlockTime !== false,
+          assessments: Array.isArray(prev && prev.assessments) ? prev.assessments : [],
+          workload: (prev && prev.workload) || { hoursPerWeek: 0, text: '' },
+          strategy: (prev && prev.strategy) || { summary: '', tips: [], examPrepDays: 0, readBeforeClass: false },
+          archived: !!(prev && prev.archived),
+          courseKeys: Array.from(new Set([...((prev && prev.courseKeys) || []).filter((k) => !canvasCourseRe.test(String(k))), key])),
+          sources: Array.from(new Set([...((prev && prev.sources) || []), 'canvas'])),
         });
-        courseMap.set(c.id, { id: key, name: c.name, course_color: c.course_color });
+        courseMap.set(cid, { id: key, name, colorHex });
+      }
+      // Remove legacy key shapes and restricted placeholder courses left by older builds.
+      for (const ex of before) {
+        const m = canvasCourseRe.exec(String(ex.id || ''));
+        if (!m) continue;
+        const cid = Number(m[1]);
+        const isOld = String(ex.id).toLowerCase() === oldCourseKey(host, cid).toLowerCase();
+        const placeholder = /^Course \d+$/i.test(String(ex.name || '').trim())
+          && !((ex.meetingTimes || []).length) && !((ex.assessments || []).length);
+        if (isOld || (!courseMap.has(cid) && placeholder)) Store.removeCourse(ex.id);
       }
     });
 
-    // 2. Assignments per course → cache → promote to Today's Tasks
-    const feed = Feeds.upsertFeed({
-      id: feedID(host),
+    // 2. Feed + assignments (with submission state) → cache → Today's Tasks
+    const fid = feedID(host);
+    Feeds.upsertFeed({
+      id: fid,
       source: 'ics',
       name: `Canvas · ${host}`,
       provider: 'canvas',
       groupKey: 'school',
       itemRole: 'events',
-      colorHex: Feeds.nextColor(),
       canvasHost: host,
       hasURL: false,
-      lastSyncedAt: new Date().toISOString(),
       lastError: null,
     });
 
     const allAsg = [];
     for (const [cid, course] of courseMap) {
       try {
-        const raw = await canvasGet(host, `/api/v1/courses/${cid}/assignments`, { per_page: '100' });
-        const asgs = Array.isArray(raw) ? raw : [raw];
+        const raw = await canvasGet(host, `/api/v1/courses/${cid}/assignments`, { per_page: '100', 'include[]': 'submission' });
+        const asgs = Array.isArray(raw) ? raw : (raw ? [raw] : []);
         for (const a of asgs) {
           if (!a || a.id == null) continue;
           const due = a.due_at ? new Date(a.due_at) : null;
+          const validDue = due && Number.isFinite(due.getTime()) ? due : null;
+          const sub = a.submission && typeof a.submission === 'object' ? a.submission : null;
           allAsg.push({
             id: `canvas:${host}:a${a.id}`,
             source: 'canvas',
-            feedID: feedID(host),
+            feedID: fid,
             course: course ? course.name : null,
             courseKey: courseKey(host, cid),
-            title: String(a.name || '').slice(0, 120),
+            title: String(a.name || 'Untitled assignment').slice(0, 120),
             due: a.due_at || null,
-            dueDay: dayOf(a.due_at),
-            dueMinutes: due ? due.getUTCHours() * 60 + due.getUTCMinutes() : null,
+            dueDay: validDue ? localDayOf(validDue) : null,
+            dueMinutes: validDue ? validDue.getHours() * 60 + validDue.getMinutes() : null,
             points: a.points_possible == null ? null : Number(a.points_possible),
             url: a.html_url || null,
             kind: classifyKind(a.name),
-            submitted: a.submitted_at != null ? true : null,
-            description: null,
+            submitted: submissionSubmitted(sub),
+            unlockDay: null,
+            description: plainText(a.description),
           });
         }
       } catch (e) {
+        if (e && e.message === 'canvas_unauthorized') throw e;
         console.warn(`Canvas: assignments for course ${cid} skipped`, e);
       }
     }
-    Assignments.replaceFeed(feedID(host), allAsg, { full: true });
+    Assignments.replaceFeed(fid, allAsg, { full: true });
     const actions = Assignments.refreshPromotions();
 
-    // 3. Upcoming events → calendar feed, assigned to courses
+    // 3. Calendar events (wide window; Canvas returns events, not assignments, with type=event)
     let eventsRaw = [];
     try {
-      eventsRaw = await canvasGet(host, '/api/v1/users/self/upcoming_events', { per_page: '100' });
+      const y = new Date().getFullYear();
+      eventsRaw = await canvasGet(host, '/api/v1/calendar_events', {
+        type: 'event',
+        start_date: `${y - 2}-01-01`,
+        end_date: `${y + 2}-12-31`,
+        per_page: '100',
+      });
     } catch (e) {
-      console.warn('Canvas: upcoming_events skipped', e);
+      if (e && e.message === 'canvas_unauthorized') throw e;
+      console.warn('Canvas: calendar_events skipped', e);
     }
-    const events = Array.isArray(eventsRaw) ? eventsRaw : [];
-    const evRecords = events.map((e) => {
-      if (!e) return null;
-      const m = e.context_code && /^course_(\d+)$/.exec(String(e.context_code));
-      const cid = m ? +m[1] : null;
-      const course = cid ? courseMap.get(cid) : null;
-      const start = e.start_at || e.start_date;
-      const end = e.end_at || e.end_date;
-      return {
-        id: `canvas:${host}:e${e.id}`,
+    const events = Array.isArray(eventsRaw) ? eventsRaw : (eventsRaw ? [eventsRaw] : []);
+    const nowIso = new Date().toISOString();
+    const evMap = new Map();
+    for (const e of events) {
+      if (!e || e.id == null) continue;
+      const ws = String(e.workflow_state || '').toLowerCase();
+      if (ws && ws !== 'active') continue;
+      if (e.hidden === true) continue;
+
+      const ctx = String(e.context_code || '');
+      const cm = /^course_(\d+)$/.exec(ctx);
+      const cid = cm ? Number(cm[1]) : null;
+      if (cid != null && !courseMap.has(cid)) continue;   // restricted or unknown course
+      const course = cid != null ? courseMap.get(cid) : null;
+
+      const allDay = !!e.all_day;
+      let start = null, end = null, startDay = null, endDay = null;
+      if (allDay) {
+        startDay = /^\d{4}-\d{2}-\d{2}$/.test(String(e.all_day_date || '')) ? String(e.all_day_date) : dayOf(e.start_at);
+        if (!startDay) continue;
+        const ed = dayOf(e.end_at);
+        endDay = ed && ed > startDay ? addDaysKey(ed, 1) : addDaysKey(startDay, 1);
+        start = localMidnightISO(startDay);
+        end = localMidnightISO(endDay);
+        if (!start || !end) continue;
+      } else {
+        start = e.start_at || e.start_date || null;
+        end = e.end_at || e.end_date || null;
+        if (!start || !Number.isFinite(Date.parse(start))) continue;
+        if (!end || !Number.isFinite(Date.parse(end)) || Date.parse(end) <= Date.parse(start)) {
+          end = new Date(Date.parse(start) + 30 * 60000).toISOString();
+        }
+      }
+
+      const id = `canvas:${host}:e${e.id}`;
+      if (evMap.has(id)) continue;
+      evMap.set(id, {
+        id,
         title: String(e.title || 'Untitled event').slice(0, 200),
-        start: start || null,
-        end: end || null,
-        allDay: !!e.all_day,
+        start,
+        end,
+        allDay,
+        startDay,
+        endDay,
         course: course ? course.name : null,
         courseID: course ? course.id : null,
-        colorHex: course && course.colorHex ? course.colorHex : null,
+        colorHex: (course && course.colorHex) || hexColor(e.context_color) || null,
         htmlLink: e.html_url || null,
         notes: e.description ? String(e.description).slice(0, 6000) : null,
-        location: e.location_name || null,
-        updatedAt: new Date().toISOString(),
-      };
-    }).filter(Boolean);
-    Feeds.replaceEvents(feedID(host), evRecords);
+        location: e.location_name || e.location_address || null,
+        updatedAt: e.updated_at || nowIso,
+      });
+    }
+    const evRecords = Array.from(evMap.values());
+    Feeds.replaceEvents(fid, evRecords);
+    Feeds.upsertFeed({ id: fid, lastSyncedAt: new Date().toISOString(), lastError: null });
     if (typeof CalendarView !== 'undefined' && typeof CalendarView.render === 'function') CalendarView.render();
 
     return {
       host,
-      courses: courses.length,
+      courses: courseMap.size,
       assignments: allAsg.length,
       tasks: actions.length,
       events: evRecords.length,

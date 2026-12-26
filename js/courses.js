@@ -167,6 +167,8 @@ const Courses = (() => {
       const updates = [];
       for (const c of list()) {
         const next = clone(c);
+        next.courseKeys = Array.isArray(next.courseKeys) ? next.courseKeys : [];
+        next.assessments = Array.isArray(next.assessments) ? next.assessments : [];
         let changed = false;
         for (const a of byCourse.get(c.id) || []) {
           if (a.kind === 'key' && !next.courseKeys.map(lower).includes(lower(a.courseKey))) { next.courseKeys.push(lower(a.courseKey)); changed = true; }

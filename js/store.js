@@ -162,8 +162,8 @@ const Store = (() => {
     coachMonthlyBudgetUSD: 5,
     coachRealisticDays: true,
     coachSendEventTitles: false,
-    // ── canvas (REST API, linked via the local proxy) ──
-    canvasDomain: '',   // the linked Canvas host, e.g. school.instructure.com
+    // ── canvas (REST API, linked via the local or cloud proxy) ──
+    canvasDomain: 'athenian.instructure.com',   // the linked Canvas host, e.g. school.instructure.com
   };
 
   // SPEC §1.2.4 CalendarState + SPEC-V2 §4.3 / v2-calendar §3.2 / v2-ai §2.2 additions.

@@ -72,6 +72,7 @@ CANVAS_PATHS = [
     re.compile(r"^/api/v1/courses/\d{1,15}$"),
     re.compile(r"^/api/v1/courses/\d{1,15}/assignments$"),
     re.compile(r"^/api/v1/courses/\d{1,15}/assignment_groups$"),
+    re.compile(r"^/api/v1/calendar_events$"),
 ]
 CANVAS_HOST_RE = re.compile(r"^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)+$")
 
