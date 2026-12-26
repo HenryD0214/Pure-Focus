@@ -28,8 +28,8 @@ Safety limits on every upstream fetch
   * Redirects are followed manually (max 3) and every hop is re-validated.
   * Timeouts: 6 s connect, 20 s total. Size cap: 10 MB (ICS), 4 MB per Canvas page, 10 pages.
   * ICS bodies must start with BEGIN:VCALENDAR (after BOM/whitespace); HTML is rejected.
-  * Local-only callers: Host must be localhost/127.0.0.1/[::1]:<port>, the X-PF-Proxy: 1 header is
-    required (forces a CORS preflight that this server refuses), Origin/Sec-Fetch-Site must be same-origin.
+  * Callers: Host must be localhost/127.0.0.1/[::1]:<port>, the X-PF-Proxy: 1 header is required
+    (forces a CORS preflight). CORS is granted only to the local preview and https://purefocus.me.
   * Query strings (they contain secret feed tokens) are never logged.
 """
 
@@ -447,13 +447,42 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                 pass
         return True
 
+    def _cors_origin(self):
+        """Echo the Origin only for Pure Focus pages: local preview or the hosted site."""
+        origin = (self.headers.get("Origin") or "").strip()
+        if not origin:
+            return ""
+        low = origin.lower()
+        if low in ("https://purefocus.me", "https://www.purefocus.me"):
+            return origin
+        if re.match(r"^http://(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$", low):
+            return origin
+        return ""
+
+    def _cors_headers(self):
+        origin = self._cors_origin()
+        if not origin:
+            return {}
+        hdrs = {
+            "Access-Control-Allow-Origin": origin,
+            "Vary": "Origin",
+            "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
+            "Access-Control-Allow-Headers": "X-PF-Proxy, Content-Type, X-PF-If-None-Match",
+            "Access-Control-Max-Age": "600",
+        }
+        if self.headers.get("Access-Control-Request-Private-Network") == "true":
+            hdrs["Access-Control-Allow-Private-Network"] = "true"
+        return hdrs
+
     def _json(self, status, obj, extra=None):
         body = json.dumps(obj).encode("utf-8")
         self.send_response(status)
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Cache-Control", "no-store")
         self.send_header("Content-Length", str(len(body)))
-        for k, v in (extra or {}).items():
+        headers = self._cors_headers()
+        headers.update(extra or {})
+        for k, v in headers.items():
             if v:
                 self.send_header(k, v)
         self.end_headers()
@@ -467,20 +496,18 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         self._json(err.http_status, payload)
 
     def _guard(self):
-        """Only same-origin pages served by this process may call /__pf/*."""
+        """Only Pure Focus pages (hosted or local preview) may call /__pf/*."""
         port = self.server.server_address[1]
         allowed_hosts = {"localhost:%d" % port, "127.0.0.1:%d" % port, "[::1]:%d" % port}
-        allowed_origins = {"http://" + h for h in allowed_hosts}
         if (self.headers.get("Host") or "").lower() not in allowed_hosts:
-            # Local preview only: raise ProxyError(403, "forbidden", "Open Pure Focus at http://localhost:%d/." % port)
             raise ProxyError(403, "forbidden", "Open Pure Focus at https://purefocus.me/.")
         if self.headers.get("X-PF-Proxy") != "1":
             raise ProxyError(403, "forbidden", "Missing X-PF-Proxy header.")
         origin = self.headers.get("Origin")
-        if origin and origin.lower() not in allowed_origins:
+        if origin and not self._cors_origin():
             raise ProxyError(403, "forbidden", "Cross-site requests aren't allowed.")
         site = self.headers.get("Sec-Fetch-Site")
-        if site and site not in ("same-origin", "none"):
+        if site and site not in ("same-origin", "none") and not self._cors_origin():
             raise ProxyError(403, "forbidden", "Cross-site requests aren't allowed.")
         if not self.server.rate.allow():
             raise ProxyError(429, "rate_limited", "Too many calendar requests. Try again in a minute.")
@@ -493,8 +520,18 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         return not any(seg.startswith(".") for seg in path.split("/") if seg)
 
     # -- verbs --
-    def do_OPTIONS(self):  # no CORS, ever
-        self._json(403, {"error": "forbidden", "message": "Cross-site requests aren't allowed."})
+    def do_OPTIONS(self):
+        """CORS preflight: only for Pure Focus pages (local preview or https://purefocus.me)."""
+        port = self.server.server_address[1]
+        allowed_hosts = {"localhost:%d" % port, "127.0.0.1:%d" % port, "[::1]:%d" % port}
+        if (self.headers.get("Host") or "").lower() not in allowed_hosts or not self._cors_origin():
+            self._json(403, {"error": "forbidden", "message": "Cross-site requests aren't allowed."})
+            return
+        self.send_response(204)
+        self.send_header("Content-Length", "0")
+        for k, v in self._cors_headers().items():
+            self.send_header(k, v)
+        self.end_headers()
 
     def do_HEAD(self):
         if self.path.startswith("/__pf/") or not self._static_ok():
@@ -673,7 +710,9 @@ def main(argv=None):
     srv = Server(("127.0.0.1", args.port), args.root)
     # Local preview only: url = "http://localhost:%d/" % args.port
     url = "https://purefocus.me/"
-    print("Pure Focus is hosted at %s  (app: %sapp.html)  ·  Ctrl-C stops the local proxy" % (url, url))
+    print("Pure Focus is hosted at %s  (app: %sapp.html)" % (url, url))
+    print("Local proxy listening on http://127.0.0.1:%d — keep this running while you use the site." % args.port)
+    print("If your browser asks to allow local network access for purefocus.me, click Allow.")
     if not srv.tls_ok:
         print("Warning: no HTTPS root certificates found, so calendar links can't load.\n"
               "Run /Applications/Python 3.x/Install Certificates.command, or start with /usr/bin/python3 serve.py")

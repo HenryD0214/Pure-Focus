@@ -319,7 +319,7 @@ async function proxyCanvas(host: string, token: string, path: string, query: Rec
     }
   }
   const deadline = Date.now() + TOTAL_TIMEOUT_MS;
-  let next = url.toString();
+  let next: string | null = url.toString();
   let pages = 0;
   const all: any[] = [];
   while (next && pages < 10) {

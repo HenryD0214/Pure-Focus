@@ -35,12 +35,14 @@ const CanvasAPI = (() => {
   const LOCAL_PROXY = '/__pf/canvas';
   const LOCAL_LINK = '/__pf/canvas/link';
   const HEALTH = '/__pf/health';
+  const LOCAL_PORTS = [8765];                    // serve.py default port
   const K_KEY = 'purefocus.canvas.key';          // token (localStorage, cloud/direct modes only)
   const K_PROXY = 'purefocus.canvas.proxyURL';   // optional cloud proxy URL override
   const DEFAULT_HOST = 'athenian.instructure.com';
 
   let mode = null;           // 'cloud' | 'local' | 'direct' | 'none' (set by probe())
-  let proxyURL = null;       // cloud proxy URL or LOCAL_PROXY
+  let proxyURL = null;       // cloud proxy URL or local proxy URL
+  let localBase = '';        // origin of the local serve.py helper ('' = same origin)
   let manualProxyURL = null; // user-entered Edge Function URL (localStorage)
   let hosts = [];            // linked Canvas hosts (local proxy mode, from /__pf/health)
   let cardEl = null;         // settings card slot element (for re-render)
@@ -128,10 +130,10 @@ const CanvasAPI = (() => {
 
   function friendlyError(err) {
     const m = (err && err.message) || '';
-    if (m === 'canvas_cors') return 'Canvas blocked this browser from calling its API. Run python3 serve.py locally, or deploy the calendar-proxy function.';
+    if (m === 'canvas_cors') return 'Canvas blocked this browser from calling its API. Start the local helper with “python3 serve.py” and keep it running. If your browser asks to allow local network access for purefocus.me, click Allow — then reload. Or deploy the calendar-proxy function.';
     if (m === 'canvas_unauthorized') return 'Canvas rejected that token. Generate a new one in Canvas › Account › Settings.';
     if (m === 'canvas_not_linked') return 'Link Canvas first.';
-    if (m === 'canvas_offline') return 'The local Canvas helper isn’t responding. Run python3 serve.py and reload.';
+    if (m === 'canvas_offline') return 'The local Canvas helper isn’t responding. Start “python3 serve.py” and keep it running, then reload.';
     if (m === 'canvas_proxy_unreachable') return 'Couldn’t reach the Canvas proxy. Check your connection or the proxy URL.';
     return m || 'Something went wrong with Canvas.';
   }
@@ -139,6 +141,8 @@ const CanvasAPI = (() => {
   // ── proxy detection (manual → local → cloud → direct) ──────────────
   // Re-checks every call. The local helper is tried first so a broken or
   // slow cloud function never gets in the way when serve.py is running.
+  // On the hosted site (https://purefocus.me) serve.py runs on 127.0.0.1;
+  // it allows that origin through CORS, so no localhost page is required.
   async function pingProxy(base) {
     if (!base) return false;
     try {
@@ -171,6 +175,55 @@ const CanvasAPI = (() => {
     return null;
   }
 
+  // Candidate origins for the local serve.py helper. '' is the current page
+  // (works when the app is opened at http://localhost:<port>/app.html). The
+  // hosted site has no /__pf endpoints, so it only probes 127.0.0.1.
+  function localCandidates() {
+    const bases = [];
+    let pageOrigin = '';
+    try {
+      if (typeof location !== 'undefined' && location.origin && location.origin !== 'null') pageOrigin = location.origin;
+    } catch (_) {}
+    const hosted = /^https:\/\/(www\.)?purefocus\.me$/i.test(pageOrigin);
+    if (!hosted) bases.push('');
+    for (const port of LOCAL_PORTS) {
+      const base = `http://127.0.0.1:${port}`;
+      if (base !== pageOrigin) bases.push(base);
+    }
+    return bases;
+  }
+
+  async function pingLocal(base) {
+    try {
+      const r = await fetch(base + HEALTH, { headers: { 'X-PF-Proxy': '1' }, cache: 'no-store' });
+      if (!r.ok) return null;
+      const j = await r.json().catch(() => null);
+      if (j && j.app === 'purefocus' && j.proxy === true) {
+        return {
+          base,
+          hosts: Array.isArray(j.canvasHosts) ? j.canvasHosts.map(normalizeHost).filter(Boolean) : [],
+        };
+      }
+    } catch (_) { /* helper not running / not reachable */ }
+    return null;
+  }
+
+  async function findLocal() {
+    const bases = localCandidates();
+    const isLocalPage = /^http:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/i.test(
+      (() => { try { return location.origin; } catch (_) { return ''; } })()
+    );
+    if (isLocalPage) {
+      // Same-origin first: no CORS preflight, and no noisy probes on other ports.
+      const same = await pingLocal('');
+      if (same) return same;
+    }
+    const rest = isLocalPage ? bases.slice(1) : bases;
+    const hits = await Promise.all(rest.map((b) => pingLocal(b)));
+    for (const hit of hits) if (hit) return hit;
+    return null;
+  }
+
   async function probe() {
     if (typeof fetch === 'undefined') { mode = 'none'; return mode; }
 
@@ -185,20 +238,15 @@ const CanvasAPI = (() => {
       return mode;
     }
 
-    // 1. Local proxy (serve.py on localhost) — preferred when present
-    try {
-      const r = await fetch(HEALTH, { headers: { 'X-PF-Proxy': '1' }, cache: 'no-store' });
-      if (r.ok) {
-        let j = null;
-        try { j = await r.json(); } catch (_) { j = null; }
-        if (j && j.app === 'purefocus' && j.proxy === true) {
-          hosts = Array.isArray(j.canvasHosts) ? j.canvasHosts.map(normalizeHost).filter(Boolean) : [];
-          proxyURL = LOCAL_PROXY;
-          mode = 'local';
-          return mode;
-        }
-      }
-    } catch (_) { /* static host / server down */ }
+    // 1. Local proxy (serve.py) — same origin, or 127.0.0.1 from the hosted site
+    const local = await findLocal();
+    if (local) {
+      localBase = local.base;
+      hosts = local.hosts;
+      proxyURL = localBase + LOCAL_PROXY;
+      mode = 'local';
+      return mode;
+    }
 
     // 2. Cloud proxy (Supabase Edge Function "calendar-proxy")
     const cloudURL = cloudURLFromConfig();
@@ -231,7 +279,7 @@ const CanvasAPI = (() => {
   async function refreshHosts() {
     if (mode !== 'local') return;
     try {
-      const r = await fetch(HEALTH, { headers: { 'X-PF-Proxy': '1' }, cache: 'no-store' });
+      const r = await fetch(localBase + HEALTH, { headers: { 'X-PF-Proxy': '1' }, cache: 'no-store' });
       if (r.ok) {
         const j = await r.json();
         if (Array.isArray(j.canvasHosts)) hosts = j.canvasHosts.map(normalizeHost).filter(Boolean);
@@ -312,7 +360,7 @@ const CanvasAPI = (() => {
     }
     let r;
     try {
-      r = await fetch(`${LOCAL_PROXY}?${qs}`, { headers: { 'X-PF-Proxy': '1' }, cache: 'no-store' });
+      r = await fetch(`${localBase}${LOCAL_PROXY}?${qs}`, { headers: { 'X-PF-Proxy': '1' }, cache: 'no-store' });
     } catch (_) {
       throw new Error('canvas_offline');
     }
@@ -366,7 +414,7 @@ const CanvasAPI = (() => {
     if (mode === 'local') {
       let r;
       try {
-        r = await fetch(LOCAL_LINK, {
+        r = await fetch(`${localBase}${LOCAL_LINK}`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', 'X-PF-Proxy': '1' },
           body: JSON.stringify({ host, token }),
@@ -426,7 +474,7 @@ const CanvasAPI = (() => {
     if (mode === 'local') {
       let r;
       try {
-        r = await fetch(`${LOCAL_LINK}?host=${encodeURIComponent(host)}`, {
+        r = await fetch(`${localBase}${LOCAL_LINK}?host=${encodeURIComponent(host)}`, {
           method: 'DELETE', headers: { 'X-PF-Proxy': '1' },
         });
       } catch (_) { throw new Error('canvas_offline'); }
@@ -558,10 +606,10 @@ const CanvasAPI = (() => {
       const hint = document.createElement('p');
       hint.className = 'muted-note';
       hint.textContent = isLocal
-        ? 'Paste an access token from Canvas › Account › Settings › New Access Token. The local helper (serve.py) checks it and keeps it on this computer, never in your browser.'
+        ? 'Paste an access token from Canvas › Account › Settings › New Access Token. The local helper (serve.py) checks it and keeps it on this computer, never in your browser. Keep “python3 serve.py” running while you use the site.'
         : isCloud
         ? 'Paste an access token from Canvas › Account › Settings › New Access Token. The proxy function calls Canvas for you.'
-        : 'Paste an access token from Canvas › Account › Settings › New Access Token. No proxy was found, so the token stays in this browser and Canvas may block direct requests.';
+        : 'Paste an access token from Canvas › Account › Settings › New Access Token. No proxy was found: start the local helper with “python3 serve.py” and keep it running, allow local network access if your browser asks, then reload (or deploy the calendar-proxy function). Direct browser calls to Canvas are usually blocked.';
       card.appendChild(hint);
 
       const form = document.createElement('form');
