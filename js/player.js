@@ -358,7 +358,7 @@ const Player = (() => {
 
     main.addEventListener('click', () => (popover && popover.anchor === pill.main ? closeCard() : openCard(pill.main)));
     pp.addEventListener('click', () => { Audio.unlock(); Audio.toggleMusic(); });
-    next.addEventListener('click', () => Audio.nextMusic());
+    next.addEventListener('click', () => { try { if (typeof Tunes !== 'undefined') Tunes.stop(); } catch (_) {} Audio.nextMusic(); });
     like.addEventListener('click', () => { const t = Audio.currentTrack(); if (t) Audio.like(t.id, !Audio.isLiked(t.id)); });
     renderPill(false);
   }
@@ -486,8 +486,8 @@ const Player = (() => {
     attachEq(eq);
 
     pp.addEventListener('click', () => playPause());
-    prev.addEventListener('click', () => Audio.previousMusic());
-    next.addEventListener('click', () => Audio.nextMusic());
+    prev.addEventListener('click', () => { try { if (typeof Tunes !== 'undefined') Tunes.stop(); } catch (_) {} Audio.previousMusic(); });
+    next.addEventListener('click', () => { try { if (typeof Tunes !== 'undefined') Tunes.stop(); } catch (_) {} Audio.nextMusic(); });
     like.addEventListener('click', () => { const t = Audio.currentTrack(); if (t) Audio.like(t.id, !Audio.isLiked(t.id)); });
     ban.addEventListener('click', () => {
       const t = Audio.currentTrack();
@@ -519,6 +519,7 @@ const Player = (() => {
 
   // ▶ / ❚❚ everywhere (dock, card): first click always plays — inside the gesture (Safari).
   function playPause() {
+    try { if (typeof Tunes !== 'undefined' && Tunes.isPlaying && Tunes.isPlaying()) { Tunes.stop(); return; } } catch (_) {}
     Audio.unlock();
     if (!Audio.source()) Audio.setSource(defaultSource());
     Audio.toggleMusic();
@@ -534,8 +535,14 @@ const Player = (() => {
           return { id: `station:${s.id}`, title: s.title, sub: s.subtitle, icon: meta.icon || '', art: meta.art || [], premium: !!meta.premium };
         })
       : Audio.genres().map((g) => ({ id: g.name, title: g.title, sub: `${g.tracks.length} tracks`, icon: g.icon || '', art: g.art || [], premium: !!g.premium }));
-    list.push({ id: 'tune', title: 'Tunes', sub: 'Color tones & beats', icon: 'binaural', art: ['#8B5CF6', '#22D3EE'], premium: false });
-    return list;
+    // Replace the Binaural genre/station with the Tune Library (looping presets + custom generator).
+    const filtered = list.filter((x) => {
+      const id = String(x.id || '');
+      const title = String(x.title || '').toLowerCase();
+      return id !== 'Binaural' && id !== 'station:binaural' && !title.includes('binaural focus lab');
+    });
+    filtered.push({ id: 'tune', title: 'Tunes', sub: 'Looping tones & beats', icon: 'binaural', art: ['#8B5CF6', '#22D3EE'], premium: false });
+    return filtered;
   }
 
   function lockedChip() {
@@ -575,7 +582,11 @@ const Player = (() => {
         b.addEventListener('click', () => {
           if (isLocked) { try { PremiumGate.openPro(); } catch (_) {} return; }
           if (s.id === 'tune') {
-            try { Tunes.toggle(); } catch (_) {}
+            try {
+              Tunes.toggle();
+              const open = Tunes.isOpen && Tunes.isOpen();
+              b.setAttribute('aria-pressed', String(open));
+            } catch (_) {}
             return;
           }
           try { if (typeof Tunes !== 'undefined') Tunes.stop(); } catch (_) {}
@@ -587,13 +598,19 @@ const Player = (() => {
       }
     }
     const cur = Audio.source();
-    c.stationsRow.querySelectorAll('.pf-chip').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.id === cur)));
+    const tuneOpen = (typeof Tunes !== 'undefined' && Tunes.isOpen) ? Tunes.isOpen() : false;
+    c.stationsRow.querySelectorAll('.pf-chip').forEach((b) => {
+      if (b.dataset.id === 'tune') b.setAttribute('aria-pressed', String(tuneOpen));
+      else b.setAttribute('aria-pressed', String(b.dataset.id === cur));
+    });
   }
 
   function renderCard(c, animate) {
+    try { if (typeof Tunes !== 'undefined' && Tunes.syncVolumeFromApp) Tunes.syncVolumeFromApp(); } catch (_) {}
     const t = Audio.currentTrack();
-    const playing = Audio.isMusicPlaying();
-    c.root.classList.toggle('is-empty', !t);
+    const tunePlaying = (typeof Tunes !== 'undefined' && Tunes.isPlaying) ? Tunes.isPlaying() : false;
+    const playing = Audio.isMusicPlaying() || tunePlaying;
+    c.root.classList.toggle('is-empty', !t && !tunePlaying);
     if (t) {
       swapText(c.titles, [t.title || 'Untitled', t.artist || ''], animate);
       setArt(c.art, t, animate);
