@@ -541,7 +541,7 @@ const Player = (() => {
       const title = String(x.title || '').toLowerCase();
       return id !== 'Binaural' && id !== 'station:binaural' && !title.includes('binaural focus lab');
     });
-    filtered.push({ id: 'tune', title: 'Tunes', sub: 'Looping tones & beats', icon: 'binaural', art: ['#8B5CF6', '#22D3EE'], premium: false });
+    filtered.push({ id: 'tune', title: 'Focus Tones', sub: 'Continuous focus sounds', icon: 'binaural', art: ['#7C6CF2', '#4EC7B5'], premium: false });
     return filtered;
   }
 
@@ -560,7 +560,7 @@ const Player = (() => {
         const isLocked = !!(s.premium && locked);
         const title = isLocked ? `Focus Pro · ${s.sub || s.title}` : (s.sub || s.title);
         const b = el('button', `pf-chip${s.premium ? ' pf-chip--pro' : ''}`, {
-          type: 'button', 'data-id': s.id, title, 'aria-pressed': 'false',
+          type: 'button', 'data-id': s.id, title, 'aria-pressed': 'false', 'aria-expanded': s.id === 'tune' ? 'false' : undefined,
           'aria-label': isLocked ? `${s.title}, Focus Pro` : s.title,
         });
         if (Array.isArray(s.art) && s.art.length) {
@@ -586,6 +586,7 @@ const Player = (() => {
               Tunes.toggle();
               const open = Tunes.isOpen && Tunes.isOpen();
               b.setAttribute('aria-pressed', String(open));
+              b.setAttribute('aria-expanded', String(open));
             } catch (_) {}
             return;
           }
@@ -600,8 +601,10 @@ const Player = (() => {
     const cur = Audio.source();
     const tuneOpen = (typeof Tunes !== 'undefined' && Tunes.isOpen) ? Tunes.isOpen() : false;
     c.stationsRow.querySelectorAll('.pf-chip').forEach((b) => {
-      if (b.dataset.id === 'tune') b.setAttribute('aria-pressed', String(tuneOpen));
-      else b.setAttribute('aria-pressed', String(b.dataset.id === cur));
+      if (b.dataset.id === 'tune') {
+        b.setAttribute('aria-pressed', String(tuneOpen));
+        b.setAttribute('aria-expanded', String(tuneOpen));
+      } else b.setAttribute('aria-pressed', String(b.dataset.id === cur));
     });
   }
 
