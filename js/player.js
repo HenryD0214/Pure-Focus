@@ -541,7 +541,7 @@ const Player = (() => {
       const title = String(x.title || '').toLowerCase();
       return id !== 'Binaural' && id !== 'station:binaural' && !title.includes('binaural focus lab');
     });
-    filtered.push({ id: 'tune', title: 'Focus Tones', sub: 'Continuous focus sounds', icon: 'binaural', art: ['#7C6CF2', '#4EC7B5'], premium: false });
+    filtered.push({ id: 'tune', title: 'Focus Tones', sub: 'Looping focus sounds', icon: 'binaural', art: ['#7C6CF2', '#4EC7B5'], premium: false });
     return filtered;
   }
 

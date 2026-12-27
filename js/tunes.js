@@ -390,16 +390,10 @@ const Tunes = (() => {
   function syncUI() {
     if (!panel) return;
     const now = panel.querySelector('.pf-tune-now');
-    const sub = panel.querySelector('.pf-tune-now-sub');
     if (now) {
-      if (loadingId) now.textContent = 'Loading tune…';
-      else if (playing && current) now.textContent = current.title;
-      else now.textContent = 'Choose a focus sound';
-    }
-    if (sub) {
-      if (loadingId) sub.textContent = 'Getting it ready to loop seamlessly.';
-      else if (playing && current) sub.textContent = current.subtitle || 'Playing continuously';
-      else sub.textContent = 'Loops continuously until you stop it.';
+      if (loadingId) now.textContent = 'Loading…';
+      else if (playing && current) now.textContent = current.title + ' · looping';
+      else now.textContent = 'Pick a sound · loops continuously';
     }
     // update cards
     panel.querySelectorAll('.pf-tune-card').forEach((card) => {
@@ -409,8 +403,6 @@ const Tunes = (() => {
       card.classList.toggle('is-playing', isActive);
       card.classList.toggle('is-loading', isLoading);
       card.setAttribute('aria-pressed', String(isActive));
-      const status = card.querySelector('.pf-tune-card-status');
-      if (status) status.textContent = isLoading ? 'Loading…' : (isActive ? 'Playing' : 'Play');
       const playIcon = card.querySelector('.pf-tune-playicon');
       if (playIcon) { playIcon.textContent = ''; playIcon.appendChild(icon(isActive ? 'pause' : 'play')); }
     });
@@ -434,22 +426,21 @@ const Tunes = (() => {
 
   function renderSettings(container) {
     const bar = el('div', 'pf-tune-settings');
-    const volWrap = el('label', 'pf-tune-setting');
-    volWrap.append(el('span', 'pf-tune-setting-label', { text: 'Volume' }));
+    const volWrap = el('label', 'pf-tune-setting pf-tune-setting-vol');
+    volWrap.append(el('span', 'pf-tune-setting-label', { text: 'Vol' }));
     const vol = el('input', 'pf-tune-range', { type: 'range', min: '0', max: '100', value: String(Math.round(settings.volume * 100)), 'aria-label': 'Tune volume' });
-    const volOut = el('span', 'pf-tune-setting-val', { text: `${Math.round(settings.volume * 100)}%` });
     vol.addEventListener('input', () => {
       setMasterVolume(Number(vol.value) / 100);
-      volOut.textContent = `${vol.value}%`;
+      vol.title = `${vol.value}%`;
     });
-    volWrap.append(vol, volOut);
+    volWrap.append(vol);
     bar.appendChild(volWrap);
 
     const stopWrap = el('label', 'pf-tune-setting pf-tune-setting-check');
     const chk = el('input', '', { type: 'checkbox' });
     chk.checked = settings.stopOnSessionEnd;
     chk.addEventListener('change', () => { settings.stopOnSessionEnd = chk.checked; });
-    stopWrap.append(chk, el('span', '', { text: 'Stop when focus ends' }));
+    stopWrap.append(chk, el('span', '', { text: 'Stop at session end' }));
     bar.appendChild(stopWrap);
     container.appendChild(bar);
   }
@@ -462,9 +453,6 @@ const Tunes = (() => {
     err.hidden = true;
     content.appendChild(err);
 
-    const cat = CATEGORIES.find((c) => c.id === category);
-    const hint = el('p', 'pf-tune-hint-top', { text: cat ? cat.hint : '' });
-    content.appendChild(hint);
     renderSettings(content);
 
     if (category === 'custom') { renderCustom(content); syncUI(); return; }
@@ -497,7 +485,6 @@ const Tunes = (() => {
       const playIcon = el('span', 'pf-tune-playicon');
       playIcon.appendChild(icon('play'));
       action.appendChild(playIcon);
-      action.append(el('span', 'pf-tune-card-status', { text: 'Play' }));
 
       card.append(art, body, action);
       card.addEventListener('click', () => playPreset(p));
@@ -626,10 +613,8 @@ const Tunes = (() => {
 
     const head = el('div', 'pf-tune-head');
     const titleWrap = el('div', 'pf-tune-head-left');
-    titleWrap.append(el('div', 'pf-tune-kicker', { text: 'Tune Library' }));
-    titleWrap.append(el('h3', 'pf-tune-title', { text: 'Focus sounds' }));
-    titleWrap.append(el('div', 'pf-tune-now', { text: 'Choose a focus sound' }));
-    titleWrap.append(el('div', 'pf-tune-now-sub', { text: 'Loops continuously until you stop it.' }));
+    titleWrap.append(el('span', 'pf-tune-title', { text: 'Focus tones' }));
+    titleWrap.append(el('span', 'pf-tune-now', { text: 'Choose a sound' }));
     const closeBtn = el('button', 'pf-tune-close', { type: 'button', 'aria-label': 'Close tune library' });
     closeBtn.appendChild(icon('close'));
     closeBtn.addEventListener('click', close);
