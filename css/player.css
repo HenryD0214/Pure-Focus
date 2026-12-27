@@ -930,7 +930,7 @@ html.pf-dock-on #player-pill-root { display: none !important; }
 .pf-tune-link:hover { color: inherit; text-decoration: underline; }
 
 @media (max-width: 420px) {
-  .pf-tune-content { max-height: 140px; }
+  .pf-tune-content { max-height: 120px; }
   .pf-tune-setting-vol { flex: 1 1 120px; }
   .pf-tune-setting-vol .pf-tune-range { width: 100%; flex: 1; }
   .pf-tune-sub { display: none; }
