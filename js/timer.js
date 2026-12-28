@@ -169,10 +169,19 @@ const Timer = (() => {
     Audio.startTicking();
     if (mode === 'focus') {
       Audio.startAmbience();
-      Audio.playMusic(null);
+      // An active Focus Tone is the session music — don't start the music library on top of it.
+      if (!focusTuneActive()) Audio.playMusic(null);
     }
     loop();
     render();
+  }
+
+  // True when a Focus Tone is the active sound. Focus Tones play through Web Audio and
+  // must keep the focus session's music — starting the music library on top of (or instead
+  // of) an active tune would swap the study sound for a library track.
+  function focusTuneActive() {
+    try { return typeof Tunes !== 'undefined' && Tunes.isPlaying && (Tunes.isPlaying() || (Tunes.isPaused && Tunes.isPaused())); }
+    catch (_) { return false; }
   }
 
   /* pause() — or pause({rewind}): after pausing, move `rewind` seconds of

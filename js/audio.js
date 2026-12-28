@@ -188,7 +188,11 @@ const Audio = (() => {
       const pr = M.pendingResume;
       M.pendingResume = null;
       if (!catalogue.length) setStatus('error', 'The music library couldn’t load.');
-      else if (pr.play || timerFocusRunning()) playMusic(pr.trackId || null);
+      else if (pr.play || timerFocusRunning()) {
+        // An active Focus Tone is the session music — don't start the library for it.
+        const tuneOn = typeof Tunes !== 'undefined' && Tunes.isPlaying && (Tunes.isPlaying() || (Tunes.isPaused && Tunes.isPaused()));
+        if (!tuneOn) playMusic(pr.trackId || null);
+      }
     }
     emit('music', musicPayload());
   }

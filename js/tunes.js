@@ -349,10 +349,15 @@ const Tunes = (() => {
     node._t = setTimeout(() => { if (node) node.hidden = true; }, 3000);
   }
 
+  // Name the custom sound after what it actually is, e.g. "Custom Focus - 250Hz Sawtooth"
+  // (or "Custom Focus - 10Hz Beat on 220Hz" for binaural/pulse modes) so it is a distinct,
+  // recognisable music category in the focus insights.
   function customTitle() {
-    if (custom.mode === 'tone') return 'Custom Tone';
-    if (custom.mode === 'binaural') return 'Custom Focus Beat';
-    return 'Custom Pulse';
+    const wave = String(custom.wave || 'sine');
+    const waveLabel = wave.charAt(0).toUpperCase() + wave.slice(1);
+    if (custom.mode === 'tone') return `Custom Focus - ${custom.freq}Hz ${waveLabel}`;
+    if (custom.mode === 'binaural') return `Custom Focus - ${custom.beat}Hz Beat on ${custom.freq}Hz`;
+    return `Custom Focus - ${custom.beat}Hz Pulse on ${custom.freq}Hz`;
   }
   function customSubtitle() {
     if (custom.mode === 'tone') return `${custom.freq} Hz · ${custom.wave} · continuous`;
