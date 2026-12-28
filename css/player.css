@@ -820,13 +820,14 @@ html.pf-dock-on #player-pill-root { display: none !important; }
 .pf-tune-tabs {
   display: flex; gap: 6px; padding: 6px 10px 0; overflow-x: auto; overflow-y: hidden;
   scrollbar-width: none; -webkit-overflow-scrolling: touch;
+  min-width: 0;
 }
 .pf-tune-tabs::-webkit-scrollbar { display: none; }
 .pf-tune-tab {
   border: 1px solid rgba(127,127,127,.18); border-radius: 999px;
   background: transparent; color: var(--text-secondary, rgba(255,255,255,.72));
   padding: 6px 10px; font-size: 12px; font-weight: 600; cursor: pointer;
-  white-space: nowrap; flex: 0 0 auto; transition: background .15s ease, color .15s ease, border-color .15s ease;
+  white-space: nowrap; flex: 0 0 auto; min-width: 0; transition: background .15s ease, color .15s ease, border-color .15s ease;
 }
 .pf-tune-tab:hover { background: rgba(127,127,127,.10); color: inherit; }
 .pf-tune-tab.is-active {
