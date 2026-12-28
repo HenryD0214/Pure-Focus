@@ -26,7 +26,7 @@
      stopMusic toggleMusic nextMusic previousMusic previewMusic seekMusic musicElapsed
      musicDuration musicProgress currentTrack isMusicPlaying setMusicVolume setAmbienceVolume
      setEnabled isEnabled
-     unlock stations source setSource upNext like isLiked level duck sessionMusicGenre credits playShot
+     unlock stations source setSource upNext like isLiked level duck sessionMusicGenre sessionMusicStats setTuneCategory credits playShot
      extras: genreInfo(id) sourceInfo(s) clearHistory() stopPreview() isLoading() catalogueVersion()
    Store bus events: 'music' {track, playing, source} · 'music:progress' {elapsed, duration, progress}
      (4 Hz while visible) · 'music:upnext' {track} · 'music:transition' {from, to, overlap} ·
@@ -1499,8 +1499,34 @@ const Audio = (() => {
 
   let sessionLog = new Map();
   let lastAccrue = 0;
+  // Focus Tones (js/tunes.js) play through Web Audio rather than an <audio> deck, so they
+  // accrue into the same session genre log under the 'Focus Tones' music category.
+  const TUNE_CATEGORY = 'Focus Tones';
+  let tuneCategory = '';
+  let tuneTitle = '';
+  let lastTuneAccrue = 0;
+  let tuneTimer = 0;
+
+  function accrueTuneLog() {
+    const now = Date.now();
+    if (tuneCategory && lastTuneAccrue) {
+      const dt = Math.min(120, Math.max(0, (now - lastTuneAccrue) / 1000));
+      if (dt > 0) sessionLog.set(tuneCategory, (sessionLog.get(tuneCategory) || 0) + dt);
+    }
+    lastTuneAccrue = tuneCategory ? now : 0;
+  }
+
+  function setTuneCategory(category, title) {
+    accrueTuneLog();
+    tuneCategory = category ? String(category) : '';
+    tuneTitle = title ? String(title) : '';
+    lastTuneAccrue = tuneCategory ? Date.now() : 0;
+    clearInterval(tuneTimer);
+    if (tuneCategory) tuneTimer = setInterval(accrueTuneLog, 1000);
+  }
 
   function accrueLog() {
+    accrueTuneLog();
     const now = Date.now();
     if (M.playing && !M.deferred && M.track && lastAccrue) {
       const dt = Math.min(120, Math.max(0, (now - lastAccrue) / 1000));
@@ -1516,7 +1542,7 @@ const Audio = (() => {
     const log = Array.from(sessionLog.entries()).map(([genre, seconds]) => ({ genre, seconds }));
     let seconds = 0;
     for (const e of log) seconds += Math.max(0, Number(e.seconds) || 0);
-    return { genre: PFSound.dominantGenre(log) || '', seconds };
+    return { genre: PFSound.dominantGenre(log) || '', seconds, tune: tuneCategory ? (tuneTitle || TUNE_CATEGORY) : '' };
   }
 
   function sessionMusicGenre() { return sessionMusicStats().genre; }
@@ -2000,7 +2026,10 @@ const Audio = (() => {
           // Only a session where music played for the majority of the focus time records a
           // genre. A few minutes of background music in a 50-minute session records nothing.
           const enough = spent > 0 && stats.seconds >= spent * 0.5;
-          return { music: enough ? (stats.genre || null) : null };
+          return {
+            music: enough ? (stats.genre || null) : null,
+            tune: enough && stats.genre === TUNE_CATEGORY ? (stats.tune || null) : null,
+          };
         });
       }
     } catch (_) {}
@@ -2031,7 +2060,7 @@ const Audio = (() => {
 
   return {
     // v2 (v2-sound §5.7)
-    unlock, stations, source, setSource, upNext, musicStatus, retryMusic, like, isLiked, hide, isHidden, hiddenTracks, level, duck, sessionMusicGenre, sessionMusicStats, credits, playShot,
+    unlock, stations, source, setSource, upNext, musicStatus, retryMusic, like, isLiked, hide, isHidden, hiddenTracks, level, duck, sessionMusicGenre, sessionMusicStats, setTuneCategory, credits, playShot,
     // v1 names
     loadCatalogue, tracks, genres, trackById, tracksOfGenre,
     playAlarm, previewAlarm, playBreakAlarm, previewBreakAlarm,

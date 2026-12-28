@@ -76,6 +76,31 @@ const Player = (() => {
     lock: () => svg('0 0 16 16', [{ tag: 'rect', x: '3.6', y: '7', width: '8.8', height: '6.4', rx: '1.8', stroke: 'currentColor', 'stroke-width': '1.4', fill: 'none' }, { d: 'M5.8 7V5.4a2.2 2.2 0 1 1 4.4 0V7', stroke: 'currentColor', 'stroke-width': '1.4', fill: 'none', ...ROUND }]),
   };
 
+  // Focus Tones sigils (matches js/tunes.js icon names).
+  const TUNE_ICONS = {
+    headphones: () => svg('0 0 24 24', [
+      { d: 'M4 13.5a8 8 0 0 1 16 0', stroke: 'currentColor', 'stroke-width': '1.8', fill: 'none', ...ROUND },
+      { tag: 'rect', x: '3', y: '13', width: '4', height: '7', rx: '1.5', stroke: 'currentColor', 'stroke-width': '1.8', fill: 'none' },
+      { tag: 'rect', x: '17', y: '13', width: '4', height: '7', rx: '1.5', stroke: 'currentColor', 'stroke-width': '1.8', fill: 'none' },
+    ]),
+    pulse: () => svg('0 0 24 24', [{ d: 'M3 12h3l2-5 4 10 2-5h5', stroke: 'currentColor', 'stroke-width': '1.8', fill: 'none', ...ROUND }]),
+    wave: () => svg('0 0 24 24', [{ d: 'M3 12c2-4 4-4 6 0s4 4 6 0 4-4 6 0', stroke: 'currentColor', 'stroke-width': '1.8', fill: 'none', ...ROUND }]),
+    spark: () => svg('0 0 24 24', [{ d: 'M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8L12 3z', stroke: 'currentColor', 'stroke-width': '1.8', fill: 'none', ...ROUND }]),
+    sliders: () => svg('0 0 24 24', [
+      { d: 'M4 6h16M4 12h16M4 18h16', stroke: 'currentColor', 'stroke-width': '1.8', fill: 'none', ...ROUND },
+      { tag: 'circle', cx: '8', cy: '6', r: '2', fill: 'currentColor' },
+      { tag: 'circle', cx: '16', cy: '12', r: '2', fill: 'currentColor' },
+      { tag: 'circle', cx: '10', cy: '18', r: '2', fill: 'currentColor' },
+    ]),
+  };
+
+  function tuneInfo() {
+    try { return (typeof Tunes !== 'undefined' && Tunes.nowPlaying) ? Tunes.nowPlaying() : null; } catch (_) { return null; }
+  }
+  function stopTunes() {
+    try { if (typeof Tunes !== 'undefined' && Tunes.stop) Tunes.stop(); } catch (_) {}
+  }
+
   const S = () => { try { return Store.settings(); } catch (_) { return {}; } };
   const has = (name) => typeof window[name] !== 'undefined' || (typeof globalThis !== 'undefined' && name in globalThis);
   function fmt(sec) {
@@ -219,7 +244,7 @@ const Player = (() => {
 
     btn.addEventListener('click', () => (popover && popover.anchor === btn ? closeCard() : openCard(btn)));
     pp.addEventListener('click', () => playPause());
-    next.addEventListener('click', () => { Audio.unlock(); Audio.nextMusic(); });
+    next.addEventListener('click', () => { stopTunes(); Audio.unlock(); Audio.nextMusic(); });
     retry.addEventListener('click', () => { Audio.unlock(); Audio.retryMusic(); });
     renderDock(false);
   }
@@ -227,34 +252,38 @@ const Player = (() => {
   function renderDock(animate) {
     if (!dock) return;
     const t = Audio.currentTrack();
+    const tune = tuneInfo();
     const st = Audio.musicStatus ? Audio.musicStatus() : { state: Audio.isMusicPlaying() ? 'playing' : 'idle', message: '' };
-    const playing = Audio.isMusicPlaying();
-    const src = sourceTitle();
-    // What the bar says: the track (artist · station); a chosen station before its first track;
-    // or, with music off, what ▶ will start.
+    const playing = tune ? true : Audio.isMusicPlaying();
+    const src = tune ? tune.category : sourceTitle();
+    // What the bar says: a playing Focus Tone, the track (artist · station), a chosen station
+    // before its first track, or — with music off — what ▶ will start.
     let l1, l2;
-    if (t) { l1 = t.title || 'Untitled'; l2 = [t.artist, src].filter(Boolean).join(' · '); }
+    if (tune) { l1 = tune.title; l2 = `${tune.category} · looping`; }
+    else if (t) { l1 = t.title || 'Untitled'; l2 = [t.artist, src].filter(Boolean).join(' · '); }
     else if (src) { l1 = src; l2 = playing ? 'Starting…' : 'Press play to start'; }
     else { l1 = 'Music off'; l2 = 'Press play for the Flow station'; }
     swapText(dock.text, [l1, l2], animate);
-    setArt(dock.art, t, animate);
-    dock.seg.classList.toggle('is-off', !t && !src);
+    setArt(dock.art, t, animate, tune);
+    dock.seg.classList.toggle('is-off', !t && !src && !tune);
     dock.next.disabled = !t;
-    const what = t ? `${t.title || 'Untitled'}${t.artist ? ` — ${t.artist}` : ''}` : '';
+    const what = tune ? `${tune.title} (${tune.category}${tune.subtitle ? ` · ${tune.subtitle}` : ''})`
+      : t ? `${t.title || 'Untitled'}${t.artist ? ` — ${t.artist}` : ''}` : '';
     dock.btn.title = src
       ? `${what ? `${playing ? 'Playing' : 'Paused'}: ${what} · ` : ''}${src}. Click for stations, tracks and volume.`
       : 'Music is off. Click to pick a station, or press ▶ to start Flow.';
     dock.btn.setAttribute('aria-label', `Music: ${src || 'Off'}${what ? `, ${what}` : ''}. Open the music player`);
-    dock.seg.classList.toggle('is-playing', playing && st.state === 'playing');
+    dock.seg.classList.toggle('is-playing', tune || (playing && st.state === 'playing'));
     const pp = dock.pp;
-    const loading = st.state === 'loading';
-    const error = st.state === 'error';
+    const loading = !tune && st.state === 'loading';
+    const error = !tune && st.state === 'error';
     pp.classList.toggle('is-loading', loading);
     pp.classList.toggle('is-error', error);
     pp.classList.toggle('is-playing', playing && !loading);
-    const label = error ? 'Music couldn’t play — click to retry'
-      : loading ? 'Loading music… (click to cancel)'
-        : playing ? 'Pause music' : (src ? `Play ${src}` : 'Play music (Flow station)');
+    const label = tune ? `Stop ${tune.title}`
+      : error ? 'Music couldn’t play — click to retry'
+        : loading ? 'Loading music… (click to cancel)'
+          : playing ? 'Pause music' : (src ? `Play ${src}` : 'Play music (Flow station)');
     pp.setAttribute('aria-label', label);
     pp.title = label;
     const showMsg = error || st.state === 'blocked';
@@ -289,21 +318,37 @@ const Player = (() => {
     }
   }
 
-  function setArt(art, track, animate) {
-    const [a, b] = artFor(track);
-    const key = `${a}${b}`;
+  function setArtIcon(art, tune) {
+    const host = art.querySelector('.pf-art-icon');
+    if (!host) return;
+    const name = tune ? tune.icon : '';
+    art.classList.toggle('is-tune', !!tune);
+    if (art.dataset.tuneIcon === name) return;
+    art.dataset.tuneIcon = name || '';
+    host.textContent = '';
+    if (tune) {
+      const glyph = TUNE_ICONS[name] || TUNE_ICONS.wave;
+      host.appendChild(glyph());
+      art.style.setProperty('--pf-art-fg', tune.fg || '#fff');
+    }
+  }
+
+  function setArt(art, track, animate, tune) {
+    setArtIcon(art, tune);
+    const [a, b] = tune ? ['', ''] : artFor(track);
+    const gradient = tune && tune.bg ? tune.bg : `linear-gradient(135deg, ${a}, ${b})`;
+    const key = `${tune ? 'tune:' : ''}${gradient}`;
     if (art.dataset.key === key) return;
     art.dataset.key = key;
-    if (art.dataset.genre !== (track && track.genre ? track.genre : '')) {
-      art.dataset.genre = (track && track.genre) || '';
-    }
+    const genre = tune ? '' : (track && track.genre ? track.genre : '');
+    if (art.dataset.genre !== genre) art.dataset.genre = genre;
     const top = art.querySelector('.pf-art-fade');
     if (top && animate && !reduceMotion()) {
-      top.style.background = `linear-gradient(135deg, ${a}, ${b})`;
+      top.style.background = gradient;
       top.classList.add('is-on');
-      setTimeout(() => { art.style.setProperty('--pf-art', `linear-gradient(135deg, ${a}, ${b})`); top.classList.remove('is-on'); }, 320);
+      setTimeout(() => { art.style.setProperty('--pf-art', gradient); top.classList.remove('is-on'); }, 320);
     } else {
-      art.style.setProperty('--pf-art', `linear-gradient(135deg, ${a}, ${b})`);
+      art.style.setProperty('--pf-art', gradient);
     }
   }
 
@@ -312,7 +357,7 @@ const Player = (() => {
     art.append(el('span', 'pf-art-fade'), el('span', 'pf-art-ring'));
     const eq = el('span', 'pf-eq');
     eq.append(el('i'), el('i'), el('i'));
-    art.append(eq);
+    art.append(eq, el('span', 'pf-art-icon'));
     return { art, eq };
   }
 
@@ -358,7 +403,7 @@ const Player = (() => {
 
     main.addEventListener('click', () => (popover && popover.anchor === pill.main ? closeCard() : openCard(pill.main)));
     pp.addEventListener('click', () => { Audio.unlock(); Audio.toggleMusic(); });
-    next.addEventListener('click', () => { try { if (typeof Tunes !== 'undefined') Tunes.stop(); } catch (_) {} Audio.nextMusic(); });
+    next.addEventListener('click', () => { stopTunes(); Audio.nextMusic(); });
     like.addEventListener('click', () => { const t = Audio.currentTrack(); if (t) Audio.like(t.id, !Audio.isLiked(t.id)); });
     renderPill(false);
   }
@@ -374,7 +419,8 @@ const Player = (() => {
   function renderPill(animate) {
     if (!pill) return;
     const t = Audio.currentTrack();
-    const want = pillWanted();
+    const tune = tuneInfo();
+    const want = pillWanted() || !!tune;
     if (want && !pill.shown) {
       pill.shown = true;
       clearTimeout(pill.hideTimer);
@@ -392,14 +438,15 @@ const Player = (() => {
     } else if (!want) {
       pill.wrap.hidden = true;
     }
-    if (!t) return;
-    const meta = [t.artist, sourceTitle()].filter(Boolean).join(' · ');
-    swapText(pill.text, [t.title || 'Untitled', meta], animate);
-    pill.main.setAttribute('aria-label', `Open player: ${t.title || 'Untitled'}${t.artist ? `, ${t.artist}` : ''}`);
-    pill.main.title = t.title || '';
-    setArt(pill.art, t, animate);
-    syncPP(pill.pp, Audio.isMusicPlaying());
-    const liked = Audio.isLiked(t.id);
+    if (!t && !tune) return;
+    const title = tune ? tune.title : (t.title || 'Untitled');
+    const meta = tune ? `${tune.category} · looping` : [t.artist, sourceTitle()].filter(Boolean).join(' · ');
+    swapText(pill.text, [title, meta], animate);
+    pill.main.setAttribute('aria-label', `Open player: ${title}${tune ? `, ${tune.category}` : (t.artist ? `, ${t.artist}` : '')}`);
+    pill.main.title = title;
+    setArt(pill.art, t, animate, tune);
+    syncPP(pill.pp, tune ? true : Audio.isMusicPlaying());
+    const liked = !!t && Audio.isLiked(t.id);
     pill.like.setAttribute('aria-pressed', String(liked));
     pill.like.setAttribute('aria-label', liked ? 'Unlike this track' : 'Like this track');
     pill.root.classList.toggle('is-liked', liked);
@@ -486,8 +533,8 @@ const Player = (() => {
     attachEq(eq);
 
     pp.addEventListener('click', () => playPause());
-    prev.addEventListener('click', () => { try { if (typeof Tunes !== 'undefined') Tunes.stop(); } catch (_) {} Audio.previousMusic(); });
-    next.addEventListener('click', () => { try { if (typeof Tunes !== 'undefined') Tunes.stop(); } catch (_) {} Audio.nextMusic(); });
+    prev.addEventListener('click', () => { stopTunes(); Audio.previousMusic(); });
+    next.addEventListener('click', () => { stopTunes(); Audio.nextMusic(); });
     like.addEventListener('click', () => { const t = Audio.currentTrack(); if (t) Audio.like(t.id, !Audio.isLiked(t.id)); });
     ban.addEventListener('click', () => {
       const t = Audio.currentTrack();
@@ -600,32 +647,41 @@ const Player = (() => {
     }
     const cur = Audio.source();
     const tuneOpen = (typeof Tunes !== 'undefined' && Tunes.isOpen) ? Tunes.isOpen() : false;
+    const tuneActive = !!tuneInfo();
     c.stationsRow.querySelectorAll('.pf-chip').forEach((b) => {
       if (b.dataset.id === 'tune') {
-        b.setAttribute('aria-pressed', String(tuneOpen));
+        b.setAttribute('aria-pressed', String(tuneOpen || tuneActive));
         b.setAttribute('aria-expanded', String(tuneOpen));
-      } else b.setAttribute('aria-pressed', String(b.dataset.id === cur));
+        b.classList.toggle('is-active', tuneActive);
+      } else {
+        b.setAttribute('aria-pressed', String(b.dataset.id === cur && !tuneActive));
+        b.classList.remove('is-active');
+      }
     });
   }
 
   function renderCard(c, animate) {
     try { if (typeof Tunes !== 'undefined' && Tunes.syncVolumeFromApp) Tunes.syncVolumeFromApp(); } catch (_) {}
     const t = Audio.currentTrack();
-    const tunePlaying = (typeof Tunes !== 'undefined' && Tunes.isPlaying) ? Tunes.isPlaying() : false;
+    const tune = tuneInfo();
+    const tunePlaying = !!tune;
     const playing = Audio.isMusicPlaying() || tunePlaying;
     c.root.classList.toggle('is-empty', !t && !tunePlaying);
-    if (t) {
+    if (tune) {
+      swapText(c.titles, [tune.title, `${tune.category} · looping`], animate);
+      setArt(c.art, t, animate, tune);
+    } else if (t) {
       swapText(c.titles, [t.title || 'Untitled', t.artist || ''], animate);
-      setArt(c.art, t, animate);
+      setArt(c.art, t, animate, null);
     } else {
       const src = Audio.source();
       swapText(c.titles, [src ? 'Ready when you are' : 'Music is off', src ? `${sourceTitle()} · starts with your next focus` : 'Pick a station to start'], false);
-      setArt(c.art, null, false);
+      setArt(c.art, null, false, null);
     }
     syncPP(c.pp, playing);
     c.pp.disabled = false;
     const st = Audio.musicStatus ? Audio.musicStatus().state : '';
-    c.pp.classList.toggle('is-loading', st === 'loading');
+    c.pp.classList.toggle('is-loading', !tune && st === 'loading');
     c.prev.disabled = !t;
     c.next.disabled = !t;
     c.like.disabled = !t;
@@ -633,7 +689,7 @@ const Player = (() => {
     c.like.setAttribute('aria-pressed', String(liked));
     c.like.setAttribute('aria-label', liked ? 'Unlike this track' : 'Like this track');
     c.root.classList.toggle('is-liked', liked);
-    c.srcLabel.textContent = sourceTitle() || 'Off';
+    c.srcLabel.textContent = tune ? tune.category : (sourceTitle() || 'Off');
     if (document.activeElement !== c.vr) { c.vr.value = String(Math.round((Number(S().musicVolume) || 0) * 100)); paintRange(c.vr); }
     renderChips(c);
     // Footer: "Up next" only here (never on the stage) and the licence credit.
@@ -1181,6 +1237,7 @@ const Player = (() => {
     } catch (err) { console.error('Player: Settings › Sounds failed', err); }
     try {
       Store.on('music', onMusic);
+      if (typeof Tunes !== 'undefined' && Tunes.onChange) Tunes.onChange(onMusic);
       Store.on('music:progress', (p) => {
         const prog = p && Number.isFinite(p.progress) ? p.progress : Audio.musicProgress();
         renderPillProgress(prog);

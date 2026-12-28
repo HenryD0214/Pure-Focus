@@ -141,6 +141,21 @@ body.is-quiet.is-idle #player-pill-root:focus-within { opacity: 1; transition: o
 .pf-art-fade { position: absolute; inset: 0; opacity: 0; transition: opacity 300ms linear; }
 .pf-art-fade.is-on { opacity: 1; }
 .pf-art-ring { display: none; }
+.pf-art-icon {
+  position: absolute;
+  inset: 0;
+  display: none;
+  place-items: center;
+  color: var(--pf-art-fg, #fff);
+  z-index: 2;
+  pointer-events: none;
+  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, .28));
+}
+.pf-art.is-tune .pf-art-icon { display: grid; }
+.pf-art.is-tune .pf-eq { display: none; }
+.pf-art-icon svg { width: 22px; height: 22px; }
+.pf-art--card .pf-art-icon svg { width: 28px; height: 28px; }
+.pf-art--pill .pf-art-icon svg { width: 18px; height: 18px; }
 .pf-eq {
   position: absolute;
   inset: 0;

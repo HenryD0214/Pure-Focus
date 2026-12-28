@@ -97,14 +97,20 @@ const Tunes = (() => {
     { id: 'custom', label: 'Custom', hint: 'Build your own continuous tone.' },
   ];
 
+  const TUNE_CATEGORY = 'Focus Tones';
+
   let panel = null;
   let panelOpen = false;
   let catalogue = [];
   let category = 'focus';
-  let current = null; // { kind:'preset'|'custom', id, title, subtitle }
+  let current = null; // { kind:'preset'|'custom', id, title, subtitle, p? }
   let playing = false;
   let loadingId = null;
   let loadToken = 0;
+  const listeners = new Set();
+
+  function emit() { listeners.forEach((fn) => { try { fn(); } catch (_) {} }); }
+  function onChange(fn) { if (typeof fn === 'function') listeners.add(fn); return () => listeners.delete(fn); }
 
   // Web Audio
   let ctx = null;
@@ -222,11 +228,16 @@ const Tunes = (() => {
     try { if (typeof Audio !== 'undefined' && Audio.pauseMusic) Audio.pauseMusic(); } catch (_) {}
   }
 
+  function logTune(title) {
+    try { if (typeof Audio !== 'undefined' && Audio.setTuneCategory) Audio.setTuneCategory(title ? TUNE_CATEGORY : '', title || ''); } catch (_) {}
+  }
+
   function stop(opts) {
     const fade = opts && typeof opts.fade === 'number' ? opts.fade : settings.fade;
     loadToken += 1;
     playing = false;
     loadingId = null;
+    logTune('');
     stopPresetSource(fade);
     stopCustomNodes(fade);
     syncUI();
@@ -259,7 +270,8 @@ const Tunes = (() => {
     stop({ fade: 0.04 });
     const token = ++loadToken;
     loadingId = p.id;
-    current = { kind: 'preset', id: p.id, title: metaFor(p).name, subtitle: metaFor(p).vibe };
+    const m = metaFor(p);
+    current = { kind: 'preset', id: p.id, title: m.name, subtitle: m.vibe, p };
     syncUI();
     pauseOtherAudio();
     try {
@@ -284,12 +296,15 @@ const Tunes = (() => {
       presetGain = gain;
       playing = true;
       loadingId = null;
+      logTune(m.name);
+      close();
       syncUI();
     } catch (e) {
       if (token !== loadToken) return;
       loadingId = null;
       playing = false;
       current = null;
+      logTune('');
       syncUI();
       showError('Could not load this tune. Please try again.');
     }
@@ -316,7 +331,7 @@ const Tunes = (() => {
     return `${custom.beat} Hz pulse · ${custom.freq} Hz carrier`;
   }
 
-  function playCustom() {
+  function playCustom(opts) {
     stop({ fade: 0.04 });
     const c = ensureCtx();
     if (!c) return;
@@ -324,6 +339,7 @@ const Tunes = (() => {
     pauseOtherAudio();
     current = { kind: 'custom', id: 'custom', title: customTitle(), subtitle: customSubtitle() };
     playing = true;
+    logTune(current.title);
 
     const out = c.createGain();
     out.gain.setValueAtTime(0.0001, c.currentTime);
@@ -371,12 +387,13 @@ const Tunes = (() => {
     // store out gain reference for live volume
     nodes._out = out;
     customNodes = nodes;
+    if (!(opts && opts.keepOpen)) close();
     syncUI();
   }
 
   function updateCustomLive() {
     if (!playing || !current || current.id !== 'custom') return;
-    playCustom();
+    playCustom({ keepOpen: true });
   }
 
   function setCustomVolume(v) {
@@ -386,8 +403,34 @@ const Tunes = (() => {
     }
   }
 
+  function customMeta() {
+    return {
+      name: customTitle(),
+      vibe: customSubtitle(),
+      type: custom.mode === 'tone' ? 'Pure tone' : custom.mode === 'binaural' ? 'Binaural' : 'Isochronic',
+      icon: custom.mode === 'binaural' ? 'headphones' : custom.mode === 'isochronic' ? 'pulse' : 'sliders',
+      color: '#8b7cf6', bg: 'linear-gradient(135deg,#3a2f7a 0%,#7c6cf2 100%)', fg: '#f4f2ff',
+    };
+  }
+
+  function nowPlaying() {
+    if (!playing || !current) return null;
+    const m = current.kind === 'preset' ? metaFor(current.p) : customMeta();
+    return {
+      id: current.id,
+      title: current.title,
+      subtitle: current.subtitle,
+      category: TUNE_CATEGORY,
+      icon: m.icon,
+      bg: m.bg,
+      fg: m.fg,
+      color: m.color,
+    };
+  }
+
   // ---------- UI ----------
   function syncUI() {
+    emit();
     if (!panel) return;
     const now = panel.querySelector('.pf-tune-now');
     if (now) {
@@ -691,6 +734,6 @@ const Tunes = (() => {
     }
   }
 
-  return { mount, open, close, toggle, stop, isOpen, isPlaying: () => playing, syncVolumeFromApp };
+  return { mount, open, close, toggle, stop, isOpen, isPlaying: () => playing, nowPlaying, onChange, syncVolumeFromApp };
 })();
 window.Tunes = Tunes;
