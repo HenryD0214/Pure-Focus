@@ -807,12 +807,37 @@ const Settings = (() => {
     return `${m}:${String(s).padStart(2, '0')}`;
   }
 
+  // Focus Tones (js/tunes.js) play through Web Audio, not the Audio <audio> decks, so
+  // the now-playing transport must pause/resume the active tune instead of starting a
+  // different (non focus) track whenever the user presses play/pause.
+  function tuneNow() {
+    try { return typeof Tunes !== 'undefined' && Tunes.nowPlaying ? Tunes.nowPlaying() : null; } catch (_) { return null; } }
+  function stopFocusTune() {
+    try { if (typeof Tunes !== 'undefined' && Tunes.stop) Tunes.stop(); } catch (_) {} }
+  // Returns true when a Focus Tone was paused/resumed (nothing else to do).
+  function toggleMusicWithTunes() {
+    try {
+      if (typeof Tunes !== 'undefined' && Tunes.isPlaying) {
+        if (Tunes.isPlaying()) { Tunes.pause(); return true; }
+        if (Tunes.isPaused && Tunes.isPaused()) { Tunes.resume(); return true; }
+      }
+    } catch (_) {}
+    return false;
+  }
+
   function renderNowPlayingBar() {
     const track = Audio.currentTrack();
+    const tune = tuneNow();
     const bar = $('#now-playing');
-    if (!track) { bar.hidden = true; document.body.classList.remove('music-playing'); }
-    else {
-      bar.hidden = false;
+    if (!track && !tune) { bar.hidden = true; document.body.classList.remove('music-playing'); renderMiniPlayer(); return; }
+    bar.hidden = false;
+    const playing = Audio.isMusicPlaying() || !!(tune && Tunes.isPlaying());
+    document.body.classList.toggle('music-playing', playing);
+    if (tune) {
+      $('#np-title').textContent = tune.title;
+      $('#np-meta').textContent = (tune.paused ? `${tune.category} · paused` : `${tune.category} · looping`);
+      Timer.renderNowPlayingProgress();
+    } else {
       $('#np-title').textContent = track.title;
       $('#np-meta').textContent = track.artist ? `${track.artist} · ${track.genre}` : track.genre;
       Timer.renderNowPlayingProgress();
@@ -823,11 +848,12 @@ const Settings = (() => {
   /* Settings v an inline player mirroring the Focus-view now-playing bar. */
   function renderMiniPlayer() {
     const track = Audio.currentTrack();
+    const tune = tuneNow();
     const titleEl = $('#mp-title');
     if (!titleEl) return;
-    const playing = Audio.isMusicPlaying();
+    const playing = Audio.isMusicPlaying() || !!(tune && Tunes.isPlaying());
 
-    if (!track) {
+    if (!track && !tune) {
       $('#mp-title').textContent = 'Nothing playing';
       $('#mp-meta').textContent = 'Choose a genre or track below';
       $('#mp-play').textContent = 'Play';
@@ -835,15 +861,31 @@ const Settings = (() => {
       return;
     }
 
-    $('#mp-title').textContent = track.title;
-    $('#mp-meta').textContent = track.artist ? `${track.artist} · ${track.genre}` : track.genre;
+    if (tune) {
+      $('#mp-title').textContent = tune.title;
+      $('#mp-meta').textContent = (tune.paused ? `${tune.category} · paused` : `${tune.category} · looping`);
+    } else {
+      $('#mp-title').textContent = track.title;
+      $('#mp-meta').textContent = track.artist ? `${track.artist} · ${track.genre}` : track.genre;
+    }
     $('#mp-play').textContent = playing ? 'Pause' : 'Play';
+    const npPlay = $('#np-play');
+    if (npPlay) npPlay.setAttribute('aria-pressed', String(playing));
     document.querySelector('.mini-player').classList.toggle('is-playing', playing);
   }
 
   function renderMiniPlayerProgress() {
     const fill = $('#mp-fill');
-    if (!fill || !Audio.currentTrack()) return;
+    const track = Audio.currentTrack();
+    const tune = tuneNow();
+    if (!fill || (!track && !tune)) return;
+    if (tune) {
+      // Continuous focus tone: full bar until the session ends.
+      fill.style.width = '100%';
+      $('#mp-elapsed').textContent = '0:00';
+      $('#mp-duration').textContent = '0:00';
+      return;
+    }
     const elapsed = Audio.musicElapsed();
     const duration = Audio.musicDuration();
     const pct = duration > 0 ? Math.min(1, elapsed / duration) * 100 : 0;
@@ -1149,9 +1191,9 @@ const Settings = (() => {
     bindThemeGrid();
 
     // Music transport
-    $('#np-prev').addEventListener('click', () => { Audio.previousMusic(); });
-    $('#np-next').addEventListener('click', () => { Audio.nextMusic(); });
-    $('#np-play').addEventListener('click', () => { Audio.toggleMusic(); });
+    $('#np-prev').addEventListener('click', () => { stopFocusTune(); Audio.previousMusic(); });
+    $('#np-next').addEventListener('click', () => { stopFocusTune(); Audio.nextMusic(); });
+    $('#np-play').addEventListener('click', () => { if (!toggleMusicWithTunes()) Audio.toggleMusic(); });
     initSeek();
     initMusicTools();
 
@@ -1194,10 +1236,11 @@ const Settings = (() => {
     const prev = $('#mp-prev');
     const next = $('#mp-next');
     const play = $('#mp-play');
-    if (prev) prev.addEventListener('click', () => Audio.previousMusic());
-    if (next) next.addEventListener('click', () => Audio.nextMusic());
+    if (prev) prev.addEventListener('click', () => { stopFocusTune(); Audio.previousMusic(); });
+    if (next) next.addEventListener('click', () => { stopFocusTune(); Audio.nextMusic(); });
     if (play) {
       play.addEventListener('click', () => {
+        if (toggleMusicWithTunes()) return;
         if (!Audio.currentTrack()) {
           const g = Store.settings().selectedMusic;
           if (g) Audio.playMusic(null);

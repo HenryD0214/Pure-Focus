@@ -290,7 +290,7 @@ const Player = (() => {
     dock.msg.hidden = !showMsg;
     dock.msgText.textContent = showMsg ? (st.message || (error ? 'Music couldn’t play.' : '')) : '';
     dock.retry.hidden = !error;
-    if (!t) renderDockProgress(0);
+    if (!t && !tuneInfo()) renderDockProgress(0);
   }
 
   function renderDockProgress(p) {
@@ -402,7 +402,7 @@ const Player = (() => {
     attachEq(eq);
 
     main.addEventListener('click', () => (popover && popover.anchor === pill.main ? closeCard() : openCard(pill.main)));
-    pp.addEventListener('click', () => { Audio.unlock(); Audio.toggleMusic(); });
+    pp.addEventListener('click', () => { Audio.unlock(); playPause(); });
     next.addEventListener('click', () => { stopTunes(); Audio.nextMusic(); });
     like.addEventListener('click', () => { const t = Audio.currentTrack(); if (t) Audio.like(t.id, !Audio.isLiked(t.id)); });
     renderPill(false);
@@ -565,8 +565,15 @@ const Player = (() => {
   }
 
   // ▶ / ❚❚ everywhere (dock, card): first click always plays — inside the gesture (Safari).
+  // If a Focus Tone is playing, pause/resume it instead of touching the music player,
+  // so pressing pause never starts a different (non focus) track.
   function playPause() {
-    try { if (typeof Tunes !== 'undefined' && Tunes.isPlaying && Tunes.isPlaying()) { Tunes.stop(); return; } } catch (_) {}
+    try {
+      if (typeof Tunes !== 'undefined' && Tunes.isPlaying) {
+        if (Tunes.isPlaying()) { Tunes.pause(); return; }
+        if (Tunes.isPaused && Tunes.isPaused()) { Tunes.resume(); return; }
+      }
+    } catch (_) {}
     Audio.unlock();
     if (!Audio.source()) Audio.setSource(defaultSource());
     Audio.toggleMusic();
@@ -709,7 +716,8 @@ const Player = (() => {
   function renderCardProgress(c) {
     if (c.dragging) return;
     const d = Audio.musicDuration(), e = Audio.musicElapsed();
-    const p = d ? Math.min(1, e / d) : 0;
+    // A Focus Tone loops continuously until the session ends: show the bar full.
+    const p = tuneInfo() ? 1 : (d ? Math.min(1, e / d) : 0);
     c.sfill.style.transform = `scaleX(${p.toFixed(4)})`;
     c.thumb.style.left = `${(p * 100).toFixed(2)}%`;
     c.track.setAttribute('aria-valuenow', String(Math.round(p * 100)));
@@ -1239,7 +1247,9 @@ const Player = (() => {
       Store.on('music', onMusic);
       if (typeof Tunes !== 'undefined' && Tunes.onChange) Tunes.onChange(onMusic);
       Store.on('music:progress', (p) => {
-        const prog = p && Number.isFinite(p.progress) ? p.progress : Audio.musicProgress();
+        // A Focus Tone loops continuously until the session ends: its progress bar
+        // stays full (no track duration to advance through).
+        const prog = tuneInfo() ? 1 : (p && Number.isFinite(p.progress) ? p.progress : Audio.musicProgress());
         renderPillProgress(prog);
         renderDockProgress(prog);
         cards.forEach(renderCardProgress);

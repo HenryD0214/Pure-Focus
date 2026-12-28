@@ -1542,7 +1542,11 @@ const Audio = (() => {
     const log = Array.from(sessionLog.entries()).map(([genre, seconds]) => ({ genre, seconds }));
     let seconds = 0;
     for (const e of log) seconds += Math.max(0, Number(e.seconds) || 0);
-    return { genre: PFSound.dominantGenre(log) || '', seconds, tune: tuneCategory ? (tuneTitle || TUNE_CATEGORY) : '' };
+    // A Focus Tone is its own music category in the insights: every tune (and the custom
+    // generator sound) is ranked separately toward the focus fingerprint instead of being
+    // lumped under the single 'Focus Tones' category.
+    const genre = tuneCategory ? tuneTitle : (PFSound.dominantGenre(log) || '');
+    return { genre, seconds, tune: tuneCategory ? (tuneTitle || TUNE_CATEGORY) : '' };
   }
 
   function sessionMusicGenre() { return sessionMusicStats().genre; }
@@ -2028,7 +2032,9 @@ const Audio = (() => {
           const enough = spent > 0 && stats.seconds >= spent * 0.5;
           return {
             music: enough ? (stats.genre || null) : null,
-            tune: enough && stats.genre === TUNE_CATEGORY ? (stats.tune || null) : null,
+            // The session's music category is the tune title itself (each tune is its own
+            // category for the insights), and `tune` keeps it for anything that needs it.
+            tune: enough ? (stats.tune || null) : null,
           };
         });
       }

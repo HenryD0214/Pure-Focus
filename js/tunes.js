@@ -109,7 +109,15 @@ const Tunes = (() => {
   let loadToken = 0;
   const listeners = new Set();
 
-  function emit() { listeners.forEach((fn) => { try { fn(); } catch (_) {} }); }
+  function emit() {
+    listeners.forEach((fn) => { try { fn(); } catch (_) {} });
+    // The now-playing UI is driven by the Audio engine, so it also needs a refresh when a
+    // Focus Tone starts, pauses or stops (the player card and the timer's now-playing bar).
+    try {
+      if (typeof Settings !== 'undefined' && Settings.renderNowPlayingBar) Settings.renderNowPlayingBar();
+      if (typeof Timer !== 'undefined' && Timer.renderNowPlaying) Timer.renderNowPlaying();
+    } catch (_) {}
+  }
   function onChange(fn) { if (typeof fn === 'function') listeners.add(fn); return () => listeners.delete(fn); }
 
   // Web Audio
@@ -237,11 +245,32 @@ const Tunes = (() => {
     loadToken += 1;
     playing = false;
     loadingId = null;
+    current = null;
     logTune('');
     stopPresetSource(fade);
     stopCustomNodes(fade);
     syncUI();
   }
+  // Pause the current focus tune without losing it: the audio stops but `current`
+  // is kept so the same tune can be resumed with resume(). Pausing also stops the
+  // session accrual for this tune.
+  function pause() {
+    if (!playing || !current || loadingId) return;
+    loadToken += 1;
+    playing = false;
+    logTune('');
+    stopPresetSource(settings.fade);
+    stopCustomNodes(settings.fade);
+    syncUI();
+  }
+  function resume() {
+    if (!current || loadingId) return false;
+    if (playing) return true;
+    if (current.kind === 'preset') { playPreset(current.p); return true; }
+    if (current.kind === 'custom') { playCustom(); return true; }
+    return false;
+  }
+  function isPaused() { return !!current && !playing && !loadingId; }
 
   function getBuffer(url) {
     if (bufferCache.has(url)) return Promise.resolve(bufferCache.get(url));
@@ -414,7 +443,7 @@ const Tunes = (() => {
   }
 
   function nowPlaying() {
-    if (!playing || !current) return null;
+    if (!current) return null;
     const m = current.kind === 'preset' ? metaFor(current.p) : customMeta();
     return {
       id: current.id,
@@ -425,6 +454,7 @@ const Tunes = (() => {
       bg: m.bg,
       fg: m.fg,
       color: m.color,
+      paused: !playing,
     };
   }
 
@@ -619,9 +649,14 @@ const Tunes = (() => {
     const playBtn = el('button', 'pf-tune-btn pf-tune-btn-primary', { type: 'button', 'data-custom-play': '1' });
     playBtn.textContent = (playing && current && current.id === 'custom') ? 'Stop generator' : 'Play generator';
     playBtn.addEventListener('click', () => { if (playing && current && current.id === 'custom') stop(); else playCustom(); });
+    const useBtn = el('button', 'pf-tune-btn pf-tune-btn-ghost', {
+      type: 'button', title: 'Play this custom sound as the focus-session music so it is ranked as its own category in your focus insights',
+    });
+    useBtn.append(el('span', '', { text: 'Use in focus session' }));
+    useBtn.addEventListener('click', () => { playCustom(); });
     const resetBtn = el('button', 'pf-tune-btn', { type: 'button', text: 'Reset' });
     resetBtn.addEventListener('click', () => { custom = { mode: custom.mode, freq: 220, beat: 10, wave: 'sine', volume: custom.volume }; renderBody(); if (playing && current && current.id === 'custom') updateCustomLive(); });
-    actions.append(playBtn, resetBtn);
+    actions.append(playBtn, useBtn, resetBtn);
     box.appendChild(actions);
 
     content.appendChild(box);
@@ -734,6 +769,6 @@ const Tunes = (() => {
     }
   }
 
-  return { mount, open, close, toggle, stop, isOpen, isPlaying: () => playing, nowPlaying, onChange, syncVolumeFromApp };
+  return { mount, open, close, toggle, stop, pause, resume, isPaused, isOpen, isPlaying: () => playing, nowPlaying, onChange, syncVolumeFromApp };
 })();
 window.Tunes = Tunes;

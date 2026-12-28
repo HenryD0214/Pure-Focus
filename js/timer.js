@@ -761,19 +761,50 @@ const Timer = (() => {
     box.hidden = false;
   }
 
+  function tuneNow() {
+    try { return typeof Tunes !== 'undefined' && Tunes.nowPlaying ? Tunes.nowPlaying() : null; } catch (_) { return null; } }
+  // Paint the now-playing seek bar full (100%) while a Focus Tone is active: tones loop
+  // continuously until the session ends, so there is no track duration to progress through.
+  // The bar is full whether it is playing or paused — it is continuous either way — but the
+  // play/pause state reflects reality.
+  function paintTuneProgress() {
+    const seek = $('#np-seek');
+    if (!seek) return;
+    const playing = !!(Tunes && Tunes.isPlaying && Tunes.isPlaying());
+    $('#np-seek-fill').style.width = '100%';
+    $('#np-seek-thumb').style.left = '100%';
+    seek.setAttribute('aria-valuenow', '100');
+    seek.setAttribute('aria-valuetext', playing
+      ? 'Continuous — plays until the session ends'
+      : 'Paused — continuous until the session resumes');
+    $('#np-elapsed').textContent = '0:00';
+    $('#np-duration').textContent = '0:00';
+    $('#np-play').setAttribute('aria-pressed', String(playing));
+    document.body.classList.toggle('music-playing', playing);
+  }
   function renderNowPlaying() {
     const bar = $('#now-playing');
     const track = Audio.currentTrack();
-    if (!track) {
+    const tune = tuneNow();
+    if (!track && !tune) {
       bar.hidden = true;
       document.body.classList.remove('music-playing');
+      $('#np-play').setAttribute('aria-pressed', 'false');
       return;
     }
     bar.hidden = false;
-    $('#np-title').textContent = track.title;
-    $('#np-meta').textContent = track.artist ? `${track.artist} · ${track.genre}` : track.genre;
-    $('#np-play').setAttribute('aria-pressed', String(Audio.isMusicPlaying()));
-    document.body.classList.toggle('music-playing', Audio.isMusicPlaying());
+    const playing = Audio.isMusicPlaying() || !!(tune && Tunes.isPlaying());
+    document.body.classList.toggle('music-playing', playing);
+    $('#np-play').setAttribute('aria-pressed', String(playing));
+    if (tune) {
+      $('#np-title').textContent = tune.title;
+      $('#np-meta').textContent = (tune.paused ? `${tune.category} · paused` : `${tune.category} · looping`);
+      paintTuneProgress();
+    } else {
+      $('#np-title').textContent = track.title;
+      $('#np-meta').textContent = track.artist ? `${track.artist} · ${track.genre}` : track.genre;
+      document.body.classList.toggle('music-playing', Audio.isMusicPlaying());
+    }
     renderNowPlayingProgress();
   }
 
@@ -788,7 +819,10 @@ const Timer = (() => {
      a track plays — audio `timeupdate` fires a few times a second, but the
      poll keeps the bar honest through seeks and tab throttling. */
   function renderNowPlayingProgress(info) {
-    if (!Audio.currentTrack()) return;
+    const track = Audio.currentTrack();
+    const tune = tuneNow();
+    if (!track && !tune) return;
+    if (tune) { paintTuneProgress(); return; }
     const elapsed = info ? info.elapsed : Audio.musicElapsed();
     const duration = info ? info.duration : Audio.musicDuration();
     const progress = duration > 0 ? Math.min(1, elapsed / duration) : 0;
