@@ -813,6 +813,7 @@ const Player = (() => {
   function onDocPointer(e) {
     if (!popover) return;
     if (popover.wrap.contains(e.target) || (popover.anchor && popover.anchor.contains(e.target))) return;
+    if (e.target && e.target.closest && (e.target.closest('#pf-tune-panel') || e.target.closest('#pf-tune-backdrop'))) return;
     closeCard();
   }
   function onDocKey(e) {
@@ -827,6 +828,7 @@ const Player = (() => {
 
   function closeCard(now) {
     if (!popover) return;
+    try { if (typeof Tunes !== 'undefined' && Tunes.close) Tunes.close(); } catch (_) {}
     const p = popover;
     popover = null;
     document.removeEventListener('pointerdown', onDocPointer, true);

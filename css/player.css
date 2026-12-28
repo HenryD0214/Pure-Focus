@@ -783,32 +783,47 @@ html.pf-dock-on #player-pill-root { display: none !important; }
 
 
 
-/* ── Tune Library panel ───────────────────────────────────────────── */
+/* ── Tune Library modal ───────────────────────────────────────────── */
 .pf-tune-host { width: 0; height: 0; position: relative; }
+.pf-tune-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1199;
+  background: rgba(6, 6, 10, 0.52);
+  backdrop-filter: blur(12px) saturate(110%);
+  -webkit-backdrop-filter: blur(12px) saturate(110%);
+  animation: pf-tune-fade 160ms ease-out;
+}
+:root[data-theme="light"] .pf-tune-backdrop { background: rgba(235, 235, 240, 0.45); }
+.pf-tune-backdrop[hidden] { display: none !important; }
+@keyframes pf-tune-fade { from { opacity: 0; } to { opacity: 1; } }
 .pf-tune-panel,
  .pf-tune-panel * {
   box-sizing: border-box;
 }
  .pf-tune-panel {
   position: fixed;
-  top: 72px;
-  right: 10px;
-  left: auto;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
   margin: 0;
-  width: min(380px, calc(100vw - 20px));
-  max-width: calc(100vw - 20px);
-  max-height: min(72vh, 560px);
-  border: 1px solid rgba(127,127,127,.16);
-  border-radius: 14px;
-  background: rgba(24,24,28,.97);
+  width: min(420px, calc(100vw - 24px));
+  max-width: calc(100vw - 24px);
+  max-height: min(80dvh, 560px);
+  border: 1px solid rgba(127,127,127,.18);
+  border-radius: 18px;
+  background: rgba(24,24,28,.98);
   overflow: hidden;
-  box-shadow: 0 18px 44px rgba(0,0,0,.32);
+  box-shadow: 0 28px 80px rgba(0,0,0,.45);
   color: var(--text-primary, #f5f5f5);
   display: flex;
   flex-direction: column;
   z-index: 1200;
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
+  animation: pf-tune-pop 170ms cubic-bezier(.2,.8,.2,1);
+}
+@keyframes pf-tune-pop {
+  from { opacity: 0; transform: translate(-50%, -48%) scale(.97); }
+  to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
 }
 .pf-tune-panel[hidden] { display: none !important; }
 :root[data-theme="light"] .pf-tune-panel {

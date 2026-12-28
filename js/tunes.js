@@ -584,86 +584,63 @@ const Tunes = (() => {
     content.appendChild(box);
   }
 
+  let backdrop = null;
+  let lastFocus = null;
+
   function syncChip() {
     try { document.querySelectorAll('.pf-chip[data-id="tune"]').forEach((b) => b.setAttribute('aria-pressed', String(panelOpen))); } catch (_) {}
   }
-  let repositionBound = null;
-  function bindReposition(on) {
-    if (on) {
-      if (repositionBound) return;
-      repositionBound = () => { if (panelOpen) positionPanel(); };
-      window.addEventListener('resize', repositionBound);
-      window.addEventListener('scroll', repositionBound, true);
-    } else if (repositionBound) {
-      window.removeEventListener('resize', repositionBound);
-      window.removeEventListener('scroll', repositionBound, true);
-      repositionBound = null;
+  function onBackdropClick() { close(); }
+  function onDocKeyDown(e) {
+    if (!panelOpen) return;
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      e.stopPropagation();
+      close();
     }
-  }
-  function positionPanel() {
-    if (!panel) return;
-    const margin = 10;
-    const btn = document.querySelector('.pf-chip[data-id="tune"]');
-    const vw = window.innerWidth || document.documentElement.clientWidth || 390;
-    const vh = window.innerHeight || document.documentElement.clientHeight || 700;
-    const width = Math.min(380, vw - margin * 2);
-    panel.style.width = width + 'px';
-    panel.style.maxWidth = width + 'px';
-    panel.style.left = 'auto';
-    panel.style.bottom = 'auto';
-
-    // Anchor toward the top-right corner of the viewport, never below the fold.
-    let top = 64;
-    let right = margin;
-    if (btn) {
-      const br = btn.getBoundingClientRect();
-      right = Math.max(margin, Math.min(vw - width - margin, Math.round(vw - br.right)));
-      // Open upward from the Focus Tones chip when there's room; otherwise top-right.
-      if (br.top - margin >= 260) {
-        top = Math.max(margin, Math.min(72, Math.round(br.top - 260)));
-      } else {
-        top = 64;
-      }
-    }
-    panel.style.top = top + 'px';
-    panel.style.right = right + 'px';
-    panel.style.maxHeight = Math.min(vh * 0.72, Math.max(180, vh - top - margin)) + 'px';
-  }
-  function onDocPointerDown(e) {
-    if (!panelOpen || !panel) return;
-    const t = e.target;
-    if (panel.contains(t)) return;
-    if (t && t.closest && t.closest('.pf-chip[data-id="tune"]')) return;
-    close();
   }
   function open() {
-    if (!panel) return;
+    if (!panel || !backdrop) return;
+    lastFocus = document.activeElement;
     panelOpen = true;
+    backdrop.hidden = false;
     panel.hidden = false;
     panel.classList.add('is-open');
     renderBody();
-    positionPanel();
-    bindReposition(true);
-    document.addEventListener('pointerdown', onDocPointerDown, true);
+    document.addEventListener('keydown', onDocKeyDown, true);
     syncChip();
+    try { panel.querySelector('.pf-tune-close')?.focus({ preventScroll: true }); } catch (_) {}
   }
   function close() {
     if (!panel) return;
     panelOpen = false;
+    if (backdrop) backdrop.hidden = true;
     panel.hidden = true;
     panel.classList.remove('is-open');
-    bindReposition(false);
-    document.removeEventListener('pointerdown', onDocPointerDown, true);
+    document.removeEventListener('keydown', onDocKeyDown, true);
     syncChip();
+    if (lastFocus && document.contains(lastFocus)) {
+      try { lastFocus.focus({ preventScroll: true }); } catch (_) {}
+      lastFocus = null;
+    }
   }
   function toggle() { panelOpen ? close() : open(); }
   function isOpen() { return panelOpen; }
 
-  function mount(container) {
+  function mount() {
+    // Modal + backdrop live directly on <body>: the music card has
+    // backdrop-filter/transform, which would trap fixed descendants.
+    close();
+    if (panel && panel.parentNode) panel.parentNode.removeChild(panel);
+    if (backdrop && backdrop.parentNode) backdrop.parentNode.removeChild(backdrop);
+    backdrop = el('div', 'pf-tune-backdrop', { hidden: true });
+    backdrop.id = 'pf-tune-backdrop';
+    backdrop.addEventListener('click', onBackdropClick);
     panel = el('div', 'pf-tune-panel', { hidden: true });
     panel.id = 'pf-tune-panel';
-    panel.style.position = 'fixed';
-    panel.style.zIndex = '1200';
+    panel.setAttribute('role', 'dialog');
+    panel.setAttribute('aria-modal', 'true');
+    panel.setAttribute('aria-label', 'Focus tones');
 
     const head = el('div', 'pf-tune-head');
     const titleWrap = el('div', 'pf-tune-head-left');
@@ -690,7 +667,9 @@ const Tunes = (() => {
     foot.append(stopBtn, link);
 
     panel.append(head, body, foot);
-    container.appendChild(panel);
+    const parent = document.body || document.documentElement;
+    parent.appendChild(backdrop);
+    parent.appendChild(panel);
 
     loadCatalogue().then(() => { if (panelOpen) renderBody(); });
 
