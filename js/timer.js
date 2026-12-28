@@ -763,6 +763,13 @@ const Timer = (() => {
 
   function tuneNow() {
     try { return typeof Tunes !== 'undefined' && Tunes.nowPlaying ? Tunes.nowPlaying() : null; } catch (_) { return null; } }
+  // Effective "sound is on" state for the now-playing button: a Focus Tone counts as
+  // playing/paused even though Audio.isMusicPlaying() only covers the <audio> decks.
+  function playingNow() {
+    const tune = tuneNow();
+    if (tune) return !tune.paused;
+    return !!Audio.isMusicPlaying();
+  }
   // Paint the now-playing seek bar full (100%) while a Focus Tone is active: tones loop
   // continuously until the session ends, so there is no track duration to progress through.
   // The bar is full whether it is playing or paused — it is continuous either way — but the
@@ -836,8 +843,10 @@ const Timer = (() => {
     $('#np-seek-thumb').style.left = `${pct}%`;
     seek.setAttribute('aria-valuenow', String(Math.round(pct)));
     seek.setAttribute('aria-valuetext', `${fmtClock(elapsed)} of ${fmtClock(duration)}`);
-    document.body.classList.toggle('music-playing', Audio.isMusicPlaying());
-    $('#np-play').setAttribute('aria-pressed', String(Audio.isMusicPlaying()));
+    document.body.classList.toggle('music-playing', Audio.isMusicPlaying() || !!(tune && Tunes.isPlaying()));
+    // A Focus Tone plays through Web Audio, so Audio.isMusicPlaying() is false even while
+    // it is on — drive the button from the effective state so it never sticks on pause.
+    $('#np-play').setAttribute('aria-pressed', String(playingNow()));
   }
 
   function refreshNowPlaying() { renderNowPlaying(); }
