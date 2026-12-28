@@ -453,9 +453,8 @@ const Tunes = (() => {
     err.hidden = true;
     content.appendChild(err);
 
-    renderSettings(content);
-
     if (category === 'custom') { renderCustom(content); syncUI(); return; }
+    renderSettings(content);
     renderPresetList(content);
     syncUI();
   }
@@ -588,20 +587,73 @@ const Tunes = (() => {
   function syncChip() {
     try { document.querySelectorAll('.pf-chip[data-id="tune"]').forEach((b) => b.setAttribute('aria-pressed', String(panelOpen))); } catch (_) {}
   }
+  let repositionBound = null;
+  function bindReposition(on) {
+    if (on) {
+      if (repositionBound) return;
+      repositionBound = () => { if (panelOpen) positionPanel(); };
+      window.addEventListener('resize', repositionBound);
+      window.addEventListener('scroll', repositionBound, true);
+    } else if (repositionBound) {
+      window.removeEventListener('resize', repositionBound);
+      window.removeEventListener('scroll', repositionBound, true);
+      repositionBound = null;
+    }
+  }
+  function positionPanel() {
+    if (!panel) return;
+    const margin = 10;
+    const btn = document.querySelector('.pf-chip[data-id="tune"]');
+    const vw = window.innerWidth || document.documentElement.clientWidth || 390;
+    const vh = window.innerHeight || document.documentElement.clientHeight || 700;
+    const width = Math.min(380, vw - margin * 2);
+    panel.style.width = width + 'px';
+    panel.style.maxWidth = width + 'px';
+    panel.style.left = 'auto';
+    panel.style.bottom = 'auto';
+
+    // Anchor toward the top-right corner of the viewport, never below the fold.
+    let top = 64;
+    let right = margin;
+    if (btn) {
+      const br = btn.getBoundingClientRect();
+      right = Math.max(margin, Math.min(vw - width - margin, Math.round(vw - br.right)));
+      // Open upward from the Focus Tones chip when there's room; otherwise top-right.
+      if (br.top - margin >= 260) {
+        top = Math.max(margin, Math.min(72, Math.round(br.top - 260)));
+      } else {
+        top = 64;
+      }
+    }
+    panel.style.top = top + 'px';
+    panel.style.right = right + 'px';
+    panel.style.maxHeight = Math.min(vh * 0.72, Math.max(180, vh - top - margin)) + 'px';
+  }
+  function onDocPointerDown(e) {
+    if (!panelOpen || !panel) return;
+    const t = e.target;
+    if (panel.contains(t)) return;
+    if (t && t.closest && t.closest('.pf-chip[data-id="tune"]')) return;
+    close();
+  }
   function open() {
     if (!panel) return;
     panelOpen = true;
     panel.hidden = false;
     panel.classList.add('is-open');
     renderBody();
+    positionPanel();
+    bindReposition(true);
+    document.addEventListener('pointerdown', onDocPointerDown, true);
     syncChip();
-    try { panel.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (_) {}
   }
   function close() {
     if (!panel) return;
     panelOpen = false;
     panel.hidden = true;
     panel.classList.remove('is-open');
+    bindReposition(false);
+    document.removeEventListener('pointerdown', onDocPointerDown, true);
     syncChip();
   }
   function toggle() { panelOpen ? close() : open(); }
@@ -610,6 +662,8 @@ const Tunes = (() => {
   function mount(container) {
     panel = el('div', 'pf-tune-panel', { hidden: true });
     panel.id = 'pf-tune-panel';
+    panel.style.position = 'fixed';
+    panel.style.zIndex = '1200';
 
     const head = el('div', 'pf-tune-head');
     const titleWrap = el('div', 'pf-tune-head-left');
