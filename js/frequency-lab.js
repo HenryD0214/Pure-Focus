@@ -1,7 +1,7 @@
 /* =========================================================
    Pure Focus Frequency Lab — live Web Audio synthesis
    Tone, noise, binaural beat and isochronic tone voices. Nothing is
-   fetched: every voice runs until you stop it and can play indefinitely.
+   fetched: every voice runs until you stop it.
    ========================================================= */
 (function () {
   'use strict';
@@ -11,33 +11,37 @@
   const AudioContextClass = window.AudioContext || window.webkitAudioContext;
   const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+  /* `level` evens out loudness: square and saw carry far more energy than a sine. */
   const WAVES = {
-    sine: { label: 'sine · pure' },
-    square: { label: 'square · hard harmonics' },
-    triangle: { label: 'triangle · soft harmonics' },
-    sawtooth: { label: 'saw · full harmonic series' }
+    sine: { label: 'one pure pitch', level: 1 },
+    square: { label: 'hollow, odd harmonics', level: 0.45 },
+    triangle: { label: 'soft, faint harmonics', level: 1 },
+    sawtooth: { label: 'buzzy, every harmonic', level: 0.55 }
   };
 
   const NOISES = {
     white: {
       color: '#dfe6ff',
-      text: 'White noise · equal energy per hertz. A flat spectral density puts the same energy in every 1 Hz slice, so it sounds bright, dense and even — an unfiltered hiss with no single pitch.'
+      slope: 'flat',
+      text: 'White noise has the same energy in every hertz. It sounds like a bright, even hiss, close to a radio between stations.'
     },
     pink: {
       color: '#ffb3d9',
-      text: 'Pink noise · power density falls as 1/f (−3 dB per octave). Equal energy per octave makes it sound even and unhurried — closer to steady rain than a bright hiss.'
+      slope: '−3 dB per octave',
+      text: 'Pink noise loses about 3 dB with each octave, so every octave carries the same energy. It sounds softer than white noise, more like steady rain.'
     },
     blue: {
       color: '#7fd4ff',
-      text: 'Blue noise · power density rises with frequency at about +3 dB per octave. High-frequency energy dominates, giving a thin, airy, forward hiss. Violet noise rises around +6 dB per octave.'
+      slope: '+3 dB per octave',
+      text: 'Blue noise gains about 3 dB with each octave, so the high pitches dominate. It sounds thin and airy, like a fine spray.'
     }
   };
 
   const voices = {
-    tone: { playing: false, type: 'sine', freq: 440, gain: null, osc: null, nodes: [], token: 0 },
-    noise: { playing: false, color: 'pink', gain: null, source: null, nodes: [], token: 0 },
-    binaural: { playing: false, beat: 8, carrier: 220, gain: null, osc: null, oscRight: null, nodes: [], token: 0 },
-    isochronic: { playing: false, beat: 8, carrier: 256, gain: null, osc: null, lfo: null, nodes: [], token: 0 }
+    tone: { playing: false, type: 'sine', freq: 440, gain: null, osc: null, nodes: [] },
+    noise: { playing: false, color: 'pink', gain: null, source: null, nodes: [] },
+    binaural: { playing: false, beat: 8, carrier: 220, gain: null, osc: null, oscRight: null, nodes: [] },
+    isochronic: { playing: false, beat: 8, carrier: 256, gain: null, osc: null, lfo: null, nodes: [] }
   };
 
   const PLAY_LABELS = {
@@ -51,11 +55,13 @@
 
   let audioContext = null;
   let masterGain = null;
-  let analyser = null;
+  let analyser = null;      /* everything you hear, for the band meter */
+  let toneAnalyser = null;  /* the test tone alone, for the oscilloscope */
   let timeData = null;
   let freqData = null;
   const noiseBuffers = {};
   const barLevels = new Array(10).fill(0);
+  const BAND_EDGE = 1000 / Math.pow(2, 5.5);   /* octave bands centered on 31 Hz ... 16 kHz */
 
   const dom = {
     demos: $('#explorer'),
@@ -77,7 +83,6 @@
     return value || fallback;
   };
 
-  const bandName = (hz) => hz < 250 ? 'low' : hz < 2000 ? 'mid' : 'high';
 
   function ensureContext() {
     if (!AudioContextClass) return null;
@@ -87,14 +92,17 @@
         masterGain = audioContext.createGain();
         masterGain.gain.value = 0.9;
         analyser = audioContext.createAnalyser();
-        analyser.fftSize = 2048;
-        analyser.smoothingTimeConstant = 0.82;
+        /* 2048 points give 23 Hz steps, too coarse to tell the lowest bands apart. */
+        analyser.fftSize = 16384;
+        analyser.smoothingTimeConstant = 0.8;
+        toneAnalyser = audioContext.createAnalyser();
+        toneAnalyser.fftSize = 8192;
         masterGain.connect(analyser);
         analyser.connect(audioContext.destination);
-        timeData = new Uint8Array(analyser.fftSize);
-        freqData = new Uint8Array(analyser.frequencyBinCount);
+        timeData = new Float32Array(toneAnalyser.fftSize);
+        freqData = new Float32Array(analyser.frequencyBinCount);
       }
-      if (audioContext.state === 'suspended' && audioContext.resume) {
+      if (audioContext.state !== 'running' && audioContext.resume) {
         audioContext.resume().catch(function () { /* browser may still require a gesture */ });
       }
       return audioContext;
@@ -113,12 +121,13 @@
   }
 
   function refreshMaster() {
+    requestDraw();
     const active = Object.keys(voices).filter((key) => voices[key].playing);
     if (dom.masterLed) dom.masterLed.classList.toggle('is-live', active.length > 0);
     if (!dom.masterStatus) return;
     dom.masterStatus.textContent = active.length === 0
-      ? 'Studio idle — choose a source below'
-      : active.length + ' source' + (active.length > 1 ? 's' : '') + ' live · plays until you stop it';
+      ? 'Nothing playing. Pick a sound below.'
+      : active.length + (active.length > 1 ? ' sounds' : ' sound') + ' playing until you stop ' + (active.length > 1 ? 'them' : 'it');
   }
 
   function refreshPlayButton(key) {
@@ -129,12 +138,13 @@
     button.setAttribute('aria-pressed', String(voice.playing));
     button.classList.toggle('is-playing', voice.playing);
     $('.play-icon', button).textContent = voice.playing ? '■' : '▶';
-    $('.play-label', button).textContent = (voice.playing ? 'Pause ' : 'Play ') + label;
+    $('.play-label', button).textContent = (voice.playing ? 'Stop ' : 'Play ') + label;
     const card = $('#demo-' + key);
     if (card) card.classList.toggle('is-playing', voice.playing);
+    if (key === 'tone') refreshToneViews();
     if (key === 'tone' && dom.heroPreview) {
       dom.heroPreview.innerHTML = voice.playing
-        ? 'Test tone playing <span aria-hidden="true">■</span>'
+        ? 'Stop the test tone <span aria-hidden="true">■</span>'
         : 'Play a 440 Hz test tone <span aria-hidden="true">▶</span>';
     }
   }
@@ -149,8 +159,9 @@
   }
 
   function disposeVoice(voice) {
-    const token = ++voice.token;
+    /* Hold on to this run's nodes: the voice may already be playing again when the fade ends. */
     const gain = voice.gain;
+    const nodes = voice.nodes;
     if (gain && audioContext) {
       const now = audioContext.currentTime;
       gain.gain.cancelScheduledValues(now);
@@ -158,20 +169,20 @@
       gain.gain.linearRampToValueAtTime(0, now + 0.09);
     }
     window.setTimeout(function () {
-      if (token !== voice.token) return;
-      voice.nodes.forEach(function (node) {
+      nodes.forEach(function (node) {
         try { if (typeof node.stop === 'function') node.stop(); } catch (ignored) { /* already stopped */ }
         try { node.disconnect(); } catch (ignored) { /* already disconnected */ }
       });
-      if (gain) { try { gain.disconnect(); } catch (ignored) { /* noop */ } }
     }, 130);
     voice.nodes = [];
     voice.gain = null;
     voice.osc = null;
+    voice.oscRight = null;
+    voice.lfo = null;
     voice.source = null;
   }
 
-  function toneLevel() { return Number($('#volume-tone').value) / 100 * 0.16; }
+  function toneLevel() { return Number($('#volume-tone').value) / 100 * 0.16 * WAVES[voices.tone.type].level; }
   function noiseLevel() { return Number($('#volume-noise').value) / 100 * 0.12; }
   function binauralLevel() { return Number($('#volume-binaural').value) / 100 * 0.22; }
   function isochronicLevel() { return Number($('#volume-isochronic').value) / 100 * 0.18; }
@@ -187,13 +198,13 @@
     const voice = voices.tone;
     if (!ctx) { setStatus('tone', 'Web Audio is unavailable in this browser'); return; }
     if (voice.playing) return;
-    voice.token += 1;
 
     const gain = createVoiceGain(toneLevel());
     const osc = ctx.createOscillator();
     osc.type = voice.type;
     osc.frequency.value = voice.freq;
     osc.connect(gain);
+    osc.connect(toneAnalyser);
     osc.start();
 
     voice.gain = gain;
@@ -202,49 +213,61 @@
     voice.playing = true;
     refreshPlayButton('tone');
     refreshMaster();
-    setStatus('tone', 'Playing · ' + voice.freq + ' Hz ' + voice.type + ' · ' + bandName(voice.freq) + ' range');
+    setStatus('tone', toneStatus());
   }
+
+  /* Loudness target per color. The ear is most sensitive to treble, so white and
+     blue are set lower to sound about as loud as pink. */
+  const NOISE_RMS = { white: 0.14, pink: 0.2, blue: 0.1 };
 
   function makeNoiseBuffer(kind) {
     if (noiseBuffers[kind]) return noiseBuffers[kind];
     const rate = audioContext.sampleRate;
-    const length = Math.floor(rate * 4);
-    const buffer = audioContext.createBuffer(1, length, rate);
-    const data = buffer.getChannelData(0);
+    const length = Math.floor(rate * 8);
+    const fade = Math.floor(rate * 0.05);
+    const raw = new Float32Array(length + fade);
+
+    /* Paul Kellet's 1/f filter: energy per octave stays constant. */
+    let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
+    function pink() {
+      const white = Math.random() * 2 - 1;
+      b0 = 0.99886 * b0 + white * 0.0555179;
+      b1 = 0.99332 * b1 + white * 0.0750759;
+      b2 = 0.96900 * b2 + white * 0.1538520;
+      b3 = 0.86650 * b3 + white * 0.3104856;
+      b4 = 0.55000 * b4 + white * 0.5329522;
+      b5 = -0.7616 * b5 - white * 0.0168980;
+      const out = b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362;
+      b6 = white * 0.115926;
+      return out;
+    }
 
     if (kind === 'white') {
-      for (let i = 0; i < length; i += 1) data[i] = Math.random() * 2 - 1;
-    } else if (kind === 'pink') {
-      /* Paul Kellet's 1/f approximation: energy per octave stays constant. */
-      let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
-      for (let i = 0; i < length; i += 1) {
-        const white = Math.random() * 2 - 1;
-        b0 = 0.99886 * b0 + white * 0.0555179;
-        b1 = 0.99332 * b1 + white * 0.0750759;
-        b2 = 0.96900 * b2 + white * 0.1538520;
-        b3 = 0.86650 * b3 + white * 0.3104856;
-        b4 = 0.55000 * b4 + white * 0.5329522;
-        b5 = -0.7616 * b5 - white * 0.0168980;
-        data[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362) * 0.11;
-        b6 = white * 0.115926;
-      }
+      for (let i = 0; i < raw.length; i += 1) raw[i] = Math.random() * 2 - 1;
     } else {
-      /* Differenced white noise: spectral density climbs with frequency. */
       let previous = 0;
-      for (let i = 0; i < length; i += 1) {
-        const white = Math.random() * 2 - 1;
-        data[i] = (white - previous) * 0.45;
-        previous = white;
+      for (let i = 0; i < 8192; i += 1) previous = pink();   /* let the filter settle */
+      for (let i = 0; i < raw.length; i += 1) {
+        const value = pink();
+        /* Differencing adds 6 dB per octave, which turns pink (−3) into blue (+3). */
+        raw[i] = kind === 'blue' ? value - previous : value;
+        previous = value;
       }
     }
 
-    /* Short taper keeps the loop point free of clicks. */
-    const fade = Math.floor(rate * 0.02);
+    const buffer = audioContext.createBuffer(1, length, rate);
+    const data = buffer.getChannelData(0);
+    data.set(raw.subarray(0, length));
+    /* Blend the extra tail into the start, so the loop has no click and no gap. */
     for (let i = 0; i < fade; i += 1) {
-      const factor = i / fade;
-      data[i] *= factor;
-      data[length - 1 - i] *= factor;
+      const angle = i / fade * Math.PI / 2;
+      data[i] = raw[i] * Math.sin(angle) + raw[length + i] * Math.cos(angle);
     }
+
+    let sum = 0;
+    for (let i = 0; i < length; i += 1) sum += data[i] * data[i];
+    const scale = NOISE_RMS[kind] / Math.sqrt(sum / length);
+    for (let i = 0; i < length; i += 1) data[i] *= scale;
 
     noiseBuffers[kind] = buffer;
     return buffer;
@@ -255,7 +278,6 @@
     const voice = voices.noise;
     if (!ctx) { setStatus('noise', 'Web Audio is unavailable in this browser'); return; }
     if (voice.playing) return;
-    voice.token += 1;
 
     const gain = createVoiceGain(noiseLevel());
     const source = ctx.createBufferSource();
@@ -270,7 +292,7 @@
     voice.playing = true;
     refreshPlayButton('noise');
     refreshMaster();
-    setStatus('noise', 'Playing · ' + voice.color + ' noise · ' + (voice.color === 'white' ? 'flat' : voice.color === 'pink' ? '1/f' : '+3 dB/oct') + ' slope');
+    setStatus('noise', 'Playing · ' + voice.color + ' noise · ' + NOISES[voice.color].slope);
   }
 
   function startBinaural() {
@@ -278,7 +300,6 @@
     const voice = voices.binaural;
     if (!ctx) { setStatus('binaural', 'Web Audio is unavailable in this browser'); return; }
     if (voice.playing) return;
-    voice.token += 1;
 
     const gain = createVoiceGain(binauralLevel());
     const leftOsc = ctx.createOscillator();
@@ -312,7 +333,7 @@
     voice.playing = true;
     refreshPlayButton('binaural');
     refreshMaster();
-    setStatus('binaural', 'Playing · ' + voice.carrier + ' Hz left / ' + (voice.carrier + voice.beat) + ' Hz right · ' + voice.beat + ' Hz ' + BEAT_NAMES(voice.beat));
+    setStatus('binaural', beatStatus('binaural'));
   }
 
   function startIsochronic() {
@@ -320,7 +341,6 @@
     const voice = voices.isochronic;
     if (!ctx) { setStatus('isochronic', 'Web Audio is unavailable in this browser'); return; }
     if (voice.playing) return;
-    voice.token += 1;
 
     const gain = createVoiceGain(isochronicLevel());
     const carrier = ctx.createOscillator();
@@ -347,7 +367,7 @@
     voice.playing = true;
     refreshPlayButton('isochronic');
     refreshMaster();
-    setStatus('isochronic', 'Playing · ' + voice.carrier + ' Hz carrier · ' + voice.beat + ' pulses/s · ' + BEAT_NAMES(voice.beat));
+    setStatus('isochronic', beatStatus('isochronic'));
   }
 
   function stopVoice(key, silent) {
@@ -358,11 +378,10 @@
     refreshPlayButton(key);
     refreshMaster();
     if (silent) return;
-    if (reduceMotion) resetVisual();
-    if (key === 'tone') setStatus(key, 'Stopped · ' + voice.freq + ' Hz ' + voice.type + ' ready');
-    else if (key === 'noise') setStatus(key, 'Stopped · ' + voice.color + ' noise selected');
-    else if (key === 'binaural') setStatus(key, 'Stopped · ' + voice.carrier + ' Hz carrier · ' + voice.beat + ' Hz difference ready');
-    else setStatus(key, 'Stopped · ' + voice.carrier + ' Hz carrier · ' + voice.beat + ' pulses ready');
+    if (key === 'tone') setStatus(key, 'Stopped · ' + voice.freq + ' Hz ' + waveName(voice.type));
+    else if (key === 'noise') setStatus(key, 'Stopped · ' + voice.color + ' noise');
+    else if (key === 'binaural') setStatus(key, 'Stopped · ' + voice.carrier + ' Hz base · ' + voice.beat + ' Hz difference');
+    else setStatus(key, 'Stopped · ' + voice.carrier + ' Hz base · ' + voice.beat + ' pulses per second');
   }
 
   function toggleVoice(key) {
@@ -376,23 +395,72 @@
   }
 
   /* ---- Oscillator controls ---- */
+  const FREQ_MIN = 40;
+  const FREQ_MAX = 4000;
+  /* The slider runs on a pitch (logarithmic) scale: each octave takes the same distance. */
+  const freqToSlider = (hz) => Math.log(hz / FREQ_MIN) / Math.log(FREQ_MAX / FREQ_MIN) * 1000;
+  const sliderToFreq = (position) => FREQ_MIN * Math.pow(FREQ_MAX / FREQ_MIN, position / 1000);
+
+  const NOTES = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'];
+  function nearestNote(hz) {
+    const midi = Math.round(69 + 12 * Math.log2(hz / 440));
+    return NOTES[midi % 12] + (Math.floor(midi / 12) - 1);
+  }
+  const waveName = (type) => type === 'sawtooth' ? 'saw' : type;
+  const capital = (word) => word.charAt(0).toUpperCase() + word.slice(1);
+
+  function toneStatus() {
+    const voice = voices.tone;
+    return (voice.playing ? 'Playing · ' : 'Ready · ') + voice.freq + ' Hz ' + waveName(voice.type) + ' · near ' + nearestNote(voice.freq);
+  }
+
+  /* Everything else on the page that shows the test tone: hero card and band buttons. */
+  function refreshToneViews() {
+    const voice = voices.tone;
+    const text = { '#hero-hz': voice.freq, '#hero-note': nearestNote(voice.freq), '#hero-wave': capital(waveName(voice.type)), '#hero-state': voice.playing ? 'playing' : 'ready' };
+    Object.keys(text).forEach(function (id) { const node = $(id); if (node) node.textContent = text[id]; });
+    const path = $('#hero-wave-path');
+    if (path) {
+      let d = '';
+      for (let x = 0; x <= 520; x += 2) d += (x ? 'L' : 'M') + x + ' ' + (90 - waveAt(voice.type, x / 520 * scopeWindow(voice.freq) * voice.freq) * 58).toFixed(1);
+      path.setAttribute('d', d);
+    }
+    let band = null;
+    $$('[data-band-freq]').forEach(function (button) {
+      const active = voice.playing && Number(button.dataset.bandFreq) === voice.freq;
+      if (active) band = button;
+      button.classList.toggle('is-active', active);
+      button.setAttribute('aria-pressed', String(active));
+    });
+    if (dom.statusBand) {
+      dom.statusBand.textContent = band ? 'Playing ' + band.dataset.band + '. Press it again to stop.'
+        : voice.playing ? 'Playing ' + voice.freq + ' Hz from the frequency generator.'
+          : 'Press a band to hear it.';
+    }
+    requestDraw();
+  }
+
   function setFrequency(hz) {
-    const value = Math.max(40, Math.min(4000, Math.round(hz)));
+    const value = Math.max(FREQ_MIN, Math.min(FREQ_MAX, Math.round(hz)));
     voices.tone.freq = value;
     if (dom.frequency) {
-      dom.frequency.value = String(value);
-      dom.frequency.style.setProperty('--fill', ((value - 40) / (4000 - 40) * 100) + '%');
+      const position = freqToSlider(value);
+      /* Leave the thumb alone while it is being dragged to this same value. */
+      if (Math.round(sliderToFreq(Number(dom.frequency.value))) !== value) dom.frequency.value = String(position);
+      dom.frequency.style.setProperty('--fill', (position / 10) + '%');
+      dom.frequency.setAttribute('aria-valuetext', value + ' hertz');
     }
     if (dom.frequencyOut) dom.frequencyOut.textContent = value + ' Hz';
     $$('[data-freq]').forEach(function (button) {
-      button.classList.toggle('is-active', Number(button.dataset.freq) === value);
+      const active = Number(button.dataset.freq) === value;
+      button.classList.toggle('is-active', active);
+      button.setAttribute('aria-pressed', String(active));
     });
     if (voices.tone.playing && voices.tone.osc && audioContext) {
       voices.tone.osc.frequency.setTargetAtTime(value, audioContext.currentTime, 0.04);
-      setStatus('tone', 'Playing · ' + value + ' Hz ' + voices.tone.type + ' · ' + bandName(value) + ' range');
-    } else {
-      setStatus('tone', 'Ready · ' + value + ' Hz ' + voices.tone.type);
     }
+    setStatus('tone', toneStatus());
+    refreshToneViews();
   }
 
   function setWave(type) {
@@ -406,14 +474,14 @@
     if (dom.waveLabel) dom.waveLabel.textContent = WAVES[type].label;
     if (voices.tone.playing && voices.tone.osc) {
       voices.tone.osc.type = type;
-      setStatus('tone', 'Playing · ' + voices.tone.freq + ' Hz ' + type + ' · ' + bandName(voices.tone.freq) + ' range');
-    } else {
-      setStatus('tone', 'Ready · ' + voices.tone.freq + ' Hz ' + type);
+      voices.tone.gain.gain.setTargetAtTime(toneLevel(), audioContext.currentTime, 0.02);
     }
+    setStatus('tone', toneStatus());
+    refreshToneViews();
   }
 
   if (dom.frequency) {
-    dom.frequency.addEventListener('input', function () { setFrequency(Number(dom.frequency.value)); });
+    dom.frequency.addEventListener('input', function () { setFrequency(sliderToFreq(Number(dom.frequency.value))); });
   }
 
   $$('[data-freq]').forEach(function (button) {
@@ -443,13 +511,16 @@
       dom.noiseExplain.textContent = preset.text;
       dom.noiseExplain.setAttribute('aria-labelledby', tab.id);
     }
-    if (dom.noiseCard) dom.noiseCard.style.setProperty('--orb', preset.color);
+    if (dom.noiseCard) {
+      dom.noiseCard.style.setProperty('--orb', preset.color);
+      dom.noiseCard.dataset.color = color;
+    }
 
     if (wasPlaying) {
       stopVoice('noise', true);
       startNoise();
     } else {
-      setStatus('noise', 'Ready · ' + color + ' noise selected');
+      setStatus('noise', 'Ready · ' + color + ' noise');
     }
     if (focusIt) tab.focus();
   }
@@ -472,13 +543,32 @@
     if (key === 'binaural') {
       return 'Playing · ' + voice.carrier + ' Hz left / ' + (voice.carrier + voice.beat) + ' Hz right · ' + voice.beat + ' Hz ' + BEAT_NAMES(voice.beat);
     }
-    return 'Playing · ' + voice.carrier + ' Hz carrier · ' + voice.beat + ' pulses/s · ' + BEAT_NAMES(voice.beat);
+    return 'Playing · ' + voice.carrier + ' Hz base · ' + voice.beat + ' pulses per second · ' + BEAT_NAMES(voice.beat);
   }
 
   function readyStatus(key) {
     const voice = voices[key];
-    if (key === 'binaural') return 'Ready · ' + voice.carrier + ' Hz carrier · ' + voice.beat + ' Hz difference';
-    return 'Ready · ' + voice.carrier + ' Hz carrier · ' + voice.beat + ' pulses per second';
+    if (key === 'binaural') return 'Ready · ' + voice.carrier + ' Hz base · ' + voice.beat + ' Hz difference';
+    return 'Ready · ' + voice.carrier + ' Hz base · ' + voice.beat + ' pulses per second';
+  }
+
+  /* Beat graphs, drawn to scale. Binaural: 50 ms of the wave each ear gets.
+     Isochronic: one second of volume, so the humps are the pulses you hear. */
+  function drawBeatGraph(key) {
+    const voice = voices[key];
+    const trace = function (id, height) {
+      const path = $(id);
+      if (!path) return;
+      let d = '';
+      for (let i = 0; i <= 600; i += 1) d += (i ? 'L' : 'M') + (i / 2) + ' ' + height(i / 600).toFixed(1);
+      path.setAttribute('d', d);
+    };
+    if (key === 'binaural') {
+      trace('#binaural-left', function (t) { return 50 - 34 * Math.sin(2 * Math.PI * voice.carrier * 0.05 * t); });
+      trace('#binaural-right', function (t) { return 50 - 34 * Math.sin(2 * Math.PI * (voice.carrier + voice.beat) * 0.05 * t); });
+    } else {
+      trace('#isochronic-pulses', function (t) { return 84 - 34 * (1 - Math.cos(2 * Math.PI * voice.beat * t)); });
+    }
   }
 
   function setBeat(key, hz) {
@@ -495,9 +585,7 @@
     if (label) label.textContent = hz + ' Hz · ' + BEAT_NAMES(hz);
     const gap = $('#' + key + '-gap');
     if (gap) gap.textContent = key === 'binaural' ? hz + ' Hz difference' : hz + ' pulses per second';
-    const card = $('#demo-' + key);
-    /* Clamp the visual animation so fast rates stay readable. */
-    if (card) card.style.setProperty('--beat-duration', Math.max(0.18, 1 / hz).toFixed(3) + 's');
+    drawBeatGraph(key);
 
     if (voice.playing && audioContext) {
       if (key === 'binaural' && voice.oscRight) {
@@ -523,6 +611,7 @@
     }
     const out = $('#' + key + '-carrier-out');
     if (out) out.textContent = value + ' Hz';
+    drawBeatGraph(key);
     if (voice.playing && voice.osc && audioContext) {
       voice.osc.frequency.setTargetAtTime(value, audioContext.currentTime, 0.04);
       if (key === 'binaural' && voice.oscRight) voice.oscRight.frequency.setTargetAtTime(value + voice.beat, audioContext.currentTime, 0.04);
@@ -544,17 +633,18 @@
   $$('[data-band-freq]').forEach(function (button) {
     button.addEventListener('click', function () {
       const hz = Number(button.dataset.bandFreq);
+      if (voices.tone.playing && voices.tone.freq === hz) { stopVoice('tone'); return; }
       setFrequency(hz);
-      $$('[data-band-freq]').forEach(function (item) { item.classList.toggle('is-active', item === button); });
-      if (dom.statusBand) dom.statusBand.textContent = 'Oscillator tuned to ' + button.dataset.band + ' · ' + hz + ' Hz';
+      if (!voices.tone.playing) safeToggle('tone');
     });
   });
 
   /* ---- Volume sliders ---- */
   $$('input[type="range"]').forEach(function (slider) {
+    if (slider === dom.frequency) return;   /* setFrequency paints this one */
     const isCarrier = slider.id === 'binaural-carrier' || slider.id === 'isochronic-carrier';
     function paint() {
-      const hzSlider = slider === dom.frequency || isCarrier;
+      const hzSlider = isCarrier;
       const ratio = hzSlider
         ? (Number(slider.value) - Number(slider.min)) / (Number(slider.max) - Number(slider.min)) * 100
         : Number(slider.value);
@@ -565,10 +655,11 @@
     paint();
     slider.addEventListener('input', function () {
       paint();
-      if (slider === dom.frequency || isCarrier) return;
+      if (isCarrier) return;
       const key = slider.id === 'volume-noise' ? 'noise'
         : slider.id === 'volume-binaural' ? 'binaural'
         : slider.id === 'volume-isochronic' ? 'isochronic' : 'tone';
+      if (key === 'tone') requestDraw();
       const voice = voices[key];
       if (voice && voice.playing && voice.gain && audioContext) {
         voice.gain.gain.setTargetAtTime(levelFor(key), audioContext.currentTime, 0.05);
@@ -592,9 +683,10 @@
   if (dom.stopAll) {
     dom.stopAll.addEventListener('click', function () {
       Object.keys(voices).forEach(function (key) { stopVoice(key, true); });
-      if (reduceMotion) resetVisual();
-      Object.keys(PLAY_LABELS).forEach(function (key) { setStatus(key, 'Stopped · all sounds off'); });
-      if (dom.masterStatus) dom.masterStatus.textContent = 'All sources stopped · studio idle';
+      setStatus('tone', toneStatus());
+      setStatus('noise', 'Ready · ' + voices.noise.color + ' noise');
+      setStatus('binaural', readyStatus('binaural'));
+      setStatus('isochronic', readyStatus('isochronic'));
     });
   }
 
@@ -602,11 +694,11 @@
     dom.heroPreview.addEventListener('click', function () {
       if (voices.tone.playing) {
         stopVoice('tone');
-      } else {
-        setFrequency(440);
-        setWave('sine');
-        safeToggle('tone');
+        return;
       }
+      setFrequency(440);
+      setWave('sine');
+      safeToggle('tone');
       const explorer = $('#explorer');
       if (explorer) explorer.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
     });
@@ -624,12 +716,29 @@
     canvas.width = Math.max(1, Math.floor(rect.width * dpr));
     canvas.height = Math.max(1, Math.floor(rect.height * dpr));
     ctx2d.setTransform(dpr, 0, 0, dpr, 0, 0);
+    requestDraw();
+  }
+
+  /* One point of an ideal wave, -1 to 1, at `cycles` cycles from the start. */
+  function waveAt(type, cycles) {
+    const phase = cycles - Math.floor(cycles);
+    if (type === 'square') return phase < 0.5 ? 1 : -1;
+    if (type === 'triangle') return phase < 0.25 ? phase * 4 : phase < 0.75 ? 2 - phase * 4 : phase * 4 - 4;
+    if (type === 'sawtooth') return phase < 0.5 ? phase * 2 : phase * 2 - 2;
+    return Math.sin(phase * 2 * Math.PI);
+  }
+
+  /* Seconds shown across the scope. It steps with pitch so a few cycles always fit. */
+  function scopeWindow(hz) {
+    return hz < 100 ? 0.05 : hz < 400 ? 0.02 : hz < 1500 ? 0.01 : 0.004;
   }
 
   function drawScope() {
     if (!canvas || !ctx2d) return;
     const width = canvas.clientWidth || 520;
     const height = canvas.clientHeight || 150;
+    const voice = voices.tone;
+    const seconds = scopeWindow(voice.freq);
     ctx2d.clearRect(0, 0, width, height);
 
     ctx2d.strokeStyle = cssVar('--border', 'rgba(0,0,0,.12)');
@@ -641,68 +750,85 @@
     }
     ctx2d.setLineDash([]);
 
+    /* Playing: the measured signal. Idle: a faint preview of the chosen wave. */
+    const live = voice.playing && toneAnalyser;
+    let sampleAt;
+    if (live) {
+      toneAnalyser.getFloatTimeDomainData(timeData);
+      const span = seconds * audioContext.sampleRate;
+      /* Start on a rising zero crossing so the trace holds still. */
+      let start = 0;
+      for (let i = 1; i < timeData.length - span - 1; i += 1) {
+        if (timeData[i - 1] < 0 && timeData[i] >= 0) {
+          start = i - 1 + timeData[i - 1] / (timeData[i - 1] - timeData[i]);
+          break;
+        }
+      }
+      sampleAt = function (t) {
+        const at = start + t * span;
+        const i = Math.min(timeData.length - 2, Math.floor(at));
+        return timeData[i] + (timeData[i + 1] - timeData[i]) * (at - i);
+      };
+    } else {
+      sampleAt = function (t) { return waveAt(voice.type, t * seconds * voice.freq); };
+    }
+    /* Height follows the volume slider, on a curve that keeps quiet tones readable. */
+    const volume = Math.pow(Number($('#volume-tone').value) / 100, 0.35);
+    ctx2d.globalAlpha = live ? 1 : 0.4;
     ctx2d.strokeStyle = cssVar('--accent', '#4c46e8');
     ctx2d.lineWidth = 2;
+    ctx2d.lineJoin = 'round';
     ctx2d.beginPath();
-    const active = anyPlaying();
-    if (active && timeData) {
-      const step = Math.max(1, Math.floor(timeData.length / width));
-      for (let x = 0; x < width; x += 1) {
-        const sample = timeData[Math.min(timeData.length - 1, x * step)] / 128 - 1;
-        const y = height / 2 + sample * height * 0.42;
-        if (x === 0) ctx2d.moveTo(x, y); else ctx2d.lineTo(x, y);
-      }
-    } else {
-      ctx2d.moveTo(0, height / 2); ctx2d.lineTo(width, height / 2);
+    for (let x = 0; x <= width; x += 0.5) {
+      const y = height / 2 - sampleAt(x / width) * height * 0.34 * volume;
+      if (x === 0) ctx2d.moveTo(x, y); else ctx2d.lineTo(x, y);
     }
     ctx2d.stroke();
+    ctx2d.globalAlpha = 1;
 
-    if (!active) {
-      ctx2d.fillStyle = cssVar('--muted', '#5e6380');
-      ctx2d.font = '10px Inter, sans-serif';
-      ctx2d.fillText('SIGNAL IDLE · press play', 12, 18);
-    }
+    ctx2d.fillStyle = cssVar('--muted', '#5e6380');
+    ctx2d.font = '10px Inter, sans-serif';
+    ctx2d.textAlign = 'left';
+    ctx2d.fillText(live ? 'LIVE' : 'PREVIEW · press play to hear it', 12, 16);
+    ctx2d.textAlign = 'right';
+    ctx2d.fillText(seconds * 1000 + ' ms across', width - 12, 16);
   }
 
+  /* Ten one-octave bands, 20 Hz to 20 kHz. Each bar is the total energy in its octave. */
+  const METER_FLOOR = -90;
+  const METER_TOP = -25;
   function drawBars() {
     const active = anyPlaying();
-    const nyquist = audioContext ? audioContext.sampleRate / 2 : 22050;
-    if (!freqData) freqData = new Uint8Array(1024);
-
+    if (active) analyser.getFloatFrequencyData(freqData);
+    let moving = false;
     for (let b = 0; b < bars.length; b += 1) {
       let value = 0;
-      if (active && analyser) {
-        const low = 20 * Math.pow(1000, b / bars.length);
-        const high = 20 * Math.pow(1000, (b + 1) / bars.length);
-        const from = Math.max(0, Math.floor(low / nyquist * freqData.length));
-        const to = Math.min(freqData.length - 1, Math.max(from, Math.floor(high / nyquist * freqData.length)));
-        for (let i = from; i <= to; i += 1) value = Math.max(value, freqData[i]);
+      if (active) {
+        const binWidth = audioContext.sampleRate / analyser.fftSize;
+        const from = Math.round(BAND_EDGE * Math.pow(2, b) / binWidth);
+        const to = Math.min(freqData.length, Math.round(BAND_EDGE * Math.pow(2, b + 1) / binWidth));
+        let power = 0;
+        for (let i = from; i < to; i += 1) power += Math.pow(10, freqData[i] / 10);
+        value = (10 * Math.log10(power + 1e-20) - METER_FLOOR) / (METER_TOP - METER_FLOOR);
+        value = Math.max(0, Math.min(1, value));
       }
-      barLevels[b] += (value - barLevels[b]) * 0.3;
-      const height = Math.max(4, Math.min(100, barLevels[b] * 0.45));
-      bars[b].style.height = height.toFixed(1) + '%';
+      barLevels[b] += (value - barLevels[b]) * (reduceMotion && !active ? 1 : 0.3);
+      if (barLevels[b] > 0.002) moving = true;
+      bars[b].style.height = Math.max(3, barLevels[b] * 100).toFixed(1) + '%';
     }
+    return moving;
   }
 
-  function resetVisual() {
-    if (timeData) timeData.fill(128);
-    if (freqData) freqData.fill(0);
-    barLevels.fill(0);
-    drawScope();
-    drawBars();
+  /* Draws while something plays and until the bars settle, then rests. */
+  let frameId = 0;
+  function requestDraw() {
+    if (!frameId) frameId = window.requestAnimationFrame(frame);
   }
-
   function frame() {
-    const active = anyPlaying();
-    if (!reduceMotion || active) {
-      if (analyser && active) {
-        analyser.getByteTimeDomainData(timeData);
-        analyser.getByteFrequencyData(freqData);
-      }
-      drawScope();
-      drawBars();
-    }
-    window.requestAnimationFrame(frame);
+    frameId = 0;
+    drawScope();
+    const moving = drawBars();
+    if (anyPlaying() || moving) requestDraw();
   }
 
   sizeCanvas();
@@ -711,7 +837,11 @@
   } else {
     window.addEventListener('resize', sizeCanvas);
   }
-  window.requestAnimationFrame(frame);
+  /* The canvas reads its colors from the theme, so redraw when that changes. */
+  if (window.matchMedia) {
+    const theme = window.matchMedia('(prefers-color-scheme: dark)');
+    if (theme.addEventListener) theme.addEventListener('change', requestDraw);
+  }
 
   /* ---- Initial paint ---- */
   setFrequency(voices.tone.freq);
@@ -721,7 +851,6 @@
   setBeat('binaural', voices.binaural.beat);
   setBeat('isochronic', voices.isochronic.beat);
   if (dom.noiseExplain) dom.noiseExplain.textContent = NOISES[voices.noise.color].text;
-  resetVisual();
   refreshMaster();
 
   window.addEventListener('pagehide', function () {
