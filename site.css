@@ -121,6 +121,10 @@ h2 { font-size: clamp(28px, 3.4vw, 40px); line-height: 1.14; }
 .scene-mood { text-transform: none; letter-spacing: 0; font-size: 12.5px; }
 .scene-btn { border-radius: 16px; box-shadow: none; aspect-ratio: 4 / 3.6; }
 .scene-btn:hover { transform: none; }
+/* white text on a dark fade, so names stay readable on any photo */
+:root .scene-btn::after, :root[data-theme="light"] .scene-btn::after { background: linear-gradient(180deg, transparent 30%, rgba(12, 9, 8, .82)); }
+:root .scene-title, :root[data-theme="light"] .scene-title { color: #fff; }
+:root .scene-hint, :root[data-theme="light"] .scene-hint { color: rgba(255, 255, 255, .85); }
 
 .more { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px 44px; }
 .more > div { border-top: 2px solid var(--hairline-strong); padding-top: 16px; }
