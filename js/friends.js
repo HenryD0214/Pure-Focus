@@ -284,6 +284,11 @@ const Friends = (() => {
     rate_limited: () => 'Too many tries. Try again in an hour.',
   };
   function openAddFriend(prefill) {
+    if (typeof Demo !== 'undefined' && Demo.on()) {   // resumePending() picks the code up after sign-up
+      if (prefill) { try { sessionStorage.setItem(PENDING_KEY, prefill); } catch (_) {} }
+      Demo.ask('rewards');
+      return;
+    }
     if (!Cloud.isConfigured()) { openNoSync(); return; }
     if (!Cloud.isSignedIn()) {
       if (prefill) { try { sessionStorage.setItem(PENDING_KEY, prefill); } catch (_) {} }
