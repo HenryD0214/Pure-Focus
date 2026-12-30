@@ -220,7 +220,7 @@ const Feeds = (() => {
       calendarID: feed ? feed.id : (e.calendarID || null), calendarName: feed ? feed.name : (e.calendarName || null),
       eventType: e.eventType || null, readOnly: true, isBusy: e.isBusy !== false,
       htmlLink: typeof e.htmlLink === 'string' && /^https:\/\//i.test(e.htmlLink) ? e.htmlLink : null,
-      icalUID: e.icalUID || null, recurring: !!e.recurring, course: e.course || null,
+      icalUID: e.icalUID || null, recurring: !!e.recurring, course: e.course || null, courseID: e.courseID || null,
       pomodoros: 0, plannedFocusMinutes: 0, autoPlanned: false, hidden: false,
       createdAt: e.updatedAt || nowISO(), plannedAt: e.updatedAt || nowISO(), updatedAt: e.updatedAt || nowISO(),
     };
@@ -690,7 +690,7 @@ const Feeds = (() => {
   }
 
   function status() {
-    const feeds = list().filter((f) => f.hasURL || f.source === 'google');
+    const feeds = list().filter((f) => f.hasURL || f.source === 'google' || /^canvas:api:/i.test(f.id));
     const errors = {};
     for (const f of feeds) if (f.lastError) errors[f.id] = f.lastError;
     const stamps = feeds.map((f) => (f.lastSyncedAt ? Date.parse(f.lastSyncedAt) : 0)).filter(Boolean);

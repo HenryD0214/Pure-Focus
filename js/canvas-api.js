@@ -1,29 +1,28 @@
 /* ══════════════════════════════════════════════════════════════════════
    canvas-api.js — Canvas LMS REST API integration (owner: W2)
 
-   Works in three modes (probe() picks the first available):
+   How Canvas is reached (probe() picks one):
+   • local  — python3 serve.py: linking + sync go through /__pf/canvas/link (POST) and
+     /__pf/canvas (GET). The token stays in .pf-local/canvas.json; the browser never keeps it.
+   • cloud  — the Supabase Edge Function "calendar-proxy" calls Canvas server-to-server.
+     The token is kept in this browser's localStorage, per profile.
+   • direct — straight to Canvas; most schools' Canvas refuses it (CORS).
+   The way that holds this account's token is tried first, so a linked account doesn't look
+   unlinked because another way also answers.
 
-   • Local proxy (python3 serve.py): linking + sync go through
-     /__pf/canvas/link (POST) and /__pf/canvas (GET). The token is
-     validated and stored server-side in .pf-local/canvas.json; the
-     browser never keeps it. Preferred whenever the local helper answers.
-
-   • Cloud proxy (static hosting + Supabase Edge Function "calendar-proxy"):
-     Linking + sync go through Cloud.functionURL('calendar-proxy'). The
-     function calls Canvas server-to-server — no CORS issues. The token is
-     kept in this browser's localStorage.
-
-   • Direct mode (fallback): the token is validated directly against
-     Canvas's /api/v1/users/self and kept in localStorage; Canvas is then
-     called directly (CORS). Canvas often blocks this — use a proxy.
+   What a sync does: reads everything first, then writes once. A course or calendar that can't be
+   read this time keeps what it had. Runs by itself every REFRESH_MIN minutes while the app is
+   open (current courses only) and right after linking; "Sync Canvas now" also reads past courses.
 
    Public API:
      probe()                 → 'cloud' | 'local' | 'direct' | 'none'
      linked(host)            → bool
      currentHost()           → the linked Canvas host (Store.settings.canvasDomain)
      link(host, token)       → {host, user}
-     unlink(host)            → {}
-     sync()                  → {host, courses, assignments, tasks, events}
+     unlink(host)            → {helperKeptToken}   (its events and due dates leave the calendar)
+     sync({auto, past})      → {host, courses, assignments, tasks, events, skipped, …}
+     isSyncing()             → bool
+     errorText(err)          → a sentence for the user
      courseKey(host, id)     → 'canvas:<host>:c<id>'
      feedID(host)            → 'canvas:api:<host>'
      renderCard(el)          → renders the Settings › Calendar & Accounts card
@@ -48,7 +47,18 @@ const CanvasAPI = (() => {
   let cardEl = null;         // settings card slot element (for re-render)
   let lastSyncResult = null; // the latest sync summary, for the past-course panel
   let pastOpen = false;      // whether past course data is being shown
-  const syncSummary = (res) => `Synced ${res.courses} course${res.courses === 1 ? '' : 's'} · ${res.assignments} assignment${res.assignments === 1 ? '' : 's'} · ${res.tasks} new task${res.tasks === 1 ? '' : 's'} · ${res.events} event${res.events === 1 ? '' : 's'}.`;
+  let syncing = null;        // the running sync (a promise)
+  let cardBusy = null;       // 'sync' | 'past' while the card's own button is running
+  let cardError = '';        // what went wrong last time, shown on the card
+  let retryAt = 0;           // after a failed background sync: not again before this
+  const REFRESH_MIN = 30;    // background sync while the app is open
+  const RETRY_MIN = 10;
+  const DAYS_AROUND = 365;   // calendar events are read this far back and ahead
+  const PING_MS = 6000;
+  const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+  const syncSummary = (res) => `Synced ${plural(res.courses, 'course')} · ${plural(res.assignments, 'assignment')} · ${plural(res.events, 'event')} · ${plural(res.tasks, 'new task')}.`
+    + (res.skipped ? ` ${plural(res.skipped, 'course')} couldn’t be read this time, so ${res.skipped === 1 ? 'its' : 'their'} earlier data was kept. Try again in a minute.` : '')
+    + (res.missedCalendars && !res.skipped ? ' Some events couldn’t be read this time, so the earlier ones were kept. Try again in a minute.' : '');
 
   // ── small helpers ─────────────────────────────────────────────────
   function normalizeHost(raw) {
@@ -57,33 +67,35 @@ const CanvasAPI = (() => {
     return h;
   }
 
-  function directKey() { try { return localStorage.getItem(K_KEY) || ''; } catch (_) { return ''; } }
-  function directSetKey(token) { try { localStorage.setItem(K_KEY, token); } catch (_) {} }
-  function directRemoveKey() { try { localStorage.removeItem(K_KEY); } catch (_) {} }
-
-  function hexColor(v) {
-    const s = String(v || '').trim();
-    if (!s) return null;
-    if (/^#[0-9a-f]{6}$/i.test(s)) return s;
-    if (/^#[0-9a-f]{3}$/i.test(s)) return '#' + s.slice(1).split('').map((c) => c + c).join('');
-    if (/^[0-9a-f]{6}$/i.test(s)) return '#' + s;
-    return null;
+  // The token belongs to one profile: two accounts on one browser never share it.
+  const tokenKey = () => (typeof pfKey === 'function' ? pfKey(K_KEY) : K_KEY);
+  function directKey() {
+    try {
+      const own = localStorage.getItem(tokenKey());
+      if (own) return own;
+      const old = localStorage.getItem(K_KEY);          // saved before tokens were kept per profile
+      if (!old || !currentHost()) return '';
+      localStorage.setItem(tokenKey(), old);
+      if (tokenKey() !== K_KEY) localStorage.removeItem(K_KEY);
+      return old;
+    } catch (_) { return ''; }
   }
+  function directSetKey(token) { try { localStorage.setItem(tokenKey(), token); } catch (_) {} }
+  function directRemoveKey() { try { localStorage.removeItem(tokenKey()); } catch (_) {} }
 
-  function plainText(html) {
-    const s = String(html || '')
-      .replace(/<[^>]*>/g, ' ')
-      .replace(/&nbsp;/gi, ' ').replace(/&amp;/gi, '&').replace(/&lt;/gi, '<').replace(/&gt;/gi, '>')
-      .replace(/&quot;/gi, '"').replace(/&#39;/gi, "'")
-      .replace(/\s+/g, ' ').trim();
-    return s.slice(0, 2000) || null;
-  }
-
-  function dayOf(iso) {
-    if (!iso) return null;
-    const d = new Date(iso);
-    if (!Number.isFinite(d.getTime())) return null;
-    return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}-${String(d.getUTCDate()).padStart(2, '0')}`;
+  /* A Canvas description as readable text: paragraphs and lists keep their lines, links their address. */
+  function plainText(html, max = 2000) {
+    let t = String(html || '');
+    if (!t) return null;
+    try {
+      if (typeof CalendarTasks !== 'undefined' && CalendarTasks._plainText) t = CalendarTasks._plainText(t);
+      else throw new Error('not loaded');
+    } catch (_) {
+      t = t.replace(/<(br|\/p|\/div|\/li)\b[^>]*>/gi, '\n').replace(/<[^>]*>/g, ' ')
+        .replace(/&nbsp;/gi, ' ').replace(/&lt;/gi, '<').replace(/&gt;/gi, '>').replace(/&quot;/gi, '"').replace(/&#39;/gi, "'").replace(/&amp;/gi, '&');
+    }
+    t = t.replace(/\u00a0/g, ' ').replace(/[ \t]+/g, ' ').replace(/ ?\n ?/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+    return t.slice(0, max) || null;
   }
 
   function localDayOf(d) {
@@ -126,7 +138,8 @@ const CanvasAPI = (() => {
 
   function submissionSubmitted(sub) {
     if (!sub || typeof sub !== 'object') return null;
-    if (sub.submitted_at) return true;
+    if (sub.submitted_at || sub.excused === true) return true;
+    if (sub.missing === true) return false;              // graded 0 for never being handed in
     const ws = String(sub.workflow_state || '').toLowerCase();
     if (ws === 'submitted' || ws === 'graded' || ws === 'pending_review' || ws === 'complete') return true;
     if (ws === 'unsubmitted') return false;
@@ -146,6 +159,9 @@ const CanvasAPI = (() => {
     if (m === 'canvas_cors') return 'Canvas blocked this browser from calling its API. Start the local helper with “python3 serve.py” and keep it running. If your browser asks to allow local network access for purefocus.me, click Allow — then reload. Or deploy the calendar-proxy function.';
     if (m === 'canvas_unauthorized') return 'Canvas rejected that token. Generate a new one in Canvas › Account › Settings.';
     if (m === 'canvas_not_linked') return 'Link Canvas first.';
+    if (m === 'canvas_helper_off') return 'The Canvas helper on this computer isn’t running, so nothing new can be read. Start “python3 serve.py”, then try again. What was synced before is still here.';
+    if (m === 'canvas_changed') return 'The Canvas account changed while syncing. Sync again.';
+    if (m === 'not_signed_in') return 'Sign in to Pure Focus again, then sync Canvas.';
     if (m === 'canvas_offline') return 'The local Canvas helper isn’t responding. Start “python3 serve.py” and keep it running, then reload.';
     if (m === 'canvas_proxy_unreachable') return 'Couldn’t reach the Canvas proxy. Check your connection or the proxy URL.';
     return m || 'Something went wrong with Canvas.';
@@ -159,7 +175,7 @@ const CanvasAPI = (() => {
   async function pingProxy(base) {
     if (!base) return false;
     try {
-      const r = await fetch(String(base).replace(/\/+$/, '') + '?ping=1', { method: 'GET', cache: 'no-store' });
+      const r = await fetch(String(base).replace(/\/+$/, '') + '?ping=1', { method: 'GET', cache: 'no-store', signal: AbortSignal.timeout(PING_MS) });
       if (r.ok) {
         const j = await r.json().catch(() => null);
         return !!(j && (j.ok === true || j.calendarProxy === true));
@@ -208,7 +224,7 @@ const CanvasAPI = (() => {
 
   async function pingLocal(base) {
     try {
-      const r = await fetch(base + HEALTH, { headers: { 'X-PF-Proxy': '1' }, cache: 'no-store' });
+      const r = await fetch(base + HEALTH, { headers: { 'X-PF-Proxy': '1' }, cache: 'no-store', signal: AbortSignal.timeout(PING_MS) });
       if (!r.ok) return null;
       const j = await r.json().catch(() => null);
       if (j && j.app === 'purefocus' && j.proxy === true) {
@@ -251,27 +267,44 @@ const CanvasAPI = (() => {
       return mode;
     }
 
-    // 1. Local proxy (serve.py) — same origin, or 127.0.0.1 from the hosted site
-    const local = await findLocal();
-    if (local) {
+    const useLocal = async () => {
+      const local = await findLocal();
+      if (!local) return false;
       localBase = local.base;
       hosts = local.hosts;
       proxyURL = localBase + LOCAL_PROXY;
       mode = 'local';
-      return mode;
-    }
-
-    // 2. Cloud proxy (Supabase Edge Function "calendar-proxy")
-    const cloudURL = cloudURLFromConfig();
-    if (cloudURL && await pingProxy(cloudURL)) {
+      return true;
+    };
+    const useCloud = async () => {
+      const cloudURL = cloudURLFromConfig();
+      if (!cloudURL || !(await pingProxy(cloudURL))) return false;
       proxyURL = cloudURL;
       mode = 'cloud';
+      return true;
+    };
+    const host = currentHost();
+    const key = !!directKey();
+    if (host && key) {
+      // the token is in this browser: the cloud function, else a helper that also has this account
+      if (await useCloud()) return mode;
+      if (await useLocal() && hosts.includes(host)) return mode;
+    } else if (host || !hostedPage()) {
+      // linked through the helper (it holds the token), or running from it
+      if (await useLocal() || await useCloud()) return mode;
+    } else if (await useCloud() || await useLocal()) {
+      // on the site and not linked: ask the cloud first, so visitors aren't asked for local network access
       return mode;
     }
 
-    // 3. Direct mode — Canvas may block CORS
+    // Straight to Canvas — it may refuse (CORS)
+    proxyURL = null;
     mode = 'direct';
     return mode;
+  }
+
+  function hostedPage() {
+    try { return /^https:\/\/(www\.)?purefocus\.me$/i.test(location.origin); } catch (_) { return false; }
   }
 
   function currentHost() {
@@ -284,6 +317,22 @@ const CanvasAPI = (() => {
     if (mode === 'local') return hosts.map(normalizeHost).includes(host);
     if (mode === 'cloud' || mode === 'direct') return host === currentHost() && !!directKey();
     return false;
+  }
+
+  // Linked through the helper on this computer, which isn't answering now.
+  function helperOff() { return !!currentHost() && !directKey() && mode !== null && mode !== 'local'; }
+
+  // The cloud function may be set to check the Pure Focus account as well as the Canvas token.
+  async function cloudHeaders() {
+    const h = { 'Content-Type': 'application/json' };
+    try {
+      if (typeof Cloud !== 'undefined' && !manualProxyURL && Cloud.isSignedIn()) {
+        h.Authorization = 'Bearer ' + (await Cloud.idToken());
+        const cfg = Cloud.config();
+        if (cfg && cfg.key) h.apikey = cfg.key;
+      }
+    } catch (_) { /* the Canvas token alone is enough by default */ }
+    return h;
   }
 
   // ── refresh the local proxy's linked-host list ────────────────────
@@ -344,7 +393,7 @@ const CanvasAPI = (() => {
     try {
       r = await fetch(`${String(proxyURL).replace(/\/+$/, '')}/fetch`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: await cloudHeaders(),
         body: JSON.stringify({ host, token: key, path, query }),
       });
     } catch (_) {
@@ -354,7 +403,8 @@ const CanvasAPI = (() => {
       let j = {};
       try { j = await r.json(); } catch (_) {}
       const code = j && j.error;
-      if (r.status === 401 || code === 'canvas_unauthorized' || code === 'not_signed_in') throw new Error('canvas_unauthorized');
+      if (code === 'canvas_unauthorized') throw new Error('canvas_unauthorized');
+      if (r.status === 401 || code === 'not_signed_in') throw new Error('not_signed_in');
       if (code === 'rate_limited') throw new Error('Too many Canvas requests. Try again in a minute.');
       throw new Error((j && (j.message || code)) || `Canvas proxy request failed (HTTP ${r.status}).`);
     }
@@ -379,8 +429,8 @@ const CanvasAPI = (() => {
       let j = {};
       try { j = await r.json(); } catch (_) {}
       const code = j && j.error;
-      if (r.status === 401 || code === 'canvas_unauthorized') throw new Error('canvas_unauthorized');
       if (code === 'canvas_not_linked') throw new Error('canvas_not_linked');
+      if (r.status === 401 || code === 'canvas_unauthorized') throw new Error('canvas_unauthorized');
       if (code === 'rate_limited') throw new Error('Too many Canvas requests. Try again in a minute.');
       throw new Error((j && (j.message || code)) || `Canvas request failed (HTTP ${r.status}).`);
     }
@@ -394,11 +444,15 @@ const CanvasAPI = (() => {
   };
 
   // ── link / unlink ─────────────────────────────────────────────────
+  // The function is up but doesn't know Canvas (an older version, for calendar links only).
+  const NO_CANVAS_CODES = ['not_signed_in', 'bad_url', 'method_not_allowed', 'proxy_error', 'config'];
+
   async function link(host, token) {
-    await probe();
     host = normalizeHost(host);
     token = String(token || '').trim();
     if (!host || !token) throw new Error('Enter your Canvas address and access token.');
+    if (!host.includes('.')) throw new Error(`Enter the whole address, like ${host}.instructure.com.`);
+    await probe();
 
     if (mode === 'cloud') {
       if (!proxyURL) throw new Error('canvas_proxy_unreachable');
@@ -406,7 +460,7 @@ const CanvasAPI = (() => {
       try {
         r = await fetch(`${String(proxyURL).replace(/\/+$/, '')}/link`, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: await cloudHeaders(),
           body: JSON.stringify({ host, token }),
         });
       } catch (_) { throw new Error('canvas_proxy_unreachable'); }
@@ -414,12 +468,14 @@ const CanvasAPI = (() => {
       try { j = await r.json(); } catch (_) {}
       if (!r.ok) {
         if (j && j.error === 'canvas_unauthorized') throw new Error('canvas_unauthorized');
-        throw new Error((j && (j.message || j.error)) || `Canvas link failed (HTTP ${r.status}).`);
+        const local = !j.error || NO_CANVAS_CODES.includes(j.error) ? await findLocal() : null;
+        if (!local) throw new Error((j && (j.message || j.error)) || `Canvas link failed (HTTP ${r.status}).`);
+        localBase = local.base; hosts = local.hosts; proxyURL = localBase + LOCAL_PROXY; mode = 'local';
+      } else {
+        directSetKey(token);
+        linkedTo(host);
+        return { host, user: j.user || {} };
       }
-      directSetKey(token);
-      Store.setSetting('canvasDomain', host);
-      if (cardEl) renderCardUISync(cardEl);
-      return { host, user: j.user || {} };
     }
 
     if (mode === 'local') {
@@ -438,8 +494,8 @@ const CanvasAPI = (() => {
         throw new Error((j && (j.message || j.error)) || `Canvas link failed (HTTP ${r.status}).`);
       }
       await refreshHosts();
-      Store.setSetting('canvasDomain', host);
-      if (cardEl) renderCardUISync(cardEl);
+      directRemoveKey();           // the helper keeps it; an old copy here would win over it
+      linkedTo(host);
       return { host, user: j.user || {} };
     }
 
@@ -461,46 +517,39 @@ const CanvasAPI = (() => {
     if (!user || typeof user !== 'object') user = {};
 
     directSetKey(token);
-    Store.setSetting('canvasDomain', host);
-    if (cardEl) renderCardUISync(cardEl);
+    linkedTo(host);
     return { host, user };
   }
 
+  function linkedTo(host) {
+    const was = currentHost();
+    if (was && was !== host) try { Feeds.remove(feedID(was)); } catch (_) { /* nothing to remove */ }
+    Store.setSetting('canvasDomain', host);
+    lastSyncResult = null; cardError = ''; retryAt = 0;
+    if (cardEl) renderCardUISync(cardEl);
+  }
+
+  /* Unlinking always works on this side, also with the helper off (it then still has the token).
+     Events and due dates leave the calendar; tasks and courses stay. */
   async function unlink(host) {
     if (!mode) await probe();
-    host = normalizeHost(host);
-    if (mode === 'cloud') {
-      if (!proxyURL) throw new Error('canvas_proxy_unreachable');
-      const r = await fetch(`${String(proxyURL).replace(/\/+$/, '')}/link?host=${encodeURIComponent(host)}`, {
-        method: 'DELETE',
-      });
-      let j = {};
-      try { j = await r.json(); } catch (_) {}
-      if (!r.ok) throw new Error((j && (j.message || j.error)) || 'Could not unlink Canvas.');
-      directRemoveKey();
-      if (currentHost() === host) Store.setSetting('canvasDomain', '');
-      if (cardEl) renderCardUISync(cardEl);
-      return j;
-    }
+    host = normalizeHost(host || currentHost());
+    let helperKeptToken = helperOff();
     if (mode === 'local') {
-      let r;
       try {
-        r = await fetch(`${localBase}${LOCAL_LINK}?host=${encodeURIComponent(host)}`, {
+        const r = await fetch(`${localBase}${LOCAL_LINK}?host=${encodeURIComponent(host)}`, {
           method: 'DELETE', headers: { 'X-PF-Proxy': '1' },
         });
-      } catch (_) { throw new Error('canvas_offline'); }
-      let j = {};
-      try { j = await r.json(); } catch (_) {}
-      if (!r.ok) throw new Error((j && (j.message || j.error)) || 'Could not unlink Canvas.');
+        helperKeptToken = !r.ok;
+      } catch (_) { helperKeptToken = true; }
       await refreshHosts();
-      if (currentHost() === host) Store.setSetting('canvasDomain', '');
-      if (cardEl) renderCardUISync(cardEl);
-      return j;
     }
     directRemoveKey();
     if (currentHost() === host) Store.setSetting('canvasDomain', '');
+    try { Feeds.remove(feedID(host)); } catch (_) { /* never synced */ }
+    lastSyncResult = null; pastOpen = false; cardError = '';
     if (cardEl) renderCardUISync(cardEl);
-    return {};
+    return { helperKeptToken };
   }
 
   // ── ids ───────────────────────────────────────────────────────────
@@ -540,13 +589,14 @@ const CanvasAPI = (() => {
     spacer.className = 'header-spacer';
     const status = document.createElement('span');
     status.className = 'muted-note';
-    status.textContent = isLinked ? 'Connected' : (isLocal || isCloud ? 'Not linked' : 'No proxy found');
+    const off = !isLinked && helperOff();
+    status.textContent = mode === null ? 'Checking…' : isLinked ? 'Connected' : off ? 'Helper not running' : (isLocal || isCloud ? 'Not linked' : 'No proxy found');
     header.append(title, spacer, status);
     card.appendChild(header);
 
     const lead = document.createElement('p');
     lead.className = 'muted-note';
-    lead.textContent = 'Bring in your Canvas courses, assignments and calendar events. Assignments due soon show up on Today’s Tasks; events appear on your Calendar.';
+    lead.textContent = 'Bring in your Canvas courses, assignments and calendar events. Assignments due soon show up on Today’s Tasks; events appear on your Calendar and stay up to date while Pure Focus is open.';
     card.appendChild(lead);
 
     if (isLinked) {
@@ -578,83 +628,69 @@ const CanvasAPI = (() => {
       result.className = 'muted-note pf-canvas-result';
       result.setAttribute('role', 'status');
       const last = lastSyncedText(host);
-      if (lastSyncResult && lastSyncResult.host === host) result.textContent = syncSummary(lastSyncResult);
+      if (cardBusy) result.textContent = 'Reading your courses, assignments and events…';
+      else if (cardError) result.textContent = cardError;
+      else if (lastSyncResult && lastSyncResult.host === host) result.textContent = syncSummary(lastSyncResult);
       else if (last) result.textContent = last;
       rows.appendChild(result);
 
-      const runSync = async (btn, opts) => {
-        const label = btn.textContent;
-        btn.disabled = true;
-        btn.textContent = 'Syncing…';
-        result.textContent = '';
-        try {
-          const res = await sync(opts);
-          lastSyncResult = res;
-          result.textContent = syncSummary(res);
-          App.toast('Canvas synced', 'success');
-          if (typeof CalendarView !== 'undefined' && typeof CalendarView.render === 'function') CalendarView.render();
-          if (typeof Tasks !== 'undefined' && typeof Tasks.render === 'function') Tasks.render();
-          if (cardEl) renderCardUISync(cardEl);     // reveals the past-course button after the first sync
-        } catch (err) {
-          if (opts && opts.past) pastOpen = false;
-          const msg = friendlyError(err);
-          result.textContent = msg;
-          App.toast(msg);
-          btn.disabled = false;
-          btn.textContent = label;
-        }
-      };
-      syncBtn.addEventListener('click', () => runSync(syncBtn));
+      syncBtn.disabled = !!cardBusy;
+      unBtn.disabled = !!cardBusy;
+      if (cardBusy === 'sync') syncBtn.textContent = 'Syncing…';
+      syncBtn.addEventListener('click', () => cardSync({}));
 
       const pastBtn = document.createElement('button');
-        pastBtn.className = 'btn btn-glass btn-sm';
-        pastBtn.type = 'button';
-        pastBtn.textContent = pastOpen && lastSyncResult && lastSyncResult.host === host ? 'Hide past course data' : 'Show past course data';
-        pastBtn.title = 'Sync and show courses, assignments and events from past terms';
-        pastBtn.addEventListener('click', async () => {
-          if (pastOpen && lastSyncResult && lastSyncResult.host === host) {
-            pastOpen = false;
-            renderCardUISync(cardEl);
-            return;
-          }
-          pastOpen = true;
-          await runSync(pastBtn, { past: true });
-        });
-        rows.appendChild(pastBtn);
-
+      pastBtn.className = 'btn btn-glass btn-sm';
+      pastBtn.type = 'button';
+      pastBtn.textContent = pastOpen && lastSyncResult && lastSyncResult.host === host ? 'Hide past course data' : 'Show past course data';
+      pastBtn.title = 'Sync and show courses, assignments and events from past terms';
+      pastBtn.addEventListener('click', async () => {
         if (pastOpen && lastSyncResult && lastSyncResult.host === host) {
-          const past = Array.isArray(lastSyncResult.pastCourses) ? lastSyncResult.pastCourses : [];
-          const box = document.createElement('div');
-          box.className = 'muted-note pf-canvas-past';
-          const head = document.createElement('p');
-          head.className = 'muted-note';
-          head.textContent = past.length
-            ? `${past.length} past course${past.length === 1 ? '' : 's'} · ${lastSyncResult.pastAssignments} past assignment${lastSyncResult.pastAssignments === 1 ? '' : 's'} · ${lastSyncResult.pastEvents} past event${lastSyncResult.pastEvents === 1 ? '' : 's'}`
-            : 'No past courses were returned by Canvas.';
-          box.appendChild(head);
-          if (past.length) {
-            const list = document.createElement('ul');
-            list.className = 'settings-list';
-            for (const c of past.slice(0, 24)) {
-              const li = document.createElement('li');
-              li.textContent = c.term ? `${c.name} · ${c.term}` : c.name;
-              list.appendChild(li);
-            }
-            if (past.length > 24) {
-              const more = document.createElement('li');
-              more.textContent = `+${past.length - 24} more past courses`;
-              list.appendChild(more);
-            }
-            box.appendChild(list);
-          }
-          rows.appendChild(box);
+          pastOpen = false;
+          renderCardUISync(cardEl);
+          return;
         }
+        pastOpen = true;
+        await cardSync({ past: true });
+      });
+      pastBtn.disabled = !!cardBusy;
+      if (cardBusy === 'past') pastBtn.textContent = 'Syncing…';
+      rows.appendChild(pastBtn);
+
+      if (pastOpen && lastSyncResult && lastSyncResult.host === host) {
+        const past = Array.isArray(lastSyncResult.pastCourses) ? lastSyncResult.pastCourses : [];
+        const box = document.createElement('div');
+        box.className = 'muted-note pf-canvas-past';
+        const head = document.createElement('p');
+        head.className = 'muted-note';
+        head.textContent = past.length
+          ? `${past.length} past course${past.length === 1 ? '' : 's'} · ${lastSyncResult.pastAssignments} past assignment${lastSyncResult.pastAssignments === 1 ? '' : 's'} · ${lastSyncResult.pastEvents} past event${lastSyncResult.pastEvents === 1 ? '' : 's'}`
+          : 'No past courses were returned by Canvas.';
+        box.appendChild(head);
+        if (past.length) {
+          const list = document.createElement('ul');
+          list.className = 'settings-list';
+          for (const c of past.slice(0, 24)) {
+            const li = document.createElement('li');
+            li.textContent = c.term ? `${c.name} · ${c.term}` : c.name;
+            list.appendChild(li);
+          }
+          if (past.length > 24) {
+            const more = document.createElement('li');
+            more.textContent = `+${past.length - 24} more past courses`;
+            list.appendChild(more);
+          }
+          box.appendChild(list);
+        }
+        rows.appendChild(box);
+      }
 
       unBtn.addEventListener('click', async () => {
         unBtn.disabled = true;
         try {
-          await unlink(host);
-          App.toast('Canvas unlinked', 'success');
+          const out = await unlink(host);
+          App.toast(out.helperKeptToken ? 'Canvas unlinked. The helper on this computer still has the token: remove .pf-local/canvas.json to delete it.'
+            : 'Canvas unlinked. Your tasks and courses stay.', 'success');
         } catch (err) {
           App.toast(friendlyError(err));
           unBtn.disabled = false;
@@ -665,14 +701,16 @@ const CanvasAPI = (() => {
     } else {
       const hint = document.createElement('p');
       hint.className = 'muted-note';
-      hint.textContent = isLocal
+      hint.textContent = off
+        ? `Linked to ${host} through the helper on this computer, which isn’t running. Start it with “python3 serve.py”, then click Check connection. What was synced before is still on your calendar.`
+        : isLocal
         ? 'Paste an access token from Canvas › Account › Settings › New Access Token. The local helper (serve.py) checks it and keeps it on this computer, never in your browser. Keep “python3 serve.py” running while you use the site.'
         : isCloud
         ? 'Paste an access token from Canvas › Account › Settings › New Access Token. The proxy function calls Canvas for you.'
         : 'Paste an access token from Canvas › Account › Settings › New Access Token. No proxy was found: start the local helper with “python3 serve.py” and keep it running, allow local network access for this site if your browser asks, then click Check connection (or reload). Or deploy the calendar-proxy function.';
       card.appendChild(hint);
 
-      if (!isLocal && !isCloud) {
+      if (off || (!isLocal && !isCloud)) {
         const retryWrap = document.createElement('div');
         retryWrap.className = 'data-actions';
         const retryBtn = document.createElement('button');
@@ -685,6 +723,7 @@ const CanvasAPI = (() => {
           retryBtn.disabled = true;
           retryBtn.textContent = 'Checking…';
           const m = await probe();
+          if (linked(currentHost())) { App.toast('Canvas connected', 'success'); if (cardEl) renderCardUISync(cardEl); return; }
           if (m === 'local') App.toast('Local helper connected', 'success');
           else if (m === 'cloud') App.toast('Cloud proxy connected', 'success');
           else App.toast('No proxy found yet. Keep “python3 serve.py” running and allow local network access for this site.');
@@ -708,7 +747,7 @@ const CanvasAPI = (() => {
       hostInput.type = 'text';
       hostInput.placeholder = HOST_PLACEHOLDER;
       hostInput.maxLength = 120;
-      hostInput.value = '';
+      hostInput.value = host || '';
       hostInput.autocomplete = 'off';
       hostInput.spellcheck = false;
       hostField.append(hostLabel, hostInput);
@@ -747,7 +786,7 @@ const CanvasAPI = (() => {
       // Proxy URL override — tucked away; only needed when auto-detection fails.
       const more = document.createElement('details');
       more.className = 'settings-more';
-      if (!isLocal && !isCloud) more.open = true;
+      if (!off && !isLocal && !isCloud) more.open = true;
       const summary = document.createElement('summary');
       summary.textContent = 'Proxy';
       const moreBody = document.createElement('div');
@@ -799,6 +838,7 @@ const CanvasAPI = (() => {
         try {
           await link(h, t);
           App.toast(`Linked Canvas (${h})`, 'success');
+          cardSync({});                 // bring everything in right away
         } catch (err_) {
           err.textContent = friendlyError(err_);
           err.hidden = false;
@@ -814,6 +854,25 @@ const CanvasAPI = (() => {
     el.appendChild(card);
   }
 
+  async function cardSync(opts) {
+    if (cardBusy) return;
+    cardBusy = opts.past ? 'past' : 'sync';
+    cardError = '';
+    if (cardEl) renderCardUISync(cardEl);
+    try {
+      await sync(opts);
+      App.toast('Canvas synced', 'success');
+      if (typeof Tasks !== 'undefined' && typeof Tasks.render === 'function') Tasks.render();
+    } catch (err) {
+      if (opts.past) pastOpen = false;
+      cardError = friendlyError(err);
+      App.toast(cardError);
+    } finally {
+      cardBusy = null;
+      if (cardEl) renderCardUISync(cardEl);
+    }
+  }
+
   function renderCardUI(el) {
     cardEl = el;
     renderCardUISync(el);
@@ -823,215 +882,293 @@ const CanvasAPI = (() => {
   }
 
   // ── sync ────────────────────────────────────────────────────────
-  async function sync(opts = {}) {
-    await probe();
-    const host = currentHost();
-    if (!linked(host)) throw new Error('canvas_not_linked');
 
-    // 1. Courses → Store courses (only the ones this account can actually open)
-    let coursesRaw;
-    try {
-      coursesRaw = await canvasGet(host, '/api/v1/courses', {
-        'include[]': ['term'],
-        per_page: '100',
+  /* One sync at a time. A background run joins the one in progress; a button press waits for it and
+     then does its own (it also reads past courses). */
+  function sync(opts = {}) {
+    if (syncing) return opts.auto ? syncing : syncing.catch(() => {}).then(() => sync(opts));
+    syncing = runSync(opts)
+      .then((res) => { lastSyncResult = res; retryAt = 0; if (!cardBusy) cardError = ''; return res; })
+      .catch((err) => {
+        retryAt = Date.now() + RETRY_MIN * 60000;
+        noteError(err);
+        throw err;
+      })
+      .finally(() => {
+        syncing = null;
+        if (cardEl && !cardBusy && linked(currentHost())) renderCardUISync(cardEl);
       });
-    } catch (e) {
-      const m = e && e.message;
-      if (m === 'canvas_unauthorized' || m === 'canvas_not_linked' || m === 'canvas_offline' || m === 'canvas_proxy_unreachable') throw e;
-      throw new Error(m || 'Failed to fetch Canvas courses.');
-    }
-    const rawCourses = Array.isArray(coursesRaw) ? coursesRaw : (coursesRaw ? [coursesRaw] : []);
-    const courses = rawCourses.filter(isAvailableCourse);
-    const courseMap = new Map();   // canvas numeric id → {id: key, name, colorHex}
-    const before = Store.courses().slice();
-    const findPrev = (id) => before.find((x) => String(x.id || '').toLowerCase() === String(id).toLowerCase()) || null;
-    const hostRe = host.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    const canvasCourseRe = new RegExp(`^canvas:${hostRe}:(?:c)?(\\d+)$`, 'i');
+    return syncing;
+  }
 
-    Store.bulk(() => {
-      for (const c of courses) {
-        const cid = Number(c.id);
-        const key = courseKey(host, c.id);
-        const prev = findPrev(key) || findPrev(oldCourseKey(host, c.id));
-        const name = String(c.name || '').trim().slice(0, 80);
-        const code = String(c.course_code || name || '').trim().slice(0, 24) || null;
-        const term = c.term && c.term.name ? String(c.term.name).slice(0, 40) : null;
-        const colorHex = hexColor(c.course_color);
-        Store.upsertCourse({
-          ...(prev || {}),
-          id: key,
-          name,
-          code: (prev && prev.code) ? prev.code : (code || ''),
-          term: (prev && prev.term) ? prev.term : (term || ''),
-          instructor: (prev && prev.instructor) ? prev.instructor : '',
-          colorHex: (prev && prev.colorHex) ? prev.colorHex : colorHex,
-          termStart: (prev && prev.termStart) || null,
-          termEnd: (prev && prev.termEnd) || null,
-          meetingTimes: Array.isArray(prev && prev.meetingTimes) ? prev.meetingTimes : [],
-          meetingsBlockTime: !prev || prev.meetingsBlockTime !== false,
-          assessments: Array.isArray(prev && prev.assessments) ? prev.assessments : [],
-          workload: (prev && prev.workload) || { hoursPerWeek: 0, text: '' },
-          strategy: (prev && prev.strategy) || { summary: '', tips: [], examPrepDays: 0, readBeforeClass: false },
-          archived: !!(prev && prev.archived),
-          courseKeys: Array.from(new Set([...((prev && prev.courseKeys) || []).filter((k) => !canvasCourseRe.test(String(k))), key])),
-          sources: Array.from(new Set([...((prev && prev.sources) || []), 'canvas'])),
-        });
-        courseMap.set(cid, { id: key, name, colorHex });
-      }
-      // Only legacy key shapes go; every course Canvas returned stays in the list.
-      for (const ex of before) {
-        const m = canvasCourseRe.exec(String(ex.id || ''));
-        if (!m) continue;
-        const cid = Number(m[1]);
-        if (String(ex.id).toLowerCase() === oldCourseKey(host, cid).toLowerCase()) Store.removeCourse(ex.id);
-      }
-    });
+  function noteError(err) {
+    const m = err && err.message;
+    if (m === 'canvas_changed' || m === 'canvas_not_linked') return;
+    try { if (Feeds.get(feedID(currentHost()))) Feeds.update(feedID(currentHost()), { lastError: friendlyError(err) }); } catch (_) { /* no calendar yet */ }
+  }
 
-    // 2. Feed + assignments (with submission state) → cache → Today's Tasks
-    const fid = feedID(host);
-    if (Feeds.allowRemoved) Feeds.allowRemoved(fid);   // the user pressed Sync
-    Feeds.upsertFeed({
-      id: fid,
-      source: 'ics',
-      name: `Canvas · ${host}`,
-      provider: 'canvas',
-      groupKey: 'school',
-      itemRole: 'events',
-      canvasHost: host,
-      hasURL: false,
-      lastError: null,
-    });
+  /* fn over list, a few at a time (Canvas and the helper both limit how much runs at once). */
+  async function pool(list, size, fn) {
+    const todo = list.slice();
+    const worker = async () => { while (todo.length) await fn(todo.shift()); };
+    await Promise.all(Array.from({ length: Math.min(size, todo.length) }, worker));
+  }
+  const asList = (x) => (Array.isArray(x) ? x : x ? [x] : []);
 
-    const allAsg = [];
-    for (const [cid, course] of courseMap) {
-      try {
-        const raw = await canvasGet(host, `/api/v1/courses/${cid}/assignments`, { per_page: '100', 'include[]': 'submission' });
-        const asgs = Array.isArray(raw) ? raw : (raw ? [raw] : []);
-        for (const a of asgs) {
-          if (!a || a.id == null) continue;
-          const due = a.due_at ? new Date(a.due_at) : null;
-          const validDue = due && Number.isFinite(due.getTime()) ? due : null;
-          const sub = a.submission && typeof a.submission === 'object' ? a.submission : null;
-          allAsg.push({
-            id: `canvas:${host}:a${a.id}`,
-            source: 'canvas',
-            feedID: fid,
-            course: course ? course.name : null,
-            courseKey: courseKey(host, cid),
-            title: String(a.name || 'Untitled assignment').slice(0, 120),
-            due: a.due_at || null,
-            dueDay: validDue ? localDayOf(validDue) : null,
-            dueMinutes: validDue ? validDue.getHours() * 60 + validDue.getMinutes() : null,
-            points: a.points_possible == null ? null : Number(a.points_possible),
-            url: a.html_url || null,
-            kind: classifyKind(a.name),
-            submitted: submissionSubmitted(sub),
-            unlockDay: null,
-            description: plainText(a.description),
-          });
-        }
-      } catch (e) {
-        if (e && e.message === 'canvas_unauthorized') throw e;
-        console.warn(`Canvas: assignments for course ${cid} skipped`, e);
-      }
-    }
-    Assignments.replaceFeed(fid, allAsg, { full: true });
-    const actions = Assignments.refreshPromotions();
+  /* The short name shown on chips and events. Canvas codes are often the whole course name again. */
+  function shortCode(c) {
+    const name = String(c.name || '').trim();
+    const code = String(c.course_code || '').trim();
+    if (code && code.length <= 24 && code !== name) return code;
+    const m = /^(.+?)\s+[-–]\s+(?:\d+\b|[A-Z][\w'’.-]*,\s)/.exec(name);     // "US History - 3 Smock, April"
+    const short = m ? m[1] : name;
+    return short.length <= 24 && short !== name ? short : '';
+  }
 
-    // 3. Calendar events — no date window: Canvas returns the account's past and upcoming events.
-    let eventsRaw = [];
-    try {
-      eventsRaw = await canvasGet(host, '/api/v1/calendar_events', {
-        type: 'event',
-        per_page: '100',
-      });
-    } catch (e) {
-      if (e && e.message === 'canvas_unauthorized') throw e;
-      console.warn('Canvas: calendar_events skipped', e);
-    }
-    const events = Array.isArray(eventsRaw) ? eventsRaw : (eventsRaw ? [eventsRaw] : []);
-    const nowIso = new Date().toISOString();
-    const evMap = new Map();
-    for (const e of events) {
-      if (!e || e.id == null) continue;
-      const ws = String(e.workflow_state || '').toLowerCase();
-      if (ws && ws !== 'active') continue;
-      if (e.hidden === true) continue;
-
-      const ctx = String(e.context_code || '');
-      const cm = /^course_(\d+)$/.exec(ctx);
-      const cid = cm ? Number(cm[1]) : null;
-      if (cid != null && !courseMap.has(cid)) continue;   // restricted or unknown course
-      const course = cid != null ? courseMap.get(cid) : null;
-
-      const allDay = e.all_day === true || String(e.all_day || '').toLowerCase() === 'true';
-      let start = null, end = null, startDay = null, endDay = null;
-      if (allDay) {
-        startDay = /^\d{4}-\d{2}-\d{2}$/.test(String(e.all_day_date || '')) ? String(e.all_day_date) : dayOf(e.start_at);
-        if (!startDay) continue;
-        const ed = dayOf(e.end_at);
-        endDay = ed && ed > startDay ? addDaysKey(ed, 1) : addDaysKey(startDay, 1);
-        start = localMidnightISO(startDay);
-        end = localMidnightISO(endDay);
-        if (!start || !end) continue;
-      } else {
-        start = e.start_at || e.start_date || null;
-        end = e.end_at || e.end_date || null;
-        if (!start || !Number.isFinite(Date.parse(start))) continue;
-        if (!end || !Number.isFinite(Date.parse(end)) || Date.parse(end) <= Date.parse(start)) {
-          end = new Date(Date.parse(start) + 30 * 60000).toISOString();
-        }
-      }
-
-      const id = `canvas:${host}:e${e.id}`;
-      if (evMap.has(id)) continue;
-      evMap.set(id, {
-        id,
-        title: String(e.title || 'Untitled event').slice(0, 200),
-        start,
-        end,
-        allDay,
-        startDay,
-        endDay,
-        course: course ? course.name : null,
-        courseID: course ? course.id : null,
-        colorHex: (course && course.colorHex) || hexColor(e.context_color) || null,
-        htmlLink: e.html_url || null,
-        notes: e.description ? String(e.description).slice(0, 6000) : null,
-        location: e.location_name || e.location_address || null,
-        updatedAt: e.updated_at || nowIso,
-      });
-    }
-    const evRecords = Array.from(evMap.values());
-    Feeds.replaceEvents(fid, evRecords);
-    Feeds.upsertFeed({ id: fid, lastSyncedAt: new Date().toISOString(), lastError: null });
-    if (typeof CalendarView !== 'undefined' && typeof CalendarView.render === 'function') CalendarView.render();
-
-    const now = Date.now();
-    const pastCourses = courses.filter((c) => isPastCourse(c, now)).map((c) => ({
-      id: c.id,
-      name: String(c.name || '').trim().slice(0, 80),
-      term: c.term && c.term.name ? String(c.term.name).slice(0, 60) : '',
-    }));
-    const pastAssignments = allAsg.filter((a) => a.dueDay && Date.parse(a.dueDay) < now).length;
-    const pastEvents = evRecords.filter((e) => e.start && Date.parse(e.start) < now).length;
+  function toAssignment(a, host, cid, courseName, fid, today) {
+    const due = a.due_at ? new Date(a.due_at) : null;
+    const ok = due && Number.isFinite(due.getTime()) ? due : null;
+    const day = ok ? localDayOf(ok) : null;
+    // descriptions are the bulk of the data; only work near today needs one
+    const near = day && day >= addDaysKey(today, -30) && day <= addDaysKey(today, 200);
     return {
-      host,
-      courses: courseMap.size,
-      assignments: allAsg.length,
-      tasks: actions.length,
-      events: evRecords.length,
-      pastCourses,
-      pastAssignments,
-      pastEvents,
-      past: !!opts.past,
+      id: `canvas:${host}:a${a.id}`,
+      source: 'canvas',
+      feedID: fid,
+      course: courseName,
+      courseKey: courseKey(host, cid),
+      title: String(a.name || '').trim().slice(0, 120) || 'Untitled assignment',
+      due: ok ? ok.toISOString() : null,
+      dueDay: day,
+      dueMinutes: ok ? ok.getHours() * 60 + ok.getMinutes() : null,
+      points: a.points_possible == null ? null : Number(a.points_possible),
+      url: a.html_url || null,
+      kind: classifyKind(a.name),
+      submitted: submissionSubmitted(a.submission),
+      unlockDay: null,
+      description: near ? plainText(a.description) : null,
     };
   }
 
-  probe();
+  /* A Canvas calendar event → the calendar's cache record, or null when it shouldn't show. */
+  function toEvent(e, host, courseMap, today) {
+    if (!e || e.id == null || e.hidden === true) return null;
+    const ws = String(e.workflow_state || '').toLowerCase();
+    if (ws && ws !== 'active' && ws !== 'locked') return null;
+    // an event for one section names the section; its course is the "effective" context
+    const ctx = String(e.effective_context_code || e.context_code || '');
+    const cm = /^course_(\d+)$/.exec(ctx);
+    if (cm && !courseMap.has(Number(cm[1]))) return null;
+    const course = cm ? courseMap.get(Number(cm[1])) : null;
+
+    const allDay = e.all_day === true || String(e.all_day || '').toLowerCase() === 'true';
+    let start, end, startDay = null, endDay = null;
+    const s = Date.parse(e.start_at || e.start_date || '');
+    const en = Date.parse(e.end_at || e.end_date || '');
+    if (allDay) {
+      startDay = /^\d{4}-\d{2}-\d{2}$/.test(String(e.all_day_date || '')) ? String(e.all_day_date) : localDayOf(new Date(s));
+      if (!startDay) return null;
+      // endDay is the day after the last one; an end at midnight already is that day
+      endDay = addDaysKey(startDay, 1);
+      if (Number.isFinite(en)) {
+        const d = new Date(en);
+        const last = d.getHours() || d.getMinutes() ? addDaysKey(localDayOf(d), 1) : localDayOf(d);
+        if (last > endDay) endDay = last;
+      }
+      start = localMidnightISO(startDay);
+      end = localMidnightISO(endDay);
+    } else {
+      if (!Number.isFinite(s)) return null;
+      start = new Date(s).toISOString();
+      end = new Date(en > s ? en : s + 30 * 60000).toISOString();
+    }
+    const near = localDayOf(new Date(end)) >= addDaysKey(today, -30);
+    return {
+      id: `canvas:${host}:e${e.id}`,
+      title: String(e.title || '').trim().slice(0, 120) || 'Untitled event',
+      start, end, allDay, startDay, endDay, ctx,
+      course: course ? course.name : null,
+      courseID: course ? course.id : null,
+      icalUID: `event-calendar-event-${e.id}`,          // the id Canvas gives it in its calendar feed: one copy is drawn
+      htmlLink: e.html_url || null,
+      notes: near ? plainText(e.description) : null,
+      location: [e.location_name, e.location_address].map((x) => String(x || '').trim()).filter((x, i, a) => x && a.indexOf(x) === i).join(', ').slice(0, 200) || null,
+      updatedAt: e.updated_at || new Date().toISOString(),
+    };
+  }
+
+  /* Calendar events of these contexts. Canvas only answers for the contexts and dates it is asked for
+     (without them: your personal calendar, today), ten contexts at a time. → {list, failed: Set} */
+  async function readEvents(host, contexts, today) {
+    const range = { type: 'event', per_page: '100', start_date: addDaysKey(today, -DAYS_AROUND), end_date: addDaysKey(today, DAYS_AROUND) };
+    const groups = [];
+    for (let i = 0; i < contexts.length; i += 10) groups.push(contexts.slice(i, i + 10));
+    const list = [];
+    const failed = new Set();
+    let trouble = false;                   // not just closed to students: worth another try
+    await pool(groups, 2, async (group) => {
+      try {
+        list.push(...asList(await canvasGet(host, '/api/v1/calendar_events', { ...range, 'context_codes[]': group })));
+      } catch (err) {
+        if (!err || err.message !== 'canvas_unauthorized' || group.length === 1) { if (!err || err.message !== 'canvas_unauthorized') trouble = true; group.forEach((c) => failed.add(c)); return; }
+        for (const c of group) {              // one closed course shouldn't hide the other nine
+          try { list.push(...asList(await canvasGet(host, '/api/v1/calendar_events', { ...range, 'context_codes[]': [c] }))); } catch (_) { failed.add(c); }
+        }
+      }
+    });
+    return { list, failed, trouble };
+  }
+
+  async function runSync({ auto = false, past = false } = {}) {
+    await probe();
+    const host = currentHost();
+    if (!linked(host)) throw new Error(helperOff() ? 'canvas_helper_off' : 'canvas_not_linked');
+    const fid = feedID(host);
+    const owner = tokenKey();
+    // signed out, unlinked or relinked while Canvas was answering: write nothing
+    const still = () => { if (owner !== tokenKey() || currentHost() !== host) throw new Error('canvas_changed'); };
+    const today = localDayOf(new Date());
+    const now = Date.now();
+
+    // 1. Read everything
+    const courses = asList(await canvasGet(host, '/api/v1/courses', { 'include[]': ['term'], per_page: '100' })).filter(isAvailableCourse);
+    still();
+    const courseMap = new Map();           // Canvas number → {id: our key, name}
+    for (const c of courses) courseMap.set(Number(c.id), { id: courseKey(host, c.id), name: String(c.name || '').trim().slice(0, 80) });
+
+    let userID = null;
+    try { const me = asList(await canvasGet(host, '/api/v1/users/self'))[0]; userID = me && me.id != null ? me.id : null; } catch (_) { /* course calendars still work */ }
+
+    const earlier = Assignments.list({ includeDismissed: true }).filter((a) => a.feedID === fid);
+    const had = new Set(earlier.map((a) => String(a.courseKey || '').toLowerCase()));
+    const fresh = [];
+    const kept = new Set();                // courses whose earlier assignments stay as they are
+    let skipped = 0;
+    let lastErr = null;
+    await pool(courses, 4, async (c) => {
+      const key = courseKey(host, c.id);
+      // a finished course doesn't change: background syncs leave it alone
+      if (auto && isPastCourse(c, now) && had.has(key.toLowerCase())) { kept.add(key.toLowerCase()); return; }
+      try {
+        const raw = asList(await canvasGet(host, `/api/v1/courses/${Number(c.id)}/assignments`, { per_page: '100', 'include[]': 'submission' }));
+        for (const a of raw) if (a && a.id != null && a.published !== false) fresh.push(toAssignment(a, host, c.id, courseMap.get(Number(c.id)).name, fid, today));
+      } catch (err) {
+        kept.add(key.toLowerCase());
+        lastErr = err;
+        if (!err || err.message !== 'canvas_unauthorized') skipped += 1;     // closed to students: nothing to try again
+      }
+    });
+    still();
+    if (courses.length && skipped === courses.length) throw lastErr;          // nothing got through
+    const assignments = fresh.concat(earlier.filter((a) => kept.has(String(a.courseKey || '').toLowerCase())));
+
+    const contexts = (userID != null ? [`user_${userID}`] : []).concat(courses.map((c) => `course_${Number(c.id)}`));
+    const { list: rawEvents, failed, trouble } = await readEvents(host, contexts, today);
+    still();
+    const evMap = new Map();
+    for (const e of rawEvents) { const ev = toEvent(e, host, courseMap, today); if (ev) evMap.set(ev.id, ev); }
+    if (failed.size || userID == null) {
+      for (const e of Feeds.events()) {
+        if (e.calendarID !== fid || evMap.has(e.id)) continue;
+        if (failed.has(e.ctx) || (!e.ctx && failed.size) || (userID == null && /^user_/.test(e.ctx || ''))) evMap.set(e.id, e);
+      }
+    }
+    const events = Array.from(evMap.values());
+
+    // 2. Write it
+    if (!auto) Feeds.allowRemoved(fid);        // you pressed Sync: a calendar you removed may come back
+    if (auto && !Feeds.get(fid)) throw new Error('canvas_changed');
+    saveCourses(courses, host, courseMap, now);
+    Feeds.upsertFeed({
+      id: fid, source: 'ics', name: 'Canvas', provider: 'canvas', groupKey: 'school', itemRole: 'events',
+      canvasHost: host, hasURL: false, lastSyncedAt: new Date().toISOString(), lastError: null,
+    });
+    Assignments.replaceFeed(fid, assignments, { full: true });
+    const actions = Assignments.refreshPromotions();
+    Feeds.replaceEvents(fid, events);
+
+    const pastList = courses.filter((c) => isPastCourse(c, now));
+    return {
+      host, past: !!past, skipped, missedCalendars: trouble,
+      courses: courseMap.size,
+      assignments: assignments.length,
+      events: events.length,
+      tasks: actions.filter((x) => x.action === 'create').length,
+      pastCourses: pastList.map((c) => ({ id: c.id, name: String(c.name || '').trim().slice(0, 80), term: c.term && c.term.name ? String(c.term.name).slice(0, 60) : '' })),
+      pastAssignments: assignments.filter((a) => a.dueDay && a.dueDay < today).length,
+      pastEvents: events.filter((e) => Date.parse(e.end) < now).length,
+    };
+  }
+
+  /* Canvas courses → Store courses. What you changed on a course stays; nothing is written (or sent to
+     your other devices) for a course that didn't change. */
+  function saveCourses(courses, host, courseMap, now) {
+    const before = Store.courses().slice();
+    const find = (id) => before.find((x) => String(x.id || '').toLowerCase() === String(id).toLowerCase()) || null;
+    const hostRe = host.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const ownKey = new RegExp(`^canvas:${hostRe}:(?:c)?(\\d+)$`, 'i');
+    Store.bulk(() => {
+      for (const c of courses) {
+        const { id: key, name } = courseMap.get(Number(c.id));
+        const old = find(oldCourseKey(host, c.id));
+        const prev = find(key) || old;
+        const p = prev || {};
+        const code = shortCode(c);
+        const autoCode = String(c.course_code || name).trim().slice(0, 24);     // what earlier versions stored
+        const next = {
+          ...p,
+          id: key,
+          name: p.name && p.canvasName && p.name !== p.canvasName ? p.name : name,
+          canvasName: name,
+          code: p.code && p.code !== autoCode && p.code !== p.canvasCode ? p.code : code,
+          canvasCode: code,
+          term: p.term || (c.term && c.term.name ? String(c.term.name).slice(0, 40) : ''),
+          instructor: p.instructor || '',
+          colorHex: p.colorHex || null,
+          termStart: p.termStart || null,
+          termEnd: p.termEnd || null,
+          meetingTimes: Array.isArray(p.meetingTimes) ? p.meetingTimes : [],
+          meetingsBlockTime: p.meetingsBlockTime !== false,
+          assessments: Array.isArray(p.assessments) ? p.assessments : [],
+          workload: p.workload || { hoursPerWeek: 0, text: '' },
+          strategy: p.strategy || { summary: '', tips: [], examPrepDays: 0, readBeforeClass: false },
+          archived: prev ? !!prev.archived : isPastCourse(c, now),               // a finished course starts out of the way
+          courseKeys: Array.from(new Set([...(p.courseKeys || []).filter((k) => !ownKey.test(String(k))), key])),
+          sources: (Array.isArray(p.sources) ? p.sources : []).filter((x) => x && typeof x === 'object'),
+        };
+        const same = prev && prev.id === key && Object.keys(next).every((k) => k === 'updatedAt' || JSON.stringify(next[k]) === JSON.stringify(prev[k]));
+        if (!same) Store.upsertCourse(next);
+        if (old && String(old.id).toLowerCase() !== key.toLowerCase()) Store.removeCourse(old.id);
+      }
+    });
+  }
+
+  // ── staying up to date ──────────────────────────────────────────
+  /* While the app is open and visible: every REFRESH_MIN minutes, and on coming back to it. Only for an
+     account that is linked and whose calendar is still here (removing it stops this until you press Sync). */
+  async function refreshIfDue() {
+    try {
+      const host = currentHost();
+      if (!host || syncing || Date.now() < retryAt || document.hidden || navigator.onLine === false) return;
+      const f = Feeds.get(feedID(host));
+      if (!f || (f.lastSyncedAt && Date.now() - Date.parse(f.lastSyncedAt) < REFRESH_MIN * 60000)) return;
+      retryAt = Date.now() + RETRY_MIN * 60000;
+      await sync({ auto: true });
+    } catch (err) { console.warn('Canvas: background sync', err && err.message); }
+  }
+  function startRefresh() {
+    if (typeof window === 'undefined' || typeof document === 'undefined') return;
+    setTimeout(refreshIfDue, 5000);
+    setInterval(refreshIfDue, 60000);
+    document.addEventListener('visibilitychange', refreshIfDue);
+    window.addEventListener('focus', refreshIfDue);
+    window.addEventListener('online', refreshIfDue);
+  }
+
+  startRefresh();
 
   return {
-    probe, linked, currentHost, link, unlink, sync,
+    probe, linked, currentHost, link, unlink, sync, isSyncing: () => !!syncing, errorText: friendlyError,
     courseKey, feedID,
     renderCard: (el) => { cardEl = el; renderCardUI(el); },
   };

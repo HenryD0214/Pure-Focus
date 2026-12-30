@@ -134,7 +134,7 @@ const CalendarView = (() => {
     return svg;
   }
 
-  const srcIcon = (e) => (e.source !== 'local' ? icon(e.source === 'google' ? 'cloud' : 'file', 'cal-src') : null);
+  const srcIcon = (e) => (!isOwn(e) ? icon(e.source === 'google' ? 'cloud' : 'file', 'cal-src') : null);
   const toast = (msg, variant) => { if (typeof App !== 'undefined' && App.toast) App.toast(msg, variant); };
 
   // ───────────────────────────  dates  ───────────────────────────
@@ -391,9 +391,13 @@ const CalendarView = (() => {
   const isCanvasFeed = (f) => !!f && f.provider === 'canvas';
   function isCanvasFeedEvent(e) {
     if (!e) return false;
-    if (e.source === 'canvas') return true;
-    return isCanvasFeed(feedMap().get(e.calendarID));
+    if (e.fromCanvas === true || e.source === 'canvas') return true;
+    return !!e.calendarID && isCanvasFeed(feedMap().get(e.calendarID));
   }
+  /* Events the calendar treats as its own: Pure Focus blocks, and Canvas events, which take the same
+     colours, checkboxes, editor and dragging. Canvas itself is never written to. */
+  const isOwn = (e) => !!e && (e.source === 'local' || isCanvasFeedEvent(e));
+  const isCanvasAPIFeed = (f) => !!f && /^canvas:api:/i.test(String(f.id || ''));
 
   /* Canvas assignments that a school calendar you've added holds (dismissed ones too): their numbers,
      and "title|due time" keys for copies that carry a different ID. Copies of them in other calendars
@@ -441,6 +445,7 @@ const CalendarView = (() => {
       b.sourceKind = school ? 'school' : b.source === 'google' ? 'google' : String(b.calendarID || '').startsWith('apple:') ? 'apple'
         : String(b.calendarID || '').startsWith('icsurl:') ? 'icsurl' : 'ics';
       b.calendarName = feedName(f);
+      if (isCanvasFeed(f)) { b.fromCanvas = true; b.readOnly = false; }
       out.push(b);
     }
     // The same event from two visible sources is drawn once (V14): school (Canvas…) > Google > Apple > link > file.
@@ -452,7 +457,15 @@ const CalendarView = (() => {
     const list = prefs().showLocalBlocks === false ? [] : localBlocks();
     // Local overrides are always shown, even when ordinary Pure Focus blocks are hidden — they
     // stand in for imported events, not extra local plans.
-    return list.concat(importedOverrides().filter((b) => !b.hidden), importedEvents());
+    // (An edited Canvas event still belongs to its calendar: unticked or removed there, it goes too.)
+    const fm = feedMap();
+    const shown = (b) => {
+      if (b.hidden) return false;
+      if (!b.fromCanvas) return true;
+      const f = fm.get(b.calendarID);
+      return f ? f.isVisible !== false : !!b.taskID;
+    };
+    return list.concat(importedOverrides().filter(shown), importedEvents());
   }
 
   let itemsMemo = null;
@@ -494,7 +507,16 @@ const CalendarView = (() => {
     return new Date(a.start) - new Date(b.start) || new Date(b.end) - new Date(a.end);
   }
 
+  /* Canvas: a colour picked for the event, else one picked for the whole Canvas calendar, else its
+     course's colour (the same one its assignments and your own blocks for that course use). */
+  function schoolColor(f, course) {
+    return (f && f.userColorHex ? feedColor(f) : null) || courseHex(course) || feedColor(f);
+  }
   function colorOf(e) {
+    if (isCanvasFeedEvent(e)) {
+      if (e.colorHex) return themed(e.colorHex);
+      return schoolColor(feedMap().get(e.calendarID), courseOf(e)) || 'var(--focus-tint)';
+    }
     if (e.source && e.source !== 'local') {
       const f = feedMap().get(e.calendarID);
       return feedColor(f) || e.colorHex || 'var(--text-muted)';
@@ -510,13 +532,13 @@ const CalendarView = (() => {
 
   function titleOf(e) {
     const t = taskById(e.taskID);
-    if (t && e.source === 'local') return t.title;
+    if (t && isOwn(e)) return t.title;
     if (e.title && e.title.trim()) return e.title;
     return e.source === 'local' ? 'Untitled block' : '(No title)';
   }
 
   function calNameOf(e) {
-    if (e.source === 'local') return 'Pure Focus';
+    if (e.source === 'local' && !e.fromCanvas) return 'Pure Focus';
     const f = feedMap().get(e.calendarID);
     return feedName(f) || e.calendarName || SOURCE_LABEL[e.source] || '';
   }
@@ -539,9 +561,19 @@ const CalendarView = (() => {
     if (c.colorHex) return themed(c.colorHex);
     return fromEnd(courseList().findIndex((x) => lowerEq(x.id, c.id)) + 3) || null;
   }
+  /* Canvas items name their course by key ("canvas:<host>:c<id>", "code:<code>") or by its title. */
+  function courseByKey(key, name) {
+    const k = lowerHex(key), n = lowerHex(name).trim();
+    if (!k && !n) return null;
+    let list = [];
+    try { list = Store.courses(); } catch (_) { return null; }
+    return (k && list.find((c) => lowerHex(c.id) === k || (c.courseKeys || []).some((x) => lowerHex(x) === k)))
+      || (n && list.find((c) => [c.name, c.code, c.canvasName].some((x) => x && lowerHex(x).trim() === n))) || null;
+  }
   function courseOf(e) {
-    if (!e || e.source !== 'local') return null;
-    return courseById(e.courseID) || courseById((taskById(e.taskID) || {}).courseID);
+    if (!isOwn(e)) return null;
+    return courseById(e.courseID) || courseById((taskById(e.taskID) || {}).courseID)
+      || (e.fromCanvas ? courseByKey(null, e.course) : null);
   }
 
   /* The checkbox on a task block (or in its popover): ticks the task off everywhere. The ticked
@@ -671,6 +703,14 @@ const CalendarView = (() => {
     b.pomodoros = 0;
     b.plannedFocusMinutes = 0;
     b.planWhy = null;
+    if (isCanvasFeedEvent(e)) {
+      // an ordinary block from here on; feedBase remembers what Canvas said, so later Canvas
+      // changes still reach everything you didn't change yourself (mergeCanvasEdits)
+      b.source = 'local';
+      b.fromCanvas = true;
+      b.feedBase = canvasBase(e);
+      delete b.sourceKind; delete b.alsoIn;
+    }
     b.createdAt = e.createdAt || now;
     b.plannedAt = e.plannedAt || now;
     b.updatedAt = now;
@@ -686,19 +726,75 @@ const CalendarView = (() => {
     render();
     openPopover(id, anchorFor(id));
   }
-  /* Canvas events are first-class Calendar events: opening, moving or resizing one makes the
-     local editable copy it needs automatically, exactly like the existing “Edit here” action. */
-  function ensureCanvasOverride(e) {
-    if (!e || !e.readOnly || !isCanvasFeedEvent(e)) return e;
-    const id = overrideKey(e);
-    if (!id) return e;
-    const existing = findLocal(id);
-    if (existing) return existing;
-    const b = makeImportedOverride(e);
-    const step = commitBlocks('Edit Canvas event', (list) => { if (!list.some((x) => x.id === id)) list.push(b); });
-    if (!step) return e;
+  /* Canvas events are edited like your own blocks. Nothing is copied until something really changes:
+     blockIn(list, id) finds the block to change and, the first time, adds the editable copy. */
+  function canvasOriginal(id) {
+    const e = items().find((x) => x.id === id);
+    return e && !e.importedOverride && isCanvasFeedEvent(e) ? e : null;
+  }
+  function blockIn(list, id) {
+    const b = list.find((x) => x.id === id);
+    if (b) return b;
+    const e = canvasOriginal(id);
+    if (!e) return null;
+    const made = makeImportedOverride(e);
+    made.id = id;
+    list.push(made);
+    return made;
+  }
+  const CANVAS_FIELDS = [['title'], ['start', 'end', 'allDay', 'startDay', 'endDay'], ['notes'], ['location'], ['htmlLink'], ['courseID', 'course']];
+  function canvasBase(e) {
+    const out = {};
+    for (const k of CANVAS_FIELDS.flat()) out[k] = e[k] ?? null;
+    out.allDay = !!e.allDay;
+    return out;
+  }
+  function sameField(k, a, b) {
+    if (k === 'start' || k === 'end') return Date.parse(a) === Date.parse(b);
+    if (k === 'allDay') return !!a === !!b;
+    if (k === 'notes') {
+      const plain = (t) => String(t || '').replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
+      return plain(a) === plain(b);
+    }
+    return (a ?? null) === (b ?? null);
+  }
+  /* After a sync: what you didn't touch on an edited Canvas event follows Canvas, what you changed
+     stays, and a copy that no longer differs from Canvas is dropped (older versions made one every time
+     an event was opened, which froze it). */
+  function mergeCanvasEdits() {
+    if (typeof Feeds === 'undefined' || !Feeds.events || drag) return;
+    const copies = importedOverrides().filter((b) => isCanvasFeedEvent(b));
+    if (!copies.length) return;
+    const raws = new Map(Feeds.events().map((e) => [overrideKey(e), e]));
+    const open = pop && pop.id;
+    let changed = false;
+    const list = [];
+    for (const b0 of Store.blocks()) {
+      if (!b0.importedOverride || b0.id === open || !isCanvasFeedEvent(b0)) { list.push(b0); continue; }
+      const raw = raws.get(overrideKey(b0));
+      if (!raw) { list.push(b0); continue; }
+      const now = canvasBase(raw);
+      const base = b0.feedBase || null;
+      const b = clone(b0);
+      b.source = 'local'; b.fromCanvas = true; b.readOnly = false;
+      let same = true;
+      for (const group of CANVAS_FIELDS) {
+        const isNow = group.every((k) => sameField(k, b[k], now[k]));
+        const mine = base ? !group.every((k) => sameField(k, b[k], base[k])) : !isNow && !(group[0] === 'courseID' && !b.courseID);
+        if (!mine && !isNow) for (const k of group) b[k] = now[k];
+        if (mine && !isNow) same = false;
+      }
+      if (same && !b.hidden && !b.taskID && !b.colorHex) { changed = true; continue; }
+      b.feedBase = now;
+      if (JSON.stringify(b) !== JSON.stringify(b0)) {
+        changed = true;
+        b.updatedAt = new Date().toISOString();
+        list.push(derive(b));
+      } else list.push(b0);
+    }
+    if (!changed) return;
+    Store.setBlocks(list);
     invalidate();
-    return findLocal(id) || b;
   }
   /* Removing an imported event hides the feed original with a tombstone instead of deleting the
      feed item. Undo restores the tombstone's visibility. */
@@ -738,8 +834,12 @@ const CalendarView = (() => {
     if (!next) return null;                              // delete: any block, past or future
     const s = new Date(next.start).getTime(), e = new Date(next.end).getTime();
     if (!(e > s)) return 'A block needs an end after its start.';
-    if (!next.allDay) {
-      if (e - s < 15 * 60000) return 'Blocks are at least 15 minutes long.';
+    // an imported event keeps whatever length its calendar gave it
+    const base = next.importedOverride ? next.feedBase || prev : null;
+    const asGiven = !!base && Date.parse(base.start) === s && Date.parse(base.end) === e;
+    const short = !!base && Date.parse(base.end) - Date.parse(base.start) < 15 * 60000;
+    if (!next.allDay && !asGiven) {
+      if (e - s < 15 * 60000 && !short) return 'Blocks are at least 15 minutes long.';
       const midnight = addDays(startOfDay(new Date(s)), 1).getTime();
       if (e > midnight) next.end = new Date(midnight).toISOString();
     }
@@ -1182,10 +1282,12 @@ const CalendarView = (() => {
       for (const a of Assignments.list({ from: fromK, to: toK })) {
         const f = fm.get(a.feedID);
         if (f && f.isVisible === false) continue;
+        // the same assignment can come from two Canvas calendars (the token and a feed link): one chip
+        if (shownAssign.has(String(a.id).toLowerCase())) continue;
         const task = linked.get(String(a.id).toLowerCase()) || null;
         shownAssign.add(String(a.id).toLowerCase());
         out.push({ kind: 'due', id: 'due:' + a.id, day: a.dueDay, minutes: a.dueMinutes, title: a.title, course: a.course,
-          color: feedColor(f) || 'var(--text-secondary)', assignment: a, task, done: task ? !!task.isDone : isAssignmentDone(a) });
+          color: (isSchoolFeed(f) ? schoolColor(f, courseByKey(a.courseKey, a.course)) : feedColor(f)) || 'var(--text-secondary)', assignment: a, task, done: task ? !!task.isDone : isAssignmentDone(a) });
       }
     }
     if (prefs().showDueTasks !== false) {
@@ -1414,7 +1516,7 @@ const CalendarView = (() => {
         pill = dueChip(s.e, 'cal-due--lane');
       } else {
         const e = s.e;
-        const t = e.source === 'local' ? taskById(e.taskID) : null;
+        const t = isOwn(e) ? taskById(e.taskID) : null;
         pill = h('button', {
           class: 'cal-adpill' + (e.readOnly ? ' is-readonly' : '') + (s.contL ? ' cont-l' : '') + (s.contR ? ' cont-r' : '') + (e.isBusy === false ? ' is-free' : '')
             + (t ? ' has-check' : '') + (t && t.isDone ? ' is-done' : ''),
@@ -1610,7 +1712,7 @@ const CalendarView = (() => {
         icon('chevR'));
       }
       const e = s.e;
-      const t = e.source === 'local' ? taskById(e.taskID) : null;
+      const t = isOwn(e) ? taskById(e.taskID) : null;
       const course = courseOf(e);
       const start = new Date(e.start), end = new Date(e.end);
       const meta = timeRange(start, end) + (course ? ` · ${courseLabel(course)}` : '') + (e.readOnly ? ` · ${calNameOf(e)}` : '');
@@ -1682,7 +1784,7 @@ const CalendarView = (() => {
   function blockEl(s, now, colW = 200, marks = {}) {
     const e = s.e;
     const task = openTask(e);
-    const linkedTask = e.source === 'local' ? taskById(e.taskID) : null;   // open or done: it gets a checkbox
+    const linkedTask = isOwn(e) ? taskById(e.taskID) : null;   // open or done: it gets a checkbox
     const course = courseOf(e);
     const title = titleOf(e);
     const start = new Date(e.start), end = new Date(e.end);
@@ -1925,7 +2027,7 @@ const CalendarView = (() => {
 
   function monthPill(e) {
     const start = new Date(e.start);
-    const t = e.source === 'local' ? taskById(e.taskID) : null;
+    const t = isOwn(e) ? taskById(e.taskID) : null;
     return h('button', {
       class: 'cal-mpill' + (e.allDay ? ' is-allday' : '') + (e.readOnly ? ' is-readonly' : '') + (new Date(e.end) < new Date() ? ' is-past' : '')
         + (t ? ' has-check' : '') + (t && t.isDone ? ' is-done' : ''),
@@ -1998,11 +2100,11 @@ const CalendarView = (() => {
   function agendaRow(e, now) {
     const start = new Date(e.start), end = new Date(e.end);
     const task = openTask(e);
-    const linkedTask = e.source === 'local' ? taskById(e.taskID) : null;
+    const linkedTask = isOwn(e) ? taskById(e.taskID) : null;
     const course = courseOf(e);
     const meta = [];
     if (course) meta.push(courseLabel(course));
-    if (e.source !== 'local') meta.push(calNameOf(e));
+    if (!isOwn(e)) meta.push(calNameOf(e));
     if (e.location) meta.push(e.location);
     if (task) meta.push(`${task.completedPomodoros || 0}/${task.estimate} pomodoros`);
     const row = h('div', {
@@ -2179,7 +2281,7 @@ const CalendarView = (() => {
     for (const e of items()) {
       if (!overlaps(e, from, to)) continue;
       const d0 = startOfDay(new Date(e.start));
-      set(dayKey(d0 < from ? from : d0), e.source === 'local' ? 'local' : 'event', e.source === 'local' ? 'focus blocks' : 'events');
+      set(dayKey(d0 < from ? from : d0), isOwn(e) ? 'local' : 'event', e.source === 'local' ? 'focus blocks' : 'events');
     }
     for (const d of dueItems(from, to)) set(d.day, 'due', 'due work');
     return out;
@@ -2225,7 +2327,7 @@ const CalendarView = (() => {
     const s = Feeds.status();
     if (!s.linked) return null;
     const ago = s.lastSyncAt ? relTime(new Date(s.lastSyncAt)) : null;
-    if (s.refreshing.length) return { kind: 'busy', tip: 'Syncing…' };
+    if (s.refreshing.length || (typeof CanvasAPI !== 'undefined' && CanvasAPI.isSyncing())) return { kind: 'busy', tip: 'Syncing…' };
     if (s.state === 'error') return { kind: 'error', tip: 'A calendar needs attention' };
     if (s.state === 'stale') return { kind: 'stale', tip: Feeds.knownMode && Feeds.knownMode() === 'none' ? 'Calendar links need the Pure Focus helper (python3 serve.py)' : (ago ? `Last synced ${ago}` : 'Not synced yet') };
     // Google's sign-in needs a click to renew, so say when its events have stopped following
@@ -2252,7 +2354,7 @@ const CalendarView = (() => {
     const st = syncStatus();
     const right = h('div', { class: 'cal-sec-actions' },
       st ? h('span', { class: `cal-sync-dot is-${st.kind}`, title: st.tip, role: 'img', 'aria-label': st.tip }) : null,
-      list.some((f) => f.hasURL || f.source === 'google') ? h('button', {
+      list.some((f) => f.hasURL || f.source === 'google' || isCanvasAPIFeed(f)) ? h('button', {
         class: 'icon-btn cal-mini-btn', type: 'button', title: 'Refresh calendars', 'aria-label': 'Refresh calendars',
         onclick: () => refreshAll(),
       }, icon('refresh')) : null,
@@ -2290,7 +2392,7 @@ const CalendarView = (() => {
   function calRow(r, group) {
     const f = r.feed || null;
     const glyphs = [];
-    if (f && f.hasURL) glyphs.push(h('span', { class: 'cal-row-glyph', title: 'Calendar link · refreshes on its own' }, icon('refresh')));
+    if (f && (f.hasURL || isCanvasAPIFeed(f))) glyphs.push(h('span', { class: 'cal-row-glyph', title: f.hasURL ? 'Calendar link · refreshes on its own' : 'Canvas · refreshes on its own' }, icon('refresh')));
     if (f && f.accessRole === 'freeBusyReader') glyphs.push(h('span', { class: 'cal-row-glyph', title: 'Free/busy only' }, icon('lock')));
     if (f && f.blocksTime === false) glyphs.push(h('span', { class: 'cal-row-glyph is-free', title: 'Doesn’t block your time' }, icon('free')));
     if (f && f.lastError) glyphs.push(h('span', { class: 'cal-row-glyph is-warn', title: f.lastError }, icon('warn')));
@@ -2355,8 +2457,13 @@ const CalendarView = (() => {
     applyVisibility(snap);
   }
 
+  function refreshCanvas() {
+    if (typeof CanvasAPI === 'undefined') return;
+    CanvasAPI.sync().catch((err) => toast(CanvasAPI.errorText(err))).then(() => { if (isVisible()) renderSide(); });
+  }
   function refreshAll() {
     if (typeof Feeds !== 'undefined') Feeds.refresh(null, { force: true });
+    if (feeds().some(isCanvasAPIFeed)) refreshCanvas();
     try {
       if (feeds().some((f) => f.source === 'google') && typeof GoogleSync !== 'undefined' && GoogleSync.isConfigured() && GoogleSync.user()) GoogleSync.importCalendar();
     } catch (_) { /* Google needs a sign-in click */ }
@@ -2388,7 +2495,7 @@ const CalendarView = (() => {
       kids.push(h('div', { class: 'cal-rm-label', text: 'Colour' }), sw);
       kids.push(item('Rename', () => { renaming = r.key; renderSide(); }));
       kids.push(item('Doesn’t block my time', () => Feeds.update(f.id, { blocksTime: f.blocksTime === false }), { checked: f.blocksTime === false }));
-      if (f.source !== 'google') {
+      if (f.source !== 'google' && !isCanvasAPIFeed(f)) {
         kids.push(item('These are due dates', () => {
           const next = f.itemRole === 'dueDates' ? (f.provider === 'canvas' || f.provider === 'blackbaud' ? 'auto' : 'events') : 'dueDates';
           Feeds.update(f.id, { itemRole: next });
@@ -2396,6 +2503,7 @@ const CalendarView = (() => {
         }, { checked: f.itemRole === 'dueDates' }));
       }
       if (f.hasURL) kids.push(item('Refresh now', () => { Feeds.refresh(f.id, { force: true }); renderSide(); }));
+      if (isCanvasAPIFeed(f)) kids.push(item('Refresh now', () => { refreshCanvas(); renderSide(); }));
       kids.push(h('div', { class: 'cal-menu-sep' }));
       kids.push(item(f.source === 'google' ? 'Stop syncing' : 'Remove', () => removeFeed(f), { danger: true }));
     }
@@ -2518,7 +2626,7 @@ const CalendarView = (() => {
     if (t.externalID && typeof Assignments !== 'undefined') {
       const a = Assignments.get(t.externalID);
       const f = a && feedMap().get(a.feedID);
-      if (f) return feedColor(f);
+      if (f) return isSchoolFeed(f) ? schoolColor(f, courseByKey(a.courseKey, a.course)) : feedColor(f);
     }
     return (t.courseKey && fromEnd([...lowerHex(t.courseKey)].reduce((n, ch) => (n * 31 + ch.charCodeAt(0)) >>> 0, 7))) || 'var(--text-secondary)';
   }
@@ -2545,7 +2653,10 @@ const CalendarView = (() => {
     const fm = feedMap();
     const events = [];
     if (typeof Feeds !== 'undefined') {
-      for (const raw of Feeds.events()) {
+      const copies = overrideMap();       // edited here: its new time counts; removed here: none does
+      const evs = Feeds.events().filter((e) => !copies.has(overrideKey(e)))
+        .concat(Array.from(copies.values()).filter((b) => !b.hidden));
+      for (const raw of evs) {
         const f = fm.get(raw.calendarID);
         if (!f || f.blocksTime === false || raw.allDay || raw.isBusy === false) continue;
         const s = new Date(raw.start), e = new Date(raw.end);
@@ -2751,9 +2862,9 @@ const CalendarView = (() => {
   /* Deletes a block (past or future) with an Undo toast. A calendar task is one item with its
      task: deleting it deletes the task too (TaskSync's toast brings both back). */
   function deleteEvent(id) {
-    const e = findLocal(id);
+    const e = findLocal(id) || canvasOriginal(id);
     if (!e) return;
-    if (e.importedOverride) { removeImported(e); return; }   // keep the feed original hidden
+    if (e.importedOverride || e.fromCanvas) { removeImported(e); return; }   // keep the feed original hidden
     if (pop && pop.id === id) { pop.el.remove(); pop = null; markActive(null); }
     if (e.isTask && taskById(e.taskID) && typeof TaskSync !== 'undefined' && TaskSync.remove) {
       TaskSync.remove(e.taskID);
@@ -2929,12 +3040,8 @@ const CalendarView = (() => {
     if (!col) return;
     const block = ev.target.closest('.cal-ev');
     if (block && !block.classList.contains('is-ghost')) {
-      let e = findEvent(block.dataset.id);
+      const e = findEvent(block.dataset.id);
       if (!e) return;
-      if (e.readOnly && isCanvasFeedEvent(e)) {
-        e = ensureCanvasOverride(e);
-        block.dataset.id = e.id;
-      }
       if (ev.pointerType !== 'touch') ev.preventDefault();
       const locked = e.readOnly || previewing();
       if (locked || ev.pointerType === 'touch') { beginDrag({ kind: 'click', id: e.id }, ev); return; }
@@ -3069,20 +3176,20 @@ const CalendarView = (() => {
       return;
     }
     if (d.kind === 'move' || d.kind === 'resize') {
-      const e = findLocal(d.id);
+      const e = findEvent(d.id);
       if (!d.moved) { openPopover(d.id, null); return; }
       if (e && d.kind === 'move' && d.col) {
         const ms = +new Date(e.end) - +new Date(e.start);
         const start = dateAt(colDay(d.col), d.a);
         commitBlocks('Move block', (list) => {
-          const b = list.find((x) => x.id === d.id);
+          const b = blockIn(list, d.id);
           if (!b) return false;
           b.start = start.toISOString();
           b.end = new Date(+start + ms).toISOString();
         });
       } else if (e && d.kind === 'resize' && d.b != null) {
         commitBlocks('Resize block', (list) => {
-          const b = list.find((x) => x.id === d.id);
+          const b = blockIn(list, d.id);
           if (!b) return false;
           b.end = dateAt(d.day, d.b).toISOString();
         });
@@ -3115,12 +3222,11 @@ const CalendarView = (() => {
   function onBlockKey(ev) {
     const block = ev.target.closest && ev.target.closest('.cal-ev');
     if (!block) return;
-    let e = findEvent(block.dataset.id);
+    const e = findEvent(block.dataset.id);
     if (!e) return;
     if (ev.key === 'Enter' && !ev.target.closest('.cal-ev-check, .cal-ev-play')) { ev.preventDefault(); openPopover(e.id, block); }
     if (ev.key === 'Delete' || ev.key === 'Backspace') {
       if (previewing()) return;
-      if (e.readOnly && isCanvasFeedEvent(e)) e = ensureCanvasOverride(e);
       if (!e.readOnly) { ev.preventDefault(); deleteEvent(e.id); }
     }
   }
@@ -3144,19 +3250,11 @@ const CalendarView = (() => {
       if (!d) return;
       el = buildDueDetails(d);
     } else {
-      let e = findEvent(id);
+      const e = findEvent(id);
       if (!e) return;
-      if (e.readOnly && isCanvasFeedEvent(e)) {
-        const local = ensureCanvasOverride(e);
-        if (local && local.id !== id) {
-          id = local.id;
-          anchorEl = anchorFor(id) || anchorEl;
-          e = local;
-        }
-      }
       if (e.readOnly) el = buildDetails(e);
       else {
-        session = { before: clone(e), step: opts.step || null };
+        session = { before: findLocal(id) ? clone(e) : null, step: opts.step || null };
         el = buildEditor(e, session);
       }
     }
@@ -3244,8 +3342,8 @@ const CalendarView = (() => {
     }
     if (!cur) return;
     const before = prev.session.before;
-    if (JSON.stringify(before) === JSON.stringify(cur)) return;
-    const step = diffStep('Edit block', [before], [clone(cur)]);
+    if (before && JSON.stringify(before) === JSON.stringify(cur)) return;
+    const step = diffStep('Edit block', before ? [before] : [], [clone(cur)]);   // no "before": the first edit of a Canvas event
     if (step) pushUndo(step);
   }
 
@@ -3259,7 +3357,7 @@ const CalendarView = (() => {
   /* Live edits write straight to the store (no undo per keystroke); the session folds them. */
   function liveEdit(id, fn, { rerender = true } = {}) {
     const list = Store.blocks().map(clone);
-    const b = list.find((x) => x.id === id);
+    const b = blockIn(list, id);
     if (!b) return null;
     const prev = clone(b);
     fn(b);
@@ -3273,7 +3371,7 @@ const CalendarView = (() => {
 
   function buildEditor(e, session) {
     const id = e.id;
-    const cur = () => findLocal(id) || e;
+    const cur = () => findLocal(id) || e;      // a Canvas event has no local copy until its first change
     const linked = () => taskById(cur().taskID);
     const stamp = () => new Date().toISOString();
 
@@ -3312,8 +3410,7 @@ const CalendarView = (() => {
 
     const parseT = (v) => { const m = /^(\d{1,2}):(\d{2})/.exec(v || ''); return m ? +m[1] * 60 + +m[2] : null; };
     const applyTime = (changed) => {
-      const before = findLocal(id);
-      if (!before) return;
+      const before = cur();
       const day = parseDayKey(dateIn.value) || startOfDay(new Date(before.start));
       const updated = liveEdit(id, (b) => {
         if (allDayIn.checked) {
@@ -3382,7 +3479,7 @@ const CalendarView = (() => {
       const b = cur();
       if (b.taskID) return;
       const title = String(titleIn.value || b.title || '').trim().slice(0, 120) || 'Untitled task';
-      const c = courseById(b.courseID);
+      const c = courseOf(b);
       const len = Math.round((new Date(b.end) - new Date(b.start)) / 60000);
       const t = Store.addTask({ title, estimate: b.allDay ? 1 : Math.max(1, capacity(len)),
         courseID: c ? c.id : null, course: c ? courseLabel(c).slice(0, 40) : null });
@@ -3450,7 +3547,7 @@ const CalendarView = (() => {
     // ── course ──
     const courseRow = h('div', { class: 'cal-pop-courses', role: 'radiogroup', 'aria-label': 'Course' });
     const setCourse = (c) => {
-      liveEdit(id, (x) => { x.courseID = c ? c.id : null; x.updatedAt = stamp(); });
+      liveEdit(id, (x) => { x.courseID = c ? c.id : null; if (x.fromCanvas) x.course = c ? courseLabel(c) : null; x.updatedAt = stamp(); });
       const t = linked();
       if (t && (cur().ownsTask || !t.courseID || !c)) {
         Store.updateTask(t.id, { courseID: c ? c.id : null, course: c ? courseLabel(c).slice(0, 40) : null });
@@ -3461,7 +3558,8 @@ const CalendarView = (() => {
       courseRow.textContent = '';
       const b = cur();
       const chip = (c) => {
-        const on = c ? lowerEq(b.courseID, c.id) : !b.courseID;
+        const own = courseOf(b);
+        const on = c ? !!own && lowerEq(own.id, c.id) : !own;
         return h('button', {
           class: 'cal-course-chip' + (on ? ' is-on' : '') + (c ? '' : ' is-none'), type: 'button', role: 'radio', 'aria-checked': String(on),
           vars: c ? { '--ev': courseHex(c) } : null, title: c ? (c.name || courseLabel(c)) : 'No course',
@@ -3550,7 +3648,12 @@ const CalendarView = (() => {
     ];
     if (e.taskID && !linked()) kids.push(h('div', { class: 'cal-pop-row cal-pop-hint' }, icon('info', 'cal-pop-ic'), h('span', { class: 'cal-pop-muted', text: 'Task deleted' })));
     if (e.planWhy) kids.push(h('div', { class: 'cal-pop-row cal-pop-why' }, icon('sparkle', 'cal-pop-ic'), h('span', { class: 'cal-pop-text', text: `Why now? ${e.planWhy}` })));
+    if (e.location) kids.push(h('div', { class: 'cal-pop-row' }, icon('pin', 'cal-pop-ic'), h('span', { class: 'cal-pop-text', text: e.location })));
+    if (e.fromCanvas) kids.push(...extrasRows(e, e.notes));
     kids.push(h('div', { class: 'cal-pop-row' }, icon('notes', 'cal-pop-ic'), notes));
+    if (e.fromCanvas && safeHref(e.htmlLink)) {
+      kids.push(h('div', { class: 'cal-pop-row' }, icon('out', 'cal-pop-ic'), linkEl(safeHref(e.htmlLink), 'Open in Canvas')));
+    }
     kids.push(h('div', { class: 'cal-pop-foot' },
       h('button', { class: 'btn btn-sm cal-pop-del', type: 'button', onclick: () => deleteEvent(id), title: 'Delete (or press Delete)' }, icon('trash'), 'Delete'),
       h('span', { class: 'cal-spacer' }),
@@ -4021,7 +4124,7 @@ const CalendarView = (() => {
     if (!list.length) feedList.appendChild(h('div', { class: 'cal-set-empty', text: 'No calendars added yet.' }));
     for (const f of list) {
       const c = counts.get(f.id) || 0;
-      const kind = f.source === 'google' ? 'Google' : f.hasURL ? Feeds.providerLabel(f.provider) + ' link' : '.ics file';
+      const kind = f.source === 'google' ? 'Google' : f.hasURL ? Feeds.providerLabel(f.provider) + ' link' : isCanvasAPIFeed(f) ? 'Canvas account' : '.ics file';
       feedList.appendChild(h('div', { class: 'cal-set-feed' },
         h('span', { class: 'cal-set-dot', vars: { '--ev': feedColor(f) || 'var(--text-muted)' } }),
         h('span', { class: 'cal-set-name', text: feedName(f) }),
@@ -4083,7 +4186,7 @@ const CalendarView = (() => {
     if (mod && !ev.altKey && (ev.key === 'y' || ev.key === 'Y') && !isMac() && !typing) { ev.preventDefault(); redo(); return; }
     // Delete / Backspace removes the block whose popover is open (the one you clicked)
     if ((ev.key === 'Delete' || ev.key === 'Backspace') && !typing && !mod && !ev.altKey && !ev.defaultPrevented
-      && pop && pop.id && !previewing() && findLocal(pop.id)) {
+      && pop && pop.id && !previewing() && (findLocal(pop.id) || canvasOriginal(pop.id))) {
       ev.preventDefault();
       deleteEvent(pop.id);
       return;
@@ -4130,7 +4233,8 @@ const CalendarView = (() => {
       if (['calendar', 'blocks', 'reset', 'remote', 'bulk'].includes(event)) renderSettings();
     });
     // event counts in Settings › Calendars follow the cache (a new or refreshed feed)
-    Store.on('calcache', () => { invalidate(); if (isVisible() && !pop) scheduleRender(); renderSettingsSoon(); });
+    mergeCanvasEdits();
+    Store.on('calcache', () => { invalidate(); mergeCanvasEdits(); if (isVisible() && !pop) scheduleRender(); renderSettingsSoon(); });
     Store.on('assignments', () => { if (isVisible() && !pop) scheduleRender(); });
     // a new theme or light/dark: calendars without their own colour take the new theme's colours
     try {

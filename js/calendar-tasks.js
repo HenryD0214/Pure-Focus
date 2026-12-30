@@ -206,7 +206,7 @@ const CalendarTasks = (() => {
         for (const e of Feeds.events()) consider(e);
       }
     } catch (_) { /* no feeds */ }
-    try { for (const b of Store.blocks()) if (!b.taskID) consider({ ...b, source: 'local' }); } catch (_) { /* no blocks */ }
+    try { for (const b of Store.blocks()) if (!b.taskID && !b.importedOverride) consider({ ...b, source: 'local' }); } catch (_) { /* no blocks */ }
     return out;
   }
 

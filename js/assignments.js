@@ -300,6 +300,8 @@ const Assignments = (() => {
       items: isObj(parsed) && Array.isArray(parsed.items) ? parsed.items.filter((a) => isObj(a) && typeof a.id === 'string') : [],
       fetched: isObj(parsed) && isObj(parsed.fetched) ? parsed.fetched : {},
       promoted: isObj(parsed) && isObj(parsed.promoted) ? parsed.promoted : {},
+      // what each linked task was last given ({t: title, d: due day, a: due time}), so your own edits stand
+      given: isObj(parsed) && isObj(parsed.given) ? parsed.given : {},
     };
     // older caches kept the Canvas calendar link; point them at the assignment itself
     for (const a of cache.items) {
@@ -462,6 +464,16 @@ const Assignments = (() => {
     } catch (_) { return {}; }
   }
 
+  const givenOf = (a) => ({ t: a.title, d: a.dueDay || null, a: a.due || null });
+  function courseIDOf(a) {
+    const k = lower(a.courseKey);
+    if (!k) return null;
+    try {
+      const c = Store.courses().find((x) => lower(x.id) === k || (x.courseKeys || []).some((y) => lower(y) === k));
+      return c ? c.id : null;
+    } catch (_) { return null; }
+  }
+
   function createTask(a, estimate) {
     const id = taskIDFor(a);
     const def = courseDefaults(a);
@@ -470,13 +482,13 @@ const Assignments = (() => {
       // 1 pomodoro to start (you change it on the task's ◷ chip; time on the calendar adjusts it) —
       // the points/keyword guess (estimatePomodoros) stays for planning, not for the task
       title: a.title, estimate: 1, category: def.category || studyCategory(), locations: defLocations,
-      dueDate: a.dueDay || null, dueAt: a.due || null, course: a.course || null, courseKey: a.courseKey || null,
+      dueDate: a.dueDay || null, dueAt: a.due || null, course: a.course || null, courseKey: a.courseKey || null, courseID: courseIDOf(a),
       points: a.points ?? null, url: a.url || null, externalSource: a.source, externalID: a.id,
       notes: a.description || null,     // the description travels with the task (its details sheet shows it)
     };
     if (id && !Store.tasks().some((t) => lower(t.id) === lower(id))) fields.id = id;
     const t = Store.addTask(fields, { append: true });
-    if (t) load().promoted[lower(a.id)] = t.id;
+    if (t) { load().promoted[lower(a.id)] = t.id; load().given[lower(a.id)] = givenOf(a); }
     return t;
   }
 
@@ -560,7 +572,6 @@ const Assignments = (() => {
         const a = get(act.assignmentID);
         if (!a) continue;
         if (act.action === 'create') { if (feedVisible(a.feedID)) createTask(a, act.estimate); }    // a hidden calendar adds nothing
-        else if (act.action === 'update') Store.updateTask(act.taskID, { title: act.title, dueDate: act.dueDate, dueAt: a.due || null });
         else if (act.action === 'complete') {
           const t = Store.tasks().find((x) => x.id === act.taskID);
           if (t && !t.isDone) {
@@ -569,6 +580,21 @@ const Assignments = (() => {
           }
         }
       }
+      // A title or due date that changed at school reaches the task; one you changed yourself stays
+      // until the school changes that same thing.
+      for (const t of Store.tasks().filter(isAssignmentTask)) {
+        const a = get(t.externalID);
+        if (!a) continue;
+        const k = lower(a.id), was = c.given[k], now = givenOf(a), patch = {};
+        if ((!was || was.t !== now.t) && t.title !== now.t) patch.title = now.t;
+        if (!was || was.d !== now.d || was.a !== now.a) {
+          if ((t.dueDate ?? null) !== now.d) patch.dueDate = now.d;
+          if ((t.dueAt ?? null) !== now.a) patch.dueAt = now.a;
+        }
+        c.given[k] = now;
+        if (Object.keys(patch).length) Store.updateTask(t.id, patch);
+      }
+      actions = actions.filter((x) => x.action !== 'update');
     });
     save();
     return actions;
