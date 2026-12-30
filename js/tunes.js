@@ -59,7 +59,7 @@ const Tunes = (() => {
   const CATEGORIES = [
     { id: 'focus', label: 'Focus beats', hint: 'Binaural beats for different focus modes. Headphones recommended.' },
     { id: 'pulse', label: 'Pulse tones', hint: 'Isochronic pulses with a steady rhythm.' },
-    { id: 'ambient', label: 'Soundscapes', hint: 'Color noise for masking distractions.' },
+    { id: 'ambient', label: 'Soundscapes', hint: 'Nature, places and color noise for masking distractions.' },
     { id: 'custom', label: 'Custom', hint: 'Build your own continuous tone.' },
   ];
 
@@ -169,7 +169,7 @@ const Tunes = (() => {
       card.style.setProperty('--tune-accent', t.color);
 
       const art = el('div', 'pf-tune-icon');
-      art.appendChild(icon(t.icon));
+      art.appendChild(TuneArt.draw(t.icon) || icon(t.icon));
 
       const body = el('div', 'pf-tune-body-text');
       body.append(el('div', 'pf-tune-name', { text: t.title }));
