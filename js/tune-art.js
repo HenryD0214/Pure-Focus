@@ -95,40 +95,26 @@ const TuneArt = (() => {
       dot(36, 32, 1.3, '#17342a'),
       line('M37 29c1-5 4-7 8-7M36 28.5c0-5 1-8 4-10', '#b9e36c', 1.5),
     ],
-    // Night Train: a sleeper train with its lights on
-    train: [
-      dot(39, 9, 4.5, '#fff0c4'),
-      dot(8, 8, 1, '#ffffff'), dot(20, 5, 0.9, '#ffffff'), dot(28, 11, 0.8, '#ffffff'),
-      fill('M0 30 10 18l9 9 8-7 21 13v6H0z', '#3a2f63'),
-      fill('M0 22h29c8 0 14 6 15 13 .2 1.7-1 3-2.7 3H0z', '#e8674f'),
-      fill('M0 33h43.6l.4 2c.2 1.7-1 3-2.7 3H0z', '#b8433b'),
-      fill('M3 25.5h6.5v5H3zM13 25.5h6.5v5H13zM23 25.5h5.5c4 0 7 2 9 5H23z', '#ffe08a'),
-      fill('M41 34.5l7-2v6z', '#ffe9a8', { opacity: '.85' }),
-      dot(9, 39.5, 2.8, '#1b1838'), dot(18, 39.5, 2.8, '#1b1838'), dot(33, 39.5, 2.8, '#1b1838'),
-      line('M0 44h48', '#c9b8f0', 2),
+    // Steady Rain: drops running down a window
+    drops: [
+      line('M11 5v7M37 4v9M24 27v8', '#ffffff', 1.8, { opacity: '.75' }),
+      fill('M11 11c3 4 4.6 6.4 4.6 8.7a4.6 4.6 0 0 1-9.2 0c0-2.3 1.6-4.7 4.6-8.7zM37 12c3.3 4.4 5 7 5 9.5a5 5 0 0 1-10 0c0-2.5 1.7-5.1 5-9.5zM24 32c2.7 3.6 4 5.6 4 7.7a4 4 0 0 1-8 0c0-2.1 1.3-4.1 4-7.7z', '#2f6fa8'),
+      line('M8.6 19.5c0 1.5.8 2.4 2 2.7M34.2 21c0 1.7.9 2.7 2.3 3M22 39.3c0 1.2.7 2 1.7 2.2', '#ffffff', 1.5),
+      dot(22, 10, 1.9, '#2f6fa8'), dot(27, 19, 1.5, '#2f6fa8'), dot(9, 35, 2, '#2f6fa8'), dot(38, 36, 2.3, '#2f6fa8'), dot(16, 28, 1.3, '#2f6fa8'), dot(43, 29, 1.2, '#2f6fa8'),
     ],
-    // Whispering Pines: trees leaning into the wind
-    pines: [
-      dot(10, 11, 4.5, '#fff6dc'),
-      fill('M0 40c14-5 34-5 48-1v9H0z', '#6fa57c'),
-      fill('M36 14l7 11h-3.5l6 9h-19l6-9H29z', '#4f9170'),
-      line('M36 33v8', '#5a3f2a', 2.6),
-      fill('M20 8l8 12h-4l7 10h-4.5l6.5 10H7l6.5-10H9l7-10h-4z', '#1f6b4a'),
-      fill('M20 8l8 12h-4l7 10h-4.5l6.5 10H20z', '#2d8259'),
-      line('M20 40v5', '#5a3f2a', 3),
-      line('M25 9h11c3.5 0 3.5-4.8.5-4.8M2 24h8M30 45h12', '#ffffff', 2.2),
-    ],
-    // Starship Hum: a small ship cruising past a ringed planet
-    starship: [
-      dot(6, 22, 1, '#ffffff'), dot(28, 6, 1.1, '#ffffff'), dot(42, 32, 1, '#ffffff'), dot(27, 43, 0.9, '#ffffff'), dot(43, 21, 0.8, '#ffffff'),
-      dot(11, 11, 5.5, '#ff9f7a'),
-      line('M2.5 15c3 1.5 15.5-3.5 17-8', '#ffd9a8', 1.9),
-      fill('M14 31 3 45l15-9z', '#ffb03a'),
-      fill('M15.5 32.5 9 41l9-5z', '#fff0b0'),
-      fill('M17 22l-10 3 6 5zM26 31l-3 10-5-6z', '#6f5be0'),
-      fill('M36 12.5c.5 9-6 18-15.5 23L12.5 27.5C17.5 18 27 12 36 12.5z', '#eef0ff'),
-      fill('M36 12.5c.5 9-6 18-15.5 23l-4-4z', '#b9b8ea'),
-      dot(26.5, 22, 3.6, '#5a48c8'), dot(26.5, 22, 2.1, '#7fe3ff'),
+    // Forest Morning: a bird singing on a branch at sunrise
+    songbird: [
+      dot(37, 13, 6, '#ffd15c'),
+      fill('M0 42c12-5 36-5 48 0v6H0z', '#5fa865'),
+      line('M0 36c14 1 28 0 48-5', '#7a4f30', 3.2),
+      fill('M41 31c-1-5 2-8 6-8 .5 4.5-1.5 7.5-6 8zM5 36.5c4 .5 6 3.5 5.5 7C6.5 43 4.5 40.5 5 36.5z', '#2f8a52'),
+      fill('M22 31 5 37l3.5-9z', '#a83f35'),
+      fill('M8 28c4-1 8-4 11-9 2-4 5-6 8.5-6 4 0 6.5 3 6.5 7 0 8-5 13.5-13 13.5C15 33.5 10.5 32 8 28z', '#d95b45'),
+      fill('M33.5 22.5C32 29 28 33 21.5 33.5c-1-5 4-11.5 12-11z', '#ffd9b0'),
+      fill('M12 28c5-.5 9-3 11.5-7.5 2.5 6-3 11.5-11.5 7.5z', '#8f3029'),
+      fill('M33.5 16l6-2-5 5zM33.8 19.5l5.2 1.5-5.5.5z', '#f2a52e'),
+      dot(29, 17.5, 1.3, '#2a1a18'),
+      line('M20 33.5v2.5M24.5 33v2.5', '#7a4f30', 1.6),
     ],
   };
 

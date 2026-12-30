@@ -55,10 +55,20 @@ F. Chopin: Nocturne in E-flat major, Op. 9 No. 2 · Musopen · CC0 1.0 (archive.
 "Eastminster" Kevin MacLeod (incompetech.com) · Licensed under Creative Commons: By Attribution 4.0 License · http://creativecommons.org/licenses/by/4.0/
 
 ── Frequency Lab beds (original, generated locally) ──────────────────────
-All 28 Focus Tones are original syntheses made for Pure Focus:
-10 stereo binaural-beat beds, 6 isochronic pulse beds, 4 auditory color
-tone beds and 8 nature and place soundscapes. No third-party samples were used. Generated with
+The 20 binaural, isochronic and color tone beds are original syntheses made for
+Pure Focus: 10 stereo binaural-beat beds, 6 isochronic pulse beds and 4 auditory
+color tone beds. No third-party samples were used. Generated with
 scripts/generate_frequency_audio.py (numpy synthesis → macOS afconvert).
-The color tone beds and soundscapes are generated with scripts/generate_soundscapes.py
+The 4 color tone beds are generated with scripts/generate_soundscapes.py
 (numpy synthesis → ffmpeg).
 Released under CC0 1.0: https://creativecommons.org/publicdomain/zero/1.0/
+
+── Nature soundscapes (field recordings) ────────────────────────────────
+Edited into seamless loops, equalised and levelled with scripts/import_soundscapes.py.
+Steady Rain: "rain ambience" alex36917 (freesound.org/s/524605) · Licensed under Creative Commons: By Attribution 4.0 License · http://creativecommons.org/licenses/by/4.0/ · edited into a loop
+Ocean Tide: "oceanwavescrushing" Luftrum (freesound.org/s/48412) · Licensed under Creative Commons: By Attribution 4.0 License · http://creativecommons.org/licenses/by/4.0/ · edited into a loop
+Mountain Stream: "stream2" gluckose (freesound.org/s/333987) · CC0 1.0 public domain dedication
+Distant Thunder: "rain ambience" alex36917 (freesound.org/s/524605) and "Infinite Storm" digifishmusic (freesound.org/s/41739) · Licensed under Creative Commons: By Attribution 4.0 License · http://creativecommons.org/licenses/by/4.0/ · edited into a loop
+Forest Morning: "WoodThrushinMorningShawneeForest" kvgarlic (freesound.org/s/156826) and "stream2" gluckose (freesound.org/s/333987) · CC0 1.0 public domain dedication
+Campfire Glow: "Fireplace" ezwa (soundbible.com/1543) · Public domain
+Cricket Night: "Crickets Chirping At Night" Lisa Redfern (soundbible.com/2083) · Public domain
