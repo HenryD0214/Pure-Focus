@@ -6,19 +6,21 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 :root {
-  --page: #0c0b0b;
-  --surface: #161413;
-  --surface-2: #1e1b1a;
-  --link: color-mix(in srgb, var(--accent) 78%, white);
-  --btn: color-mix(in srgb, var(--focus-tint) 88%, black);
+  /* Every color below comes from the picked theme (css/themes.css). */
+  --surface: color-mix(in srgb, var(--accent) 4%, #141414);
+  --surface-2: color-mix(in srgb, var(--accent) 7%, #1a1a1a);
+  --link: var(--accent-text);
+  --btn: var(--btn-focus-bg);
+  --deep: color-mix(in srgb, var(--focus-tint) 11%, #111010);   /* dark panels, in light mode too */
+  --ink: color-mix(in srgb, var(--focus-tint) 9%, #060505);     /* shade over photos */
+  --glow: color-mix(in srgb, var(--accent) 74%, white);         /* bright color on dark panels */
   --radius-card: 18px;
   --radius-inner: 12px;
 }
 :root[data-theme="light"] {
-  --page: #faf7f4;
   --surface: #ffffff;
-  --surface-2: #f3eeea;
-  --link: color-mix(in srgb, var(--focus-tint) 80%, black);
+  --surface-2: color-mix(in srgb, var(--accent) 9%, #f1f0ef);
+  --link: var(--focus-text);
   --shadow-card: 0 1px 2px rgba(60, 40, 30, .05), 0 12px 32px -16px rgba(60, 40, 30, .18);
 }
 
@@ -38,7 +40,7 @@ h2 { font-size: clamp(28px, 3.4vw, 40px); line-height: 1.14; }
 
 /* ── buttons ── */
 .btn-primary, .btn-primary:hover {
-  background: var(--btn); border-color: transparent; box-shadow: none;
+  background: var(--btn); color: var(--btn-focus-fg); border-color: transparent; box-shadow: none;
 }
 .btn-primary:hover { background: color-mix(in srgb, var(--btn) 88%, black); }
 .btn-glass { backdrop-filter: none; -webkit-backdrop-filter: none; }
@@ -324,3 +326,12 @@ body.science .sum-row, body.science .uses, body.science .uses .tag, body.science
   .app-shot.is-wide { overflow: hidden; }
   .app-shot.is-wide img { aspect-ratio: 1 / 1; object-fit: cover; object-position: var(--focus-x, 50%) 0; }
 }
+
+/* ── readable in every theme, light themes above all ── */
+:root[data-theme="light"] .qa a { color: var(--link); }
+:root[data-theme="light"] .demo-toggle,
+:root[data-theme="light"] .demo-toggle:hover {
+  background: color-mix(in srgb, var(--ring) 80%, black); border-color: transparent;
+}
+:root[data-theme="light"] .footer { background: color-mix(in srgb, var(--accent) 7%, white); }
+:root[data-theme="dark"] .footer { background: color-mix(in srgb, var(--accent) 2%, #070707); }

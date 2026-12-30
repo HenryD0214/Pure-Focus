@@ -46,12 +46,12 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800&display=swap">
 
 <script>/* Early paint (v2-themes §8.1.3): the visitor's theme before the CSS paints. */
-try{var d=JSON.parse(localStorage.getItem('purefocus.v1')||'{}').settings||{};document.documentElement.dataset.pfTheme=d.themeID||'ember';}catch(e){document.documentElement.dataset.pfTheme='ember';}
+try{var d=JSON.parse(localStorage.getItem('purefocus.v1')||'{}').settings||{};var a=d.themeID||'ember',p=JSON.parse(localStorage.getItem('purefocus.site.theme')||'null');document.documentElement.dataset.pfTheme=p&&p.app===a&&/^[a-z]+$/.test(p.id)?p.id:a;}catch(e){document.documentElement.dataset.pfTheme='ember';}
 try{var mq=window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)');document.documentElement.dataset.theme=(mq&&mq.matches)?'light':'dark';}catch(e){document.documentElement.dataset.theme='dark';}</script>
 
 <link rel="stylesheet" href="css/themes.css?v=10302145">
 <link rel="stylesheet" href="home.css?v=11291000">
-<link rel="stylesheet" href="site.css?v=12300202">
+<link rel="stylesheet" href="site.css?v=12302200">
 
 <!-- Structured data -->
 <script type="application/ld+json">
@@ -285,7 +285,7 @@ try{var mq=window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)')
 </footer>
 
 <script src="js/config.js?v=10311900"></script>
-<script src="home.js?v=12300201" defer></script>
+<script src="home.js?v=12302200" defer></script>
 <script src="guides.js?v=12300201" defer></script>
 </body>
 </html>

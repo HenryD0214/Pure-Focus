@@ -71,7 +71,7 @@ window.Home = (() => {
      switch: a change in the OS updates the page while it is open. */
   function syncThemeColor() {
     const meta = $('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', systemLight() ? '#faf2ee' : '#07070a');
+    if (meta) meta.setAttribute('content', getComputedStyle(document.body).backgroundColor);
   }
 
   function syncScheme() {
@@ -87,6 +87,20 @@ window.Home = (() => {
     else if (schemeQuery.addListener) schemeQuery.addListener(onChange);
   }
 
+  /* App screenshots exist in every theme. Ember is assets/screens/app-<name>-<mode>.webp,
+     the others are assets/screens/themes/<name>-<theme>-<mode>.webp. */
+  const SHOT = /^assets\/screens\/(?:app-([a-z-]+?)|themes\/([a-z-]+)-([a-z]+))-(light|dark)\.webp$/;
+  function themeShots(theme) {
+    $$('picture source[srcset], picture img[src]').forEach((el) => {
+      const attr = el.tagName === 'IMG' ? 'src' : 'srcset';
+      const m = SHOT.exec(el.getAttribute(attr));
+      if (!m) return;
+      const file = theme === 'ember' ? `app-${m[1] || m[2]}` : `themes/${m[1] || m[2]}-${theme}`;
+      const url = `assets/screens/${file}-${m[4]}.webp`;
+      if (el.getAttribute(attr) !== url) el.setAttribute(attr, url);
+    });
+  }
+
   function applyTheme(id) {
     const selected = THEMES[id] ? id : 'ember';
     const t = THEMES[selected];
@@ -96,6 +110,7 @@ window.Home = (() => {
        the whole page (ring, chips, button and glow) instead of leaving the demo
        stuck on the initially painted theme. */
     document.documentElement.dataset.pfTheme = selected;
+    themeShots(selected);
 
     $$('.swatch').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.theme === selected)));
     const name = $('#theme-name');
@@ -103,12 +118,20 @@ window.Home = (() => {
     syncThemeColor();
   }
 
+  /* A theme picked here also applies to the other public pages. It is kept with the app's
+     theme at that moment, so a later change inside the app wins. The inline script in each
+     page's head reads the same key before the first paint. */
+  const SITE_THEME = 'purefocus.site.theme';
   function initTheme() {
     const data = readJSON('purefocus.v1');
-    const saved = data && data.settings && data.settings.themeID;
-    applyTheme(THEMES[saved] ? saved : 'ember');
+    const app = (data && data.settings && data.settings.themeID) || 'ember';
+    const pick = readJSON(SITE_THEME);
+    applyTheme(pick && pick.app === app && THEMES[pick.id] ? pick.id : app);
     $$('.swatch').forEach((btn) => {
-      btn.addEventListener('click', () => applyTheme(btn.dataset.theme));
+      btn.addEventListener('click', () => {
+        applyTheme(btn.dataset.theme);
+        try { localStorage.setItem(SITE_THEME, JSON.stringify({ id: btn.dataset.theme, app })); } catch (_) { /* private mode */ }
+      });
     });
   }
 
