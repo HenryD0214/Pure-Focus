@@ -551,8 +551,18 @@ const Audio = (() => {
   /* Plain mode (H12): when the WebAudio route for music proves silent (context never
      reaches 'running', or the analyser hears digital silence while the element plays),
      music switches to fresh, unrouted <audio> elements with element-volume fades.
-     One-shots keep the graph. MG() = "music uses the graph". */
-  let plain = false;
+     One-shots keep the graph. MG() = "music uses the graph".
+     Safari starts in plain mode: its MediaElementSource drops out for 3–300 ms at a time and hands
+     a new song's sound over about 0.3 s late. iOS ignores element volume, so it keeps the graph. */
+  let plain = (() => {
+    try {
+      const ua = navigator.userAgent;
+      if (!/AppleWebKit/.test(ua) || /Chrome|Chromium|CriOS|Edg|OPR|Android/.test(ua)) return false;
+      const el = document.createElement('audio');
+      el.volume = 0.5;
+      return el.volume === 0.5;
+    } catch (_) { return false; }
+  })();
   function MG() { return !!G && !plain; }
 
   function wireDeck(d) {
@@ -587,6 +597,11 @@ const Audio = (() => {
       const def = Store.ALARMS.find((a) => a.id === settings().selectedAlarm) || Store.ALARMS[0];
       decode(`${SOUND_DIR}${def.file}`);
     } catch (_) {}
+    primeDecks();
+    if (pendingStart.music || pendingStart.amb) runPendingStart();
+  }
+
+  function primeDecks() {
     for (const d of decks) {
       if (d.primed || d.track || !SILENT_WAV) continue;
       d.primed = true;
@@ -596,7 +611,6 @@ const Audio = (() => {
         if (p && p.then) p.then(() => { if (!d.track) d.el.pause(); }).catch(() => {});
       } catch (_) {}
     }
-    if (pendingStart.music || pendingStart.amb) runPendingStart();
   }
 
   // Every user gesture may resume a suspended context and run a start that waited for one.
@@ -607,7 +621,7 @@ const Audio = (() => {
     lastGesture = Date.now();
     if (e && (e.type === 'pointerdown' || e.type === 'keydown')) wokeByGesture = false;   // a new gesture begins
     if (ctx && ctx.state !== 'running') resumeCtx();
-    if (pendingStart.music) wokeByGesture = true;
+    if (pendingStart.music) { wokeByGesture = true; primeDecks(); }
     if (pendingStart.music || pendingStart.amb) runPendingStart();
   }
 
@@ -774,11 +788,11 @@ const Audio = (() => {
      d.pf (0…1) is the element-level fade, animated by volRamp. */
   function fallbackVolume(d) {
     if (MG()) return;
-    const v = PFSound.sliderToGain(settings().musicVolume) * (d.normLin || 1) * (d.pf == null ? 1 : d.pf);
+    const v = PFSound.sliderToGain(settings().musicVolume) * (d.normLin || 1) * (d.pf == null ? 1 : d.pf) * plainDuck;
     try { d.el.volume = enabled ? clamp01(v) : 0; } catch (_) {}
   }
 
-  function volRamp(d, to, sec) {
+  function volRamp(d, to, sec, shape) {
     clearInterval(d.pfTimer); d.pfTimer = 0;
     const from = d.pf == null ? 1 : d.pf;
     const dur = Math.max(0, Number(sec) || 0) * 1000;
@@ -786,16 +800,38 @@ const Audio = (() => {
     const t0 = Date.now();
     d.pfTimer = setInterval(() => {
       const k = Math.min(1, (Date.now() - t0) / dur);
-      d.pf = from + (to - from) * (1 - Math.cos(Math.PI * k)) / 2;
+      if (shape === 'eqOut') d.pf = to + (from - to) * Math.cos(k * Math.PI / 2);
+      else if (shape === 'eqIn') d.pf = from + (to - from) * Math.sin(k * Math.PI / 2);
+      else d.pf = from + (to - from) * (1 - Math.cos(Math.PI * k)) / 2;
       fallbackVolume(d);
       if (k >= 1) { clearInterval(d.pfTimer); d.pfTimer = 0; }
-    }, 40);
+    }, 20);
   }
 
   // Fade a deck's music level (graph gain or element volume).
   function deckFade(d, to, sec, shape, startAt) {
     if (MG() && d.fade) rampParam(d.fade.gain, to, sec, shape, startAt);
-    else volRamp(d, to, sec);
+    else volRamp(d, to, sec, shape);
+  }
+
+  /* Run fn once the deck's sound is really moving. 'playing' can fire a few hundred ms before that,
+     and a fade begun then is half over before anything is heard. `live` says it is still wanted;
+     with maxMs, fn runs by then at the latest. */
+  function whenSounding(d, live, fn, maxMs) {
+    const el = d.el;
+    const t0 = Date.now();
+    let last = el.currentTime || 0, lastAt = t0, moved = 0, movingAt = 0;
+    const poll = () => {
+      if (d.el !== el || !live()) return;
+      const t = el.currentTime || 0, now = Date.now(), dt = t - last;
+      // Moving at playing speed; a bigger jump is a seek landing. readyState can lag behind, so it isn't used.
+      if (!el.paused && dt > 0 && dt < (now - lastAt) / 1000 + 0.3) moved += dt; else if (dt) moved = 0;
+      if (!el.paused && dt > 0 && !movingAt) movingAt = now;
+      last = t; lastAt = now;
+      if (moved > 0.02 || (movingAt && now - movingAt > 250) || (maxMs && now - t0 > maxMs)) { fn(); return; }
+      setTimeout(poll, 20);
+    };
+    poll();
   }
 
   // ── status (H12: the UI shows loading → playing, and errors never stay silent) ──
@@ -843,6 +879,8 @@ const Audio = (() => {
       W.lastAdvance = now;
       if (M.errorRun && now - M.trackStartWall > 8000) M.errorRun = 0;
       if (ST.state !== 'playing') setStatus('playing');
+      // Playing but still faded out, with no fade on its way: bring it up.
+      if (!MG() && !d.pfTimer && d.pf < 0.5) deckFade(d, 1, FADES.resume, 'sine');
       if (MG()) {
         if (ctx.state !== 'running') {
           W.notRunningMs += dt;
@@ -937,7 +975,7 @@ const Audio = (() => {
     armTimer: 0, fineTimer: 0, pauseTimer: 0, stopTimer: 0, progressTimer: 0, saveAt: 0,
     trackStartWall: 0, back: [], pendingResume: null, pendingFade: null, pendingAmbFade: null,
     tuneSec: 0, tuneSince: 0, deckOff: 0, tuneFade: 0,
-    lastExplicit: 0, errorRun: 0, seekToken: 0, delayed: 0, armDue: 0, seeking: false, fineLast: 0,
+    lastExplicit: 0, errorRun: 0, seekToken: 0, fadeToken: 0, delayed: 0, armDue: 0, seeking: false, fineLast: 0,
   };
   const pendingStart = { music: false, amb: false };
 
@@ -1188,7 +1226,7 @@ const Audio = (() => {
   }
 
   /* Equal-power crossfade from the active deck into `track` on the other deck.
-     The incoming deck starts first; both fades begin on its 'playing' event. */
+     The incoming deck starts first; both fades begin when it is really sounding. */
   function beginCrossfade(track, opts) {
     if (!track) return;
     const o = opts || {};
@@ -1231,8 +1269,8 @@ const Audio = (() => {
           dlog(`transition ${from ? from.id : '∅'} → ${track.id} · auto · plan ${o.planned.toFixed(2)} s · fades start ${actual.toFixed(2)} s · Δ ${Math.round((actual - o.planned) * 1000)} ms · overlap ${overlap.toFixed(2)} s`);
         }
       } else {
-        volRamp(out, 0, overlap);
-        volRamp(inc, 1, overlap);
+        volRamp(out, 0, overlap, 'eqOut');
+        volRamp(inc, 1, overlap, 'eqIn');
       }
       if (o.planned == null) dlog(`transition ${from ? from.id : '∅'} → ${track.id} · ${tr.reason} · overlap ${overlap.toFixed(2)} s`);
       if (DEBUG) setTimeout(() => watchRms(overlap), delay * 1000);
@@ -1240,10 +1278,11 @@ const Audio = (() => {
       tr.midTimer = setTimeout(() => midpoint(tr), (delay + overlap / 2) * 1000);
       tr.endTimer = setTimeout(() => { if (M.transition === tr) finishTransition(false); }, (delay + overlap + 0.1) * 1000);
     };
-    tr.go = go;
+    const sounding = () => whenSounding(inc, () => M.transition === tr && !tr.started, go, 600);
+    tr.go = sounding;
     if (!inc.el.paused && inc.el.readyState >= 3) go();
     else {
-      inc.el.addEventListener('playing', go, { once: true });
+      inc.el.addEventListener('playing', sounding, { once: true });
       // Never hang: if the incoming deck can't start in 4 s, cross over when it has data,
       // else give up on it and keep the current track playing (no silence).
       tr.guard = setTimeout(() => {
@@ -1362,7 +1401,9 @@ const Audio = (() => {
     if (isTune(M.track)) { startVoice(M.track, sec); startWatch(); return; }
     clearTimeout(M.pauseTimer); M.pauseTimer = 0;
     clearTimeout(M.stopTimer); M.stopTimer = 0;
-    deckFade(d, 1, sec, 'sine');
+    const token = ++M.fadeToken;
+    if (!d.el.paused && d.el.readyState >= 3) deckFade(d, 1, sec, 'sine');
+    else whenSounding(d, () => token === M.fadeToken && M.playing && !M.deferred && !M.transition && d === activeDeck(), () => deckFade(d, 1, sec, 'sine'));
     playEl(d);
     startWatch();
   }
@@ -2137,7 +2178,7 @@ const Audio = (() => {
     el.src = t.src;
     preview.el = el;
     preview.track = t;
-    if (G) {
+    if (MG()) {
       try {
         preview.node = ctx.createMediaElementSource(el);
         preview.gain = gain(0);
@@ -2148,7 +2189,7 @@ const Audio = (() => {
         el.addEventListener('playing', () => { if (preview.el === el) rampParam(g.gain, lvl, 0.3, 'sine'); }, { once: true });
       } catch (_) { el.volume = 0.55; }
     } else {
-      el.volume = clamp01(PFSound.sliderToGain(settings().musicVolume));
+      el.volume = enabled ? clamp01(deckGainLin(t) * PFSound.sliderToGain(settings().musicVolume)) : 0;
     }
     if (t.inSec) try { el.currentTime = t.inSec; } catch (_) {}
     el.play().catch(() => {});
@@ -2175,6 +2216,8 @@ const Audio = (() => {
   // ── ducking (v2-sound §5.4) ──
 
   let ducks = [];
+  let plainDuck = 1;           // the same duck, for music on plain elements
+  let plainDuckTimer = 0;
 
   function duck(kind, holdMs) {
     if (!G) return;
@@ -2197,6 +2240,14 @@ const Audio = (() => {
       }
       try { p.linearRampToValueAtTime(1, end + 0.02); } catch (_) {}
     }
+    if (MG()) return;
+    clearInterval(plainDuckTimer);
+    const w0 = Date.now();
+    plainDuckTimer = setInterval(() => {
+      const t = now + (Date.now() - w0) / 1000;
+      if (t >= end) { clearInterval(plainDuckTimer); plainDuck = 1; } else plainDuck = at(t);
+      for (const d of decks) fallbackVolume(d);
+    }, 40);
   }
 
   // ── level (visualiser, v2-sound §6.5) ──
@@ -2230,7 +2281,12 @@ const Audio = (() => {
     const dt = lastLevelAt ? Math.min(0.5, Math.max(0.001, (now - lastLevelAt) / 1000)) : 0.016;
     lastLevelAt = now;
     let x = { rms: 0, low: 0, mid: 0, high: 0 };
-    if (G && isMusicPlaying() && ctx.state === 'running') {
+    if (!MG() && isMusicPlaying() && !isTune(M.track)) {
+      // Plain elements can't be analysed: a gentle movement instead of dead bars.
+      const t = activeDeck().el.currentTime || 0;
+      const wave = (a, b) => 0.45 + 0.2 * Math.sin(t * a) + 0.15 * Math.sin(t * b);
+      x = { rms: 0.5, low: wave(5.1, 8.3), mid: wave(6.7, 11.9), high: wave(8.9, 14.3) };
+    } else if (G && isMusicPlaying() && ctx.state === 'running') {
       if (!freq) freq = new Float32Array(G.analyser.frequencyBinCount);
       G.analyser.getFloatFrequencyData(freq);
       const binHz = ctx.sampleRate / G.analyser.fftSize;
@@ -2394,7 +2450,7 @@ const Audio = (() => {
       status: ST.state, plain, ctx: ctx ? ctx.state : 'none', ctxTime: ctx ? ctx.currentTime : 0, playing: M.playing, deferred: M.deferred, track: M.track && M.track.id,
       next: M.next && M.next.id, plan: M.plan ? Object.assign({}, M.plan) : null, active: M.active,
       transition: M.transition ? { from: M.transition.from && M.transition.from.id, to: M.transition.to.id, overlap: M.transition.overlap } : null,
-      decks: decks.map((d) => ({ track: d.track && d.track.id, paused: d.el.paused, t: d.el.currentTime, fade: d.fade ? d.fade.gain.value : null, norm: d.normLin })),
+      decks: decks.map((d) => ({ track: d.track && d.track.id, paused: d.el.paused, t: d.el.currentTime, fade: d.fade ? d.fade.gain.value : d.pf, vol: d.el.volume, norm: d.normLin })),
       musicVol: G ? G.musicVol.gain.value : null, duck: G ? G.musicDuck.gain.value : null, master: G ? G.master.gain.value : null,
       bed: bed ? { id: bed.id, k: bed.k, nodes: bed.nodes.length } : null, log: Array.from(sessionLog.entries()),
       voice: voice ? { id: voice.track.id, fade: voice.fade.gain.value, norm: voice.norm.gain.value } : null,
