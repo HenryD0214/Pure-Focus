@@ -218,7 +218,7 @@ window.Home = (() => {
       card.dataset.mode = mode;
       modeEl.textContent = MODE_LABEL[mode];
       roundEl.textContent = mode === 'focus' ? `Round ${round} of ${INTERVAL}` :
-        mode === 'longBreak' ? 'Long break — well earned' : `Break after round ${round}`;
+        mode === 'longBreak' ? 'Long break, well earned' : `Break after round ${round}`;
       $$('.mode-chip', card).forEach((c) => {
         const on = c.dataset.mode === mode;
         c.classList.toggle('is-active', on);
@@ -434,7 +434,7 @@ window.Home = (() => {
         meta.className = 'scene-meta';
         const mood = document.createElement('span'); mood.className = 'scene-mood'; mood.textContent = s.mood;
         const title = document.createElement('span'); title.className = 'scene-title'; title.textContent = s.title;
-        const hint = document.createElement('span'); hint.className = 'scene-hint'; hint.textContent = 'Preview behind the timer';
+        const hint = document.createElement('span'); hint.className = 'scene-hint'; hint.textContent = 'Try this scene';
         meta.append(mood, title, hint);
 
         b.append(img, badge, meta);

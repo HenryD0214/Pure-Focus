@@ -32,7 +32,7 @@
 <meta property="og:url" content="https://purefocus.me/science.html">
 <meta property="og:title" content="Science of Focus: Sound, Scenes and Breaks">
 <meta property="og:description" content="What research says about binaural beats, noise, lyrics, nature scenes and breaks, and how Pure Focus uses it.">
-<meta property="og:image" content="https://assets.mixkit.co/videos/5036/5036-thumb-720-0.jpg">
+<meta property="og:image" content="https://purefocus.me/assets/og-image.png">
 <meta name="twitter:card" content="summary_large_image">
 
 <!-- Icons (real files so Google can find them) -->
@@ -42,7 +42,7 @@
 
 <!-- Performance: same fonts, same hero media, same stylesheet as the homepage -->
 <link rel="preconnect" href="https://assets.mixkit.co" crossorigin>
-<link rel="preload" as="image" href="https://assets.mixkit.co/videos/5036/5036-thumb-720-0.jpg" fetchpriority="high">
+<link rel="preload" as="image" href="https://purefocus.me/assets/og-image.png" fetchpriority="high">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800&display=swap">
@@ -52,7 +52,8 @@ try{var d=JSON.parse(localStorage.getItem('purefocus.v1')||'{}').settings||{};do
 try{var mq=window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)');document.documentElement.dataset.theme=(mq&&mq.matches)?'light':'dark';}catch(e){document.documentElement.dataset.theme='dark';}</script>
 
 <link rel="stylesheet" href="css/themes.css?v=10302145">
-<link rel="stylesheet" href="home.css?v=11051009">
+<link rel="stylesheet" href="home.css?v=11291000">
+<link rel="stylesheet" href="site.css?v=12300201">
 
 <!-- Structured data -->
 <script type="application/ld+json">
@@ -77,14 +78,9 @@ try{var mq=window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)')
 }
 </script>
 </head>
-<body>
+<body class="science">
 <a class="skip-link" href="#main">Skip to content</a>
 
-<div class="aurora" aria-hidden="true">
-  <span class="blob blob-1"></span>
-  <span class="blob blob-2"></span>
-  <span class="blob blob-3"></span>
-</div>
 
 <!-- ─────────────────────────  NAV  ───────────────────────── -->
 <header class="nav" id="nav">
@@ -98,126 +94,87 @@ try{var mq=window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)')
       </svg>
       <span class="brand-name">Pure Focus</span>
     </a>
-    <nav class="nav-links" aria-label="Science page sections">
-      <a href="#volume">Volume</a>
-      <a href="#lyrics">Lyrics</a>
-      <a href="#binaural">Binaural beats</a>
-      <a href="#noise">Noise</a>
-      <a href="#nature">Scenes</a>
-      <a href="#breaks">Breaks</a>
+    <nav class="nav-links" aria-label="Main">
+      <a href="/#insights">Insights</a>
+      <a href="/#schedule">Calendar</a>
+      <a href="/#pricing">Pricing</a>
+      <a href="/#guides">Guides</a>
+      <a href="science.html">Science</a>
     </nav>
-    <a class="btn btn-primary btn-sm nav-cta" href="https://purefocus.me/app.html" data-returning="Continue to your timer">Open the app</a>
+    <a class="btn btn-primary btn-sm nav-cta" href="https://purefocus.me/app.html">Open the app</a>
   </div>
 </header>
 
 <main id="main">
 
   <!-- ─────────────────────────  HERO  ───────────────────────── -->
-  <section class="hero hero-science" id="top" aria-labelledby="hero-title">
-    <span class="hero-halo" aria-hidden="true"></span>
-
-    <div class="container hero-grid">
-      <div class="hero-copy">
-        <p class="eyebrow"><span class="spark" aria-hidden="true"></span>The science of focus</p>
-        <h1 id="hero-title">What actually helps you <span class="grad">focus</span>: sound, scenery and breaks.</h1>
-        <p class="lead hero-lead">A plain-English guide to ambient noise, binaural beats and nature scenes: what the research supports, where it is mixed, and how Pure Focus uses it.</p>
+  <div class="g-head" id="top">
+    <div class="container g-head-grid">
+      <div>
+        <p class="crumbs"><a href="https://purefocus.me/">Home</a> / <a href="/#guides">Guides</a> / Science</p>
+        <h1 id="hero-title">What actually helps you focus?</h1>
+        <p class="lead">Lo-fi, brown noise, binaural beats, nature scenes, breaks. We read the studies so you can see which ideas hold up, which are mixed, and which are mostly hype. You can hear the sounds for yourself along the way.</p>
         <div class="cta-row">
-          <a class="btn btn-primary btn-lg" href="#binaural">
-            Hear the live demos
-            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11m-4.5-4.5L15 10l-4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          </a>
-          <a class="btn btn-glass btn-lg" href="https://purefocus.me/app.html">Try the timer</a>
-        </div>
-        <div class="chip-row" aria-label="What to expect">
-          <span class="chip">9 published sources</span>
-          <span class="chip">Clear about what is unproven</span>
-          <span class="chip">Live audio demos</span>
-        </div>
-        <p class="fine">Reviewed November 2026 · About 8 minutes to read</p>
-      </div>
-
-      <div class="hero-visual science-hero-visual" aria-hidden="true">
-        <div class="hero-visual-head">
-          <span class="hero-visual-kicker">At a glance</span>
-          <span class="hero-visual-badge">9 sources</span>
-        </div>
-        <div class="hero-visual-flow">
-          <div class="hv-row">
-            <span class="hv-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></span>
-            <div><b>Sound</b><small>Volume and lyrics matter most</small></div>
-            <span class="hv-val">Mixed</span>
-          </div>
-          <div class="hv-row">
-            <span class="hv-icon alt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3v18M3 12h18"/><circle cx="12" cy="12" r="9"/></svg></span>
-            <div><b>Binaural beats</b><small>Try them, track your own result</small></div>
-            <span class="hv-val">Unproven</span>
-          </div>
-          <div class="hv-row">
-            <span class="hv-icon alt2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/><path d="M12 8v4l2 2"/></svg></span>
-            <div><b>Breaks and scenes</b><small>Short resets can help attention</small></div>
-            <span class="hv-val">Promising</span>
-          </div>
-        </div>
-        <div class="hero-visual-footer">
-          <span class="hv-chip">Lab evidence</span>
-          <span class="hv-chip">Individual results vary</span>
+          <a class="btn btn-primary btn-lg" href="#binaural">Hear the live demos</a>
+          <a class="btn btn-glass btn-lg" href="#sources">See the 9 sources</a>
         </div>
       </div>
+      <dl class="facts">
+        <div><dt><a class="text-link" href="#volume">Volume</a></dt><dd>Café level can help creative work</dd></div>
+        <div><dt><a class="text-link" href="#lyrics">Lyrics</a></dt><dd>Skip them when you read or write</dd></div>
+        <div><dt><a class="text-link" href="#binaural">Binaural</a></dt><dd>Mixed results, worth testing yourself</dd></div>
+        <div><dt><a class="text-link" href="#noise">Noise</a></dt><dd>Helps some people, slows others</dd></div>
+        <div><dt><a class="text-link" href="#nature">Scenes</a></dt><dd>A short look at nature can help on a break</dd></div>
+        <div><dt><a class="text-link" href="#breaks">Breaks</a></dt><dd>Brief ones keep you steady</dd></div>
+      </dl>
     </div>
-  </section>
+  </div>
 
   <!-- ─────────────────────────  SUMMARY  ───────────────────────── -->
   <section class="section sum" id="summary" aria-labelledby="summary-title">
     <div class="container">
-      <header class="section-head reveal">
-        <p class="eyebrow"><span class="spark" aria-hidden="true"></span>The short version</p>
+      <header class="section-head">
         <h2 id="summary-title">What does the research say?</h2>
-        <p class="lead">Focus research is real but modest: small studies, lab tasks, and results that vary by person. Here is where each idea stands.</p>
+        <p class="lead">Most focus research comes from small lab studies, and results vary from person to person. The label on each idea shows how solid it is.</p>
       </header>
 
       <div class="sum-list">
-        <div class="sum-row glass reveal">
-          <span class="sum-num">01</span>
+        <div class="sum-row glass">
           <div class="sum-copy">
             <h3>Instrumental beats lyrics</h3>
             <p>Words in your ears compete with reading and writing. Wordless music mostly stays out of the way.</p>
           </div>
           <span class="pill ev-good">Fairly consistent</span>
         </div>
-        <div class="sum-row glass reveal">
-          <span class="sum-num">02</span>
+        <div class="sum-row glass">
           <div class="sum-copy">
             <h3>Moderate background noise</h3>
             <p>Café-level sound (about 70 dB) helped creative thinking in one research line. Very loud sound hurt.</p>
           </div>
           <span class="pill ev-promise">Promising</span>
         </div>
-        <div class="sum-row glass reveal">
-          <span class="sum-num">03</span>
+        <div class="sum-row glass">
           <div class="sum-copy">
             <h3>White and pink noise</h3>
             <p>A small lab benefit for people with ADHD symptoms, and a small cost for people without.</p>
           </div>
           <span class="pill ev-depends">Depends on you</span>
         </div>
-        <div class="sum-row glass reveal">
-          <span class="sum-num">04</span>
+        <div class="sum-row glass">
           <div class="sum-copy">
             <h3>Binaural beats</h3>
             <p>Reviews report medium average effects, but individual studies disagree.</p>
           </div>
           <span class="pill ev-mixed">Mixed</span>
         </div>
-        <div class="sum-row glass reveal">
-          <span class="sum-num">05</span>
+        <div class="sum-row glass">
           <div class="sum-copy">
             <h3>Nature scenes on breaks</h3>
             <p>A 40-second nature view improved attention in one lab study of 150 students.</p>
           </div>
           <span class="pill ev-promise">Promising</span>
         </div>
-        <div class="sum-row glass reveal">
-          <span class="sum-num">06</span>
+        <div class="sum-row glass">
           <div class="sum-copy">
             <h3>Brief breaks</h3>
             <p>Short breaks kept performance steady on a long, repetitive task.</p>
@@ -231,14 +188,13 @@ try{var mq=window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)')
   <!-- ─────────────────────────  01 VOLUME  ───────────────────────── -->
   <section class="section" id="volume" aria-labelledby="volume-title">
     <div class="container split">
-      <div class="split-copy reveal">
-        <p class="eyebrow">01 · Volume</p>
+      <div class="split-copy">
         <h2 id="volume-title">How loud should background sound be?</h2>
-        <p class="lead">Silence is not automatically best. A little ambient sound can actually help.</p>
+        <p class="lead">Silence is not always best. A little background sound can help, up to a point.</p>
         <p class="body">Across five experiments, people came up with more creative ideas with moderate background noise (about <b>70 dB</b>, roughly a busy café) than with quiet (50 dB). Louder noise (85 dB, heavy traffic) pulled creativity back down. The researchers' explanation: a little distraction nudges you toward broader, more abstract thinking, but too much overwhelms how well you process information.</p>
         <div class="verdict"><span class="pill ev-promise">Promising</span><span><b>Caveat:</b> the tasks were creative ones, using everyday multi-talker chatter. Do not assume the same holds for careful, detail-heavy work.</span></div>
       </div>
-      <figure class="viz glass reveal">
+      <figure class="viz glass">
         <svg viewBox="0 0 520 280" role="img" aria-label="Schematic inverted-U curve: creativity is highest at moderate noise, lower at quiet and loud">
           <line class="s-hair" x1="50" y1="230" x2="490" y2="230" stroke-width="1.5"/>
           <line class="s-hair" x1="50" y1="30" x2="50" y2="230" stroke-width="1.5"/>
@@ -256,13 +212,13 @@ try{var mq=window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)')
         <figcaption>Schematic of the reported pattern, not the study's raw data. Everyday reference points are approximate.</figcaption>
       </figure>
     </div>
-    <div class="container"><div class="uses glass reveal"><span class="tag">How Pure Focus uses this</span><p>Sound sits <b>under</b> your work, not on top of it. A good rule: if you could comfortably hold a conversation over it, you are in the right zone. Your device volume sets the real loudness, so start low.</p></div></div>
+    <div class="container"><div class="uses glass"><span class="tag">How Pure Focus uses this</span><p>Music and ambience have <b>separate volume controls</b>, so you can keep both low. A good rule: if you could easily talk over it, the level is about right.</p></div></div>
   </section>
 
   <!-- ─────────────────────────  02 LYRICS  ───────────────────────── -->
   <section class="section" id="lyrics" aria-labelledby="lyrics-title">
     <div class="container split split-rev">
-      <figure class="viz glass reveal">
+      <figure class="viz glass">
         <svg viewBox="0 0 520 250" role="img" aria-label="Diverging bar chart: music with lyrics lowers cognitive performance by about 0.3 standard deviations; instrumental music has no credible effect">
           <line class="s-hair" x1="300" y1="30" x2="300" y2="200" stroke-width="2"/>
           <text class="svg-t t-mut" x="300" y="22" text-anchor="middle">Silence (baseline)</text>
@@ -276,30 +232,28 @@ try{var mq=window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)')
         </svg>
         <figcaption>Reported effect on verbal memory, visual memory and reading comprehension in one study of college students (about 115 people per task).</figcaption>
       </figure>
-      <div class="split-copy reveal">
-        <p class="eyebrow">02 · Lyrics</p>
+      <div class="split-copy">
         <h2 id="lyrics-title">Do lyrics make focus harder?</h2>
         <p class="lead">Language grabs attention automatically. That is why lyrics collide with reading and writing.</p>
-        <p class="body">In that study, music with lyrics hurt verbal memory, visual memory and reading comprehension by a small-to-moderate amount, while instrumental lo-fi hip-hop neither helped nor hurt in a credible way. Participants noticed the damage from lyrics, yet many still felt instrumental music helped. A separate meta-analysis on reading found a small overall cost from background music, with vocal music the worse offender.</p>
+        <p class="body">In a 2023 study of college students, music with lyrics hurt verbal memory, visual memory and reading comprehension by a small-to-moderate amount, while instrumental lo-fi hip-hop neither helped nor hurt in a credible way. Participants noticed the damage from lyrics, yet many still felt instrumental music helped. A separate meta-analysis on reading found a small overall cost from background music, with vocal music the worse offender.</p>
         <div class="verdict"><span class="pill ev-good">Fairly consistent</span><span><b>Takeaway:</b> for reading, writing and studying, pick wordless music, or none.</span></div>
       </div>
     </div>
-    <div class="container"><div class="uses glass reveal"><span class="tag">How Pure Focus uses this</span><p>The music and ambience in Pure Focus are <b>wordless</b>, so nothing in your headphones is competing with the words on your screen.</p></div></div>
+    <div class="container"><div class="uses glass"><span class="tag">How Pure Focus uses this</span><p>The music and ambience in Pure Focus are <b>wordless</b>, so nothing in your headphones is competing with the words on your screen.</p></div></div>
   </section>
 
   <!-- ─────────────────────────  03 BINAURAL  ───────────────────────── -->
   <section class="section" id="binaural" aria-labelledby="binaural-title">
     <div class="container split">
-      <div class="split-copy reveal">
-        <p class="eyebrow">03 · Binaural beats</p>
+      <div class="split-copy">
         <h2 id="binaural-title">Do binaural beats help with focus?</h2>
         <p class="lead">Two slightly different tones, one in each ear. Your brain adds a slow pulse that is not in the air at all.</p>
         <p class="body">Play 200 Hz in your left ear and 210 Hz in your right, and your brain perceives a <b>10 Hz</b> pulse, the difference between them. The idea is that this nudges brain rhythms (theta, alpha, beta) toward calm or alertness. Because the pulse is built inside your head, it needs <b>headphones</b>, and the tones must be fairly low (below roughly 1,000 Hz) for you to hear the beat.</p>
         <p class="body">Two meta-analyses (2019 and 2023) found medium average effects on attention, memory and anxiety. But the underlying studies are small and varied, and the systematic review found conflicting results, especially for theta and beta beats on memory and attention. Results also seemed to depend on the frequency and timing: listening before and during a task beat listening only during it.</p>
         <div class="verdict"><span class="pill ev-mixed">Mixed</span><span><b>In Pure Focus:</b> Pure Focus does not claim beats will boost your focus. If you try them, rate your sessions and let your own results decide.</span></div>
       </div>
-      <div class="science-panel glass reveal" id="beatDemo">
-        <p class="eyebrow">Live demo · headphones required</p>
+      <div class="science-panel glass" id="beatDemo">
+        <p class="eyebrow">Live demo. Headphones required</p>
         <div class="beat-viz">
           <canvas id="beatCanvas" aria-hidden="true"></canvas>
           <span id="labL">Left ear · 200 Hz</span>
@@ -324,8 +278,8 @@ try{var mq=window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)')
   <!-- ─────────────────────────  04 NOISE  ───────────────────────── -->
   <section class="section" id="noise" aria-labelledby="noise-title">
     <div class="container split split-rev">
-      <div class="science-panel glass reveal" id="noiseDemo">
-        <p class="eyebrow">Live demo · the three colors</p>
+      <div class="science-panel glass" id="noiseDemo">
+        <p class="eyebrow">Live demo. The three colors</p>
         <div class="viz viz-flat">
           <svg viewBox="0 0 520 150" role="img" aria-label="Spectrum slopes: white noise is flat, pink noise falls 3 dB per octave, brown noise falls 6 dB per octave">
             <line class="s-hair" x1="30" y1="120" x2="500" y2="120" stroke-width="1.5"/>
@@ -351,28 +305,26 @@ try{var mq=window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)')
         <p class="status" id="nzStatus" role="status" aria-live="polite">Tap a color to play it, tap again to stop.</p>
         <p class="warn">Generated in your browser, so nothing is downloaded. Stops itself after 5 minutes.</p>
       </div>
-      <div class="split-copy reveal">
-        <p class="eyebrow">04 · White, pink and brown noise</p>
+      <div class="split-copy">
         <h2 id="noise-title">Does white or brown noise help everyone?</h2>
         <p class="lead">White noise is an even hiss. Pink has more low pitch, like steady rain. Brown goes deeper still, like a waterfall.</p>
         <p class="body">A 2024 meta-analysis pooled 13 studies (335 children and young adults) and found that white or pink noise gave a <b>small benefit</b> on lab attention tasks for people with ADHD or elevated ADHD symptoms. For people without ADHD, the same noise slightly <b>lowered</b> performance. It found no studies of brown noise at all, so the popular claims about it are, for now, untested.</p>
         <div class="verdict"><span class="pill ev-depends">Depends on you</span><span><b>Takeaway:</b> noise is a personal experiment. Try it, and keep it only if your own sessions go better.</span></div>
       </div>
     </div>
-    <div class="container"><div class="uses glass reveal"><span class="tag">How Pure Focus uses this</span><p>Because the averages hide big individual differences, Pure Focus asks you to <b>rate each session from 1 to 10</b> and shows when, where and with what sound you focus best. Your results beat the research average.</p></div></div>
+    <div class="container"><div class="uses glass"><span class="tag">How Pure Focus uses this</span><p>Because the averages hide big individual differences, Pure Focus lets you <b>rate each session from 1 to 10</b>. Insights, part of Focus Pro, then shows when, where and with what sound you focus best. For your own work, that tells you more than an average can.</p></div></div>
   </section>
 
   <!-- ─────────────────────────  05 SCENES  ───────────────────────── -->
   <section class="section" id="nature" aria-labelledby="nature-title">
     <div class="container split">
-      <div class="split-copy reveal">
-        <p class="eyebrow">05 · Scenes</p>
+      <div class="split-copy">
         <h2 id="nature-title">Can nature scenes help during a break?</h2>
         <p class="lead">Focusing is effortful. Gentle, effortless interest, like clouds or moving water, may let that system recover.</p>
         <p class="body">That is the core of <b>attention restoration theory</b>. In one experiment, 150 university students did a dull sustained-attention task, then took a 40-second break looking at either a flowering meadow roof or a bare concrete roof. Afterwards the meadow group made fewer lapses and responded more steadily.</p>
         <div class="verdict"><span class="pill ev-promise">Promising</span><span><b>Caveat:</b> one lab study, a still image, and it tested a <em>break</em>, not a backdrop during work. Treat scenes as a way to settle in and rest your eyes, not a magic ingredient.</span></div>
       </div>
-      <div class="science-panel glass reveal">
+      <div class="science-panel glass">
         <div class="stage" id="stage">
           <img class="scn sc-aurora on" data-scene="aurora" src="https://assets.mixkit.co/videos/4037/4037-thumb-720-0.jpg" alt="Northern lights over a mountain ridge">
           <img class="scn" data-scene="rain" src="https://assets.mixkit.co/active_storage/video_items/99834/1717026441/99834-video-thumb-720-0.jpg" alt="Rain on a window at night">
@@ -393,20 +345,19 @@ try{var mq=window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)')
         <p class="status" id="brkMsg" role="status" aria-live="polite"></p>
       </div>
     </div>
-    <div class="container"><div class="uses glass reveal"><span class="tag">How Pure Focus uses this</span><p>Pure Focus offers <b>calm looping scenes</b>, from northern lights to rain on a window to a misty forest, so there is always something restful to settle into and rest your eyes on during breaks. You can also keep it simple with the animated aurora.</p></div></div>
+    <div class="container"><div class="uses glass"><span class="tag">How Pure Focus uses this</span><p>There are <b>thirteen looping scenes</b>, including northern lights, a rainy window and a misty forest. Or keep the plain animated background.</p></div></div>
   </section>
 
   <!-- ─────────────────────────  06 BREAKS  ───────────────────────── -->
   <section class="section" id="breaks" aria-labelledby="breaks-title">
     <div class="container split">
-      <div class="split-copy reveal">
-        <p class="eyebrow">06 · Breaks</p>
+      <div class="split-copy">
         <h2 id="breaks-title">Do short breaks help you keep going?</h2>
         <p class="lead">Staring at one task for an hour makes attention fade. Short, planned pauses help it hold.</p>
         <p class="body">In a study of 84 people doing a repetitive task for about 50 minutes, those who made two brief task switches kept their performance steady, while everyone else declined. The authors' explanation is <b>goal habituation</b>: the brain stops registering what never changes, and a quick break re-activates the goal. Those breaks lasted seconds and were easy to return from, and they will not cure true tiredness.</p>
         <div class="verdict"><span class="pill ev-promise">Promising</span><span><b>Note:</b> the 25/5 Pomodoro rhythm is a practical technique popularized by Francesco Cirillo, not a lab-proven optimum. That is why Pure Focus lets you change every length.</span></div>
       </div>
-      <figure class="viz glass reveal">
+      <figure class="viz glass">
         <div class="cycle-bar" role="img" aria-label="Default Pomodoro cycle: four 25-minute focus blocks, with 5-minute breaks and a final 15-minute long break">
           <span class="seg f" style="--m:25">25</span><span class="seg s" style="--m:5">5</span>
           <span class="seg f" style="--m:25">25</span><span class="seg s" style="--m:5">5</span>
@@ -421,38 +372,37 @@ try{var mq=window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)')
         <figcaption>The default Pure Focus cycle. Every length is adjustable.</figcaption>
       </figure>
     </div>
-    <div class="container"><div class="uses glass reveal"><span class="tag">How Pure Focus uses this</span><p>Breaks <b>start on their own</b>, five minutes after each session and fifteen after every fourth, so you do not have to remember to take them.</p></div></div>
+    <div class="container"><div class="uses glass"><span class="tag">How Pure Focus uses this</span><p>After each session the timer moves to a <b>5 minute break</b>, or 15 minutes after every fourth. Turn on auto-start in Settings and breaks begin by themselves.</p></div></div>
   </section>
 
   <!-- ─────────────────────────  DESIGN  ───────────────────────── -->
   <section class="section" id="design" aria-labelledby="design-title">
     <div class="container">
-      <header class="section-head reveal">
-        <p class="eyebrow">Putting it together</p>
+      <header class="section-head">
         <h2 id="design-title">How Pure Focus uses this research</h2>
-        <p class="lead">Each choice below maps to a finding on this page. The Focus Fingerprint example shows how your own ratings can replace averages.</p>
+        <p class="lead">Each choice below comes from a finding on this page.</p>
       </header>
 
-      <dl class="def-list reveal">
+      <dl class="def-list">
         <div>
           <dt>Wordless music</dt>
           <dd>Music and ambience in Pure Focus have no lyrics, so reading and writing stay uninterrupted. You can pick a track that sits in the background while you work.
-          <span class="based">Based on: lyrics research (Shih, Huang &amp; Chiang, 2012; Perham &amp; Currie, 2014)</span></dd>
+          <span class="based">Based on: sources 2 and 3 below</span></dd>
         </div>
         <div>
           <dt>Sound at background level</dt>
           <dd>The volume control lets you keep sound quiet enough to talk over. The goal is a steady background, not a foreground performance.
-          <span class="based">Based on: moderate-noise research (Mehta, Zhu &amp; Cheema, 2012)</span></dd>
+          <span class="based">Based on: source 1 below</span></dd>
         </div>
         <div>
           <dt>Nature scenes</dt>
           <dd>Looping nature and weather scenes give your eyes a place to rest during breaks. You can also turn scenes off if you prefer a plain background.
-          <span class="based">Based on: attention restoration (Lee et al., 2015)</span></dd>
+          <span class="based">Based on: source 8 below</span></dd>
         </div>
         <div>
-          <dt>Breaks that start themselves</dt>
-          <dd>Short and long breaks arrive on schedule: five minutes after each session and fifteen after every fourth. You can change the lengths in settings.
-          <span class="based">Based on: goal habituation (Ariga &amp; Lleras, 2011)</span></dd>
+          <dt>Breaks built into the timer</dt>
+          <dd>A 5 minute break follows each session and a 15 minute one follows every fourth. You can change the lengths, and have breaks start by themselves.
+          <span class="based">Based on: source 9 below</span></dd>
         </div>
         <div>
           <dt>Rate, do not assume</dt>
@@ -466,33 +416,31 @@ try{var mq=window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)')
         </div>
       </dl>
 
-      <div class="worked reveal" style="margin-top:28px;">
-        <h3>Your Focus Fingerprint</h3>
-        <p class="body" style="margin-top:0;">Example data, not real user results. Your own ratings replace these numbers.</p>
-        <div class="fp" aria-hidden="true" style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:16px;">
-          <div style="padding:14px;border:1px solid var(--hairline);border-radius:14px;"><small style="display:block;color:var(--text-muted);font-size:12px;">Best time</small><b style="display:block;font-size:20px;margin-top:4px;">Afternoon</b><span style="color:var(--text-secondary);font-size:13px;">8.3 vs 5.8</span></div>
-          <div style="padding:14px;border:1px solid var(--hairline);border-radius:14px;"><small style="display:block;color:var(--text-muted);font-size:12px;">Best place</small><b style="display:block;font-size:20px;margin-top:4px;">Library</b><span style="color:var(--text-secondary);font-size:13px;">8.4 vs 6.6</span></div>
-          <div style="padding:14px;border:1px solid var(--hairline);border-radius:14px;"><small style="display:block;color:var(--text-muted);font-size:12px;">Best music</small><b style="display:block;font-size:20px;margin-top:4px;">Lo-Fi Beats</b><span style="color:var(--text-secondary);font-size:13px;">7.8 vs 6.6</span></div>
-          <div style="padding:14px;border:1px solid var(--hairline);border-radius:14px;"><small style="display:block;color:var(--text-muted);font-size:12px;">Best work</small><b style="display:block;font-size:20px;margin-top:4px;">Study</b><span style="color:var(--text-secondary);font-size:13px;">7.5 vs 6.6</span></div>
-        </div>
-      </div>
+      <figure class="app-shot" style="margin-top:36px">
+  <picture>
+    <source media="(max-width: 640px) and (prefers-color-scheme: dark)" srcset="assets/screens/app-fingerprint-close-dark.webp">
+    <source media="(max-width: 640px)" srcset="assets/screens/app-fingerprint-close-light.webp">
+    <source media="(prefers-color-scheme: dark)" srcset="assets/screens/app-fingerprint-dark.webp">
+    <img src="assets/screens/app-fingerprint-light.webp" width="1800" height="615" alt="A Focus Fingerprint in Pure Focus showing best time, place and music" loading="lazy" decoding="async">
+  </picture>
+  <figcaption>A Focus Fingerprint, shown with sample data. It is part of Focus Pro and is built from your own ratings.</figcaption>
+</figure>
     </div>
   </section>
 
   <!-- ─────────────────────────  TRY IT  ───────────────────────── -->
   <section class="section" id="try" aria-labelledby="try-title">
     <div class="container">
-      <header class="section-head reveal">
-        <p class="eyebrow">Try it</p>
+      <header class="section-head">
         <h2 id="try-title">How can you try this in one session?</h2>
         <p class="lead">Put the findings to work in one ordinary session, then let your own results decide.</p>
       </header>
-      <ol class="steps steps-5" data-stagger>
-        <li class="step glass reveal"><span class="step-num">01</span><h3>Pick wordless sound</h3><p>Keep it at background level, quiet enough to talk over.</p></li>
-        <li class="step glass reveal"><span class="step-num">02</span><h3>Choose a nature scene</h3><p>Something you can ignore, or nothing at all.</p></li>
-        <li class="step glass reveal"><span class="step-num">03</span><h3>Work one session</h3><p>One task, and hold off checking anything else.</p></li>
-        <li class="step glass reveal"><span class="step-num">04</span><h3>Take the break fully</h3><p>Look at something restful, ideally something green, away from your work.</p></li>
-        <li class="step glass reveal"><span class="step-num">05</span><h3>Rate the session</h3><p>After a week, check what your Focus Fingerprint says.</p></li>
+      <ol class="steps steps-5">
+        <li class="step glass"><h3>Pick wordless sound</h3><p>Keep it at background level, quiet enough to talk over.</p></li>
+        <li class="step glass"><h3>Choose a nature scene</h3><p>Something you can ignore, or nothing at all.</p></li>
+        <li class="step glass"><h3>Work one session</h3><p>One task, and hold off checking anything else.</p></li>
+        <li class="step glass"><h3>Take the break fully</h3><p>Look at something restful, ideally something green, away from your work.</p></li>
+        <li class="step glass"><h3>Rate the session</h3><p>After a week, check what your Focus Fingerprint says.</p></li>
       </ol>
     </div>
   </section>
@@ -500,33 +448,32 @@ try{var mq=window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)')
   <!-- ─────────────────────────  FAQ  ───────────────────────── -->
   <section class="section" id="faq" aria-labelledby="faq-title">
     <div class="container faq">
-      <header class="section-head faq-head reveal">
-        <p class="eyebrow">FAQ</p>
+      <header class="section-head faq-head">
         <h2 id="faq-title">Questions about the research</h2>
         <p class="lead">Promising findings, real uncertainty, and no medical claims.</p>
       </header>
-      <div class="faq-list" data-stagger>
-        <details class="qa reveal">
+      <div class="faq-list">
+        <details class="qa">
           <summary>Do binaural beats help you focus?</summary>
           <p>Maybe. Meta-analyses report medium average effects on attention and memory, but individual studies conflict and effects seem to depend on frequency and timing. It is worth testing for yourself rather than taking on faith.</p>
         </details>
-        <details class="qa reveal">
+        <details class="qa">
           <summary>Is brown noise good for studying?</summary>
           <p>It is popular, but the 2024 meta-analysis of noise and attention found no studies of brown noise. The closest evidence, for white and pink noise, shows small benefits for people with ADHD symptoms and slightly worse performance for people without.</p>
         </details>
-        <details class="qa reveal">
+        <details class="qa">
           <summary>Should I listen to music while studying?</summary>
           <p>If you do, choose instrumental music. Music with lyrics tends to impair reading comprehension and memory tasks, while instrumental music mostly has no credible effect.</p>
         </details>
-        <details class="qa reveal">
+        <details class="qa">
           <summary>What is the best volume for background noise?</summary>
           <p>One research line found moderate noise (about 70 dB, a busy café) helped creative thinking and 85 dB hurt. In practice, aim for sound you could easily talk over, and keep it comfortable for your ears.</p>
         </details>
-        <details class="qa reveal">
+        <details class="qa">
           <summary>Do nature scenes help you concentrate?</summary>
           <p>There is promising lab evidence that a brief look at nature during a break helps attention recover. Evidence for animated scenery behind your work is thinner, so treat it as optional.</p>
         </details>
-        <details class="qa reveal">
+        <details class="qa">
           <summary>Is Pure Focus a medical treatment for ADHD?</summary>
           <p>No. Pure Focus is a productivity tool. The research above is general information, not medical advice. If you have attention difficulties or hearing concerns, talk with a qualified professional.</p>
         </details>
@@ -537,12 +484,11 @@ try{var mq=window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)')
   <!-- ─────────────────────────  SOURCES  ───────────────────────── -->
   <section class="section" id="sources" aria-labelledby="sources-title">
     <div class="container">
-      <header class="section-head reveal">
-        <p class="eyebrow">Sources</p>
+      <header class="section-head">
         <h2 id="sources-title">Sources</h2>
         <p class="lead">Educational content, not medical advice. Findings come from mostly small lab studies and may not apply to everyone.</p>
       </header>
-      <ol class="src reveal">
+      <ol class="src">
         <li>Mehta, Zhu &amp; Cheema (2012). Is noise always bad? Exploring the effects of ambient noise on creative cognition. <i>Journal of Consumer Research</i>, 39(4). <a href="https://academic.oup.com/jcr/article-abstract/39/4/784/1798283" target="_blank" rel="noopener">Link</a></li>
         <li>Sun et al. (2024). Impact of background music on reading comprehension: influence of lyrics language and study habits. <i>Frontiers in Psychology</i>, 15. <a href="https://doi.org/10.3389/fpsyg.2024.1363562" target="_blank" rel="noopener">Link</a></li>
         <li>Should we turn off the music? Music with lyrics interferes with cognitive tasks (2023). <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC10162369/" target="_blank" rel="noopener">Link</a></li>
@@ -558,12 +504,8 @@ try{var mq=window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)')
 
   <!-- ─────────────────────────  FINAL CTA  ───────────────────────── -->
   <section class="section final" aria-labelledby="final-title">
-    <div class="container final-inner reveal">
-      <div class="orbit" aria-hidden="true">
-        <svg viewBox="0 0 200 200"><circle cx="100" cy="100" r="84" class="t"/><circle cx="100" cy="100" r="84" class="p" transform="rotate(-90 100 100)"/></svg>
-        <span class="orbit-dot"></span>
-      </div>
-      <h2 id="final-title">Find what works for your focus</h2>
+    <div class="container final-inner">
+            <h2 id="final-title">Find what works for your focus</h2>
       <p class="lead">Start a session, rate it, and let your own results guide the setup.</p>
       <a class="btn btn-primary btn-lg" href="https://purefocus.me/app.html" data-returning="Continue to your timer">Start a focus session</a>
     </div>
@@ -575,30 +517,29 @@ try{var mq=window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)')
 <footer class="footer">
   <div class="container footer-grid">
     <div class="footer-brand">
-      <a class="brand" href="#top">
+      <a class="brand" href="https://purefocus.me/">
         <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
-          <circle cx="16" cy="16" r="11" fill="none" stroke="currentColor" stroke-opacity=".28" stroke-width="3.5"/>
-          <circle cx="16" cy="16" r="11" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="52 17.2" transform="rotate(-90 16 16)"/>
-          <circle cx="5" cy="15.8" r="2.7" fill="#fff"/>
-          <circle cx="16" cy="16" r="2.3" fill="currentColor"/>
-        </svg>
+        <circle cx="16" cy="16" r="11" fill="none" stroke="currentColor" stroke-opacity=".28" stroke-width="3.5"/>
+        <circle cx="16" cy="16" r="11" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="52 17.2" transform="rotate(-90 16 16)"/>
+        <circle cx="5" cy="15.8" r="2.7" fill="#fff"/>
+        <circle cx="16" cy="16" r="2.3" fill="currentColor"/>
+      </svg>
         <span class="brand-name">Pure Focus</span>
       </a>
-      <p>A Pomodoro timer for the web and macOS.</p>
+      <p>A focus timer that shows you how you work best.</p>
       <p class="copy">© 2026 Pure Focus</p>
     </div>
     <nav class="footer-links" aria-label="Footer">
-      <h3>Product</h3>
+      <h3>Explore</h3>
       <a href="https://purefocus.me/app.html">Open the app</a>
-      <a href="https://purefocus.me/">Home</a>
-      <a href="#summary">The findings</a>
-      <a href="#design">How Pure Focus uses it</a>
-      <a href="#faq">FAQ</a>
+      <a href="/#pricing">Pricing</a>
       <a href="pomodoro-timer-calendar-sync.html">Calendar sync</a>
-      <a href="canvas-pomodoro-timer.html">Canvas timer</a>
-      <a href="google-calendar-pomodoro.html">Google Calendar timer</a>
-      <a href="student-assignment-timer.html">Student assignment timer</a>
-      <a href="gamification.html">Gamification</a>
+      <a href="canvas-pomodoro-timer.html">Canvas</a>
+      <a href="google-calendar-pomodoro.html">Google Calendar</a>
+      <a href="student-assignment-timer.html">Blackbaud, Outlook and Apple</a>
+      <a href="gamification.html">XP, streaks and quests</a>
+      <a href="science.html">The science</a>
+      <a href="frequency-lab.html">Frequency Lab</a>
     </nav>
     <div class="footer-credits">
       <h3>Credits</h3>
@@ -610,7 +551,7 @@ try{var mq=window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)')
 </footer>
 
 <script src="js/config.js?v=10311900"></script>
-<script src="home.js?v=11051003" defer></script>
+<script src="home.js?v=12300201" defer></script>
 <script>
 (function () {
   'use strict';
