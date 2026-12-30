@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Frequency Lab: Binaural Beats &amp; Tones | Pure Focus</title>
-  <meta name="description" content="Play binaural beats, isochronic tones, white, pink and blue noise, and a tone generator in your browser, with live graphs of what you hear.">
+  <meta name="description" content="Play binaural beats, isochronic tones, white, pink and blue noise, and a tone generator in your browser, with live graphs, plus what studies say about delta, theta, alpha, beta and gamma beats and focus.">
   <link rel="canonical" href="https://purefocus.me/frequency-lab.html">
   <meta name="robots" content="index, follow">
   <meta name="google-site-verification" content="ejVJGEmU9W2wMa5ySn_UHkmbHn4Gif2k2d47VwXTcLs">
@@ -25,7 +25,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/frequency-lab.css?v=12301600">
+  <link rel="stylesheet" href="css/frequency-lab.css?v=12302110">
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -43,6 +43,7 @@
       <nav class="site-nav" aria-label="Frequency Lab sections">
         <a href="#explorer">Tone explorer</a>
         <a href="#binaural">Binaural beats</a>
+        <a href="#focus">Effect on focus</a>
         <a href="#color-tones">Noise colors</a>
         <a href="#spectrum">Spectrum</a>
         <a href="https://purefocus.me/science.html">Focus science</a>
@@ -60,7 +61,7 @@
         <div class="hero-copy">
           <p class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span> Pure Focus Frequency Lab</p>
           <h1 id="hero-title">Hear the shape<br><span class="neon">of focus sound.</span></h1>
-          <p class="hero-lead">Play binaural beats, isochronic pulses and noise colors, then change them and watch the graphs follow. Every sound is made in your browser as you listen.</p>
+          <p class="hero-lead">Play binaural beats, isochronic pulses and noise colors, then change them and watch the graphs follow. Then see what studies found when people tried to focus with them.</p>
           <div class="hero-actions">
             <a class="btn btn-solid" href="#binaural">Try the beats <span aria-hidden="true">↓</span></a>
             <button class="btn btn-ghost" type="button" id="hero-preview" aria-controls="demo-tone">Play a 440 Hz test tone <span aria-hidden="true">▶</span></button>
@@ -213,7 +214,7 @@
             <p class="kicker">02 / Beats and pulses</p>
             <h2 id="binaural-title">Two ways to give sound<br><span class="neon">a steady pulse.</span></h2>
           </div>
-          <p class="section-lead">Binaural beats play a slightly different tone in each ear. Isochronic tones turn one tone up and down. Research on whether they help you focus is mixed, so <a href="https://purefocus.me/science.html">see what the studies say</a> and judge by ear.</p>
+          <p class="section-lead">Binaural beats play a slightly different tone in each ear. Isochronic tones turn one tone up and down. Research on whether they help you focus is mixed, so <a href="#focus">see what studies found for each rate</a>.</p>
         </div>
 
         <div class="rhythm-grid">
@@ -304,14 +305,104 @@
       </div>
     </section>
 
+    <!-- 4. WHAT EACH FREQUENCY DOES FOR FOCUS -->
+    <section class="section focus-section" id="focus" aria-labelledby="focus-title">
+      <div class="shell">
+        <div class="section-head">
+          <div>
+            <p class="kicker">03 / Effect on focus</p>
+            <h2 id="focus-title">Which frequency<br><span class="neon">helps you focus?</span></h2>
+          </div>
+          <p class="section-lead">No rate works for everyone. The idea is that a beat pulls your brainwaves to its own speed. That is not settled: of 14 studies that measured it, 5 saw it happen, 8 did not and 1 was mixed.<a class="ref" href="#src-9" aria-label="Source 9">9</a></p>
+        </div>
+
+        <div class="band-list">
+          <article class="card band-row">
+            <div class="band-id"><h3>Delta</h3><span>1 to 4 Hz</span></div>
+            <div class="band-find"><p class="band-link">Brainwaves at this speed are linked to: <strong>Deep sleep</strong></p><p>In a 1998 study, 29 people spent 30 minutes watching for targets on a screen. They caught fewer with slow 1.5 and 4 Hz beats than with fast 16 and 24 Hz beats.<a class="ref" href="#src-1" aria-label="Source 1">1</a></p></div>
+            <div class="band-act"><span class="verdict verdict-no">Not for focus</span><button class="btn btn-tiny" type="button" data-focus-beat="3" aria-pressed="false">Hear 3 Hz</button></div>
+          </article>
+          <article class="card band-row">
+            <div class="band-id"><h3>Theta</h3><span>4 to 8 Hz</span></div>
+            <div class="band-find"><p class="band-link">Brainwaves at this speed are linked to: <strong>Drowsiness and daydreaming</strong></p><p>In an online experiment with 541 people, 5 Hz beats did not reduce mind wandering or improve steady attention.<a class="ref" href="#src-2" aria-label="Source 2">2</a></p></div>
+            <div class="band-act"><span class="verdict verdict-no">No benefit found</span><button class="btn btn-tiny" type="button" data-focus-beat="6" aria-pressed="false">Hear 6 Hz</button></div>
+          </article>
+          <article class="card band-row">
+            <div class="band-id"><h3>Alpha</h3><span>8 to 13 Hz</span></div>
+            <div class="band-find"><p class="band-link">Brainwaves at this speed are linked to: <strong>Calm and awake</strong></p><p>With 10 Hz beats, 31 adults were slightly faster and steadier on a visual memory task. On a spoken one, they caught fewer targets.<a class="ref" href="#src-3" aria-label="Source 3">3</a></p></div>
+            <div class="band-act"><span class="verdict verdict-mixed">Small, mixed</span><button class="btn btn-tiny" type="button" data-focus-beat="8" aria-pressed="false">Hear 8 Hz</button></div>
+          </article>
+          <article class="card band-row">
+            <div class="band-id"><h3>Beta</h3><span>13 to 30 Hz</span></div>
+            <div class="band-find"><p class="band-link">Brainwaves at this speed are linked to: <strong>Alert, active thinking</strong></p><p>Beta beat the slow rates in the 1998 study. Then three experiments with over 500 people found no convincing help from 16 Hz. In a study of 920 people at home, reasoning scores fell with 15 Hz beats, and with 5 Hz too.<a class="ref" href="#src-1" aria-label="Source 1">1</a><a class="ref" href="#src-4" aria-label="Source 4">4</a><a class="ref" href="#src-5" aria-label="Source 5">5</a></p></div>
+            <div class="band-act"><span class="verdict verdict-mixed">Early promise faded</span><button class="btn btn-tiny" type="button" data-focus-beat="14" aria-pressed="false">Hear 14 Hz</button></div>
+          </article>
+          <article class="card band-row">
+            <div class="band-id"><h3>Gamma</h3><span>30 Hz and up</span></div>
+            <div class="band-find"><p class="band-link">Brainwaves at this speed are linked to: <strong>Intense concentration</strong></p><p>Among 36 students, those who heard 40 Hz beats showed a narrower focus on detail. In a later test, 58 adults at home did no better on attention with 40 Hz than with a plain tone.<a class="ref" href="#src-6" aria-label="Source 6">6</a><a class="ref" href="#src-7" aria-label="Source 7">7</a></p></div>
+            <div class="band-act"><span class="verdict verdict-mixed">Mixed</span><button class="btn btn-tiny" type="button" data-focus-beat="40" aria-pressed="false">Hear 40 Hz</button></div>
+          </article>
+        </div>
+        <p class="demo-footnote">The buttons play binaural beats, so use headphones. These are lab averages and say little about any one person.</p>
+
+        <div class="focus-notes">
+          <article class="card focus-note">
+            <h3>All the beats together</h3>
+            <p>A 2019 analysis of 22 studies found a medium average effect across thinking, anxiety and pain. Listening before a task, or before and during it, worked better than only during it.<a class="ref" href="#src-8" aria-label="Source 8">8</a></p>
+            <p>These studies used binaural beats. We did not find a controlled study of isochronic tones and focus.</p>
+          </article>
+          <article class="card focus-note">
+            <h3>Noise colors</h3>
+            <p>Across 13 studies, noise gave a small boost on attention tasks to young people with ADHD or strong ADHD symptoms. People without them did slightly worse.<a class="ref" href="#src-10" aria-label="Source 10">10</a></p>
+            <p>Nearly all of those studies used white noise, so pink is barely tested.</p>
+          </article>
+          <article class="card focus-note">
+            <h3>Jeffrey Thompson’s view</h3>
+            <p>Thompson has long made brainwave soundtracks. <a href="https://scientificsounds.com/articles/" target="_blank" rel="noopener noreferrer">His articles</a> tie beta to outward attention, alpha to calm inward attention, theta to dreaming and creativity, and delta to deep sleep.</p>
+            <p>His site sells the recordings. The study we read there tested sleep in 8 people with insomnia, not focus.<a class="ref" href="#src-11" aria-label="Source 11">11</a></p>
+          </article>
+        </div>
+
+        <article class="card focus-try">
+          <div>
+            <h3>Find out what works for you</h3>
+            <p>Your own results matter more than an average. Give one sound a fair test.</p>
+          </div>
+          <ol>
+            <li><strong>Pick one sound</strong> and one kind of work, such as reading.</li>
+            <li><strong>Start it a few minutes early,</strong> then keep it low while you work.</li>
+            <li><strong>Swap with silence</strong> every other session, for at least ten sessions.</li>
+            <li><strong>Rate each session</strong> from 1 to 10 and compare. The <a href="https://purefocus.me/app.html">Pure Focus app</a> can save the ratings for you.</li>
+          </ol>
+        </article>
+
+        <details class="focus-sources">
+          <summary>See the 11 sources</summary>
+          <ol>
+            <li id="src-1">Lane et al. (1998). Binaural auditory beats affect vigilance performance and mood. <i>Physiology &amp; Behavior</i>, 63(2). <a href="https://pubmed.ncbi.nlm.nih.gov/9423966/" target="_blank" rel="noopener noreferrer">Read it ↗</a></li>
+            <li id="src-2">Belardi et al. (2024). Effects of 5 Hz auditory beat stimulation on mind wandering and sustained attention in an online experiment. <i>Journal of Cognitive Enhancement</i>. <a href="https://link.springer.com/article/10.1007/s41465-024-00290-5" target="_blank" rel="noopener noreferrer">Read it ↗</a></li>
+            <li id="src-3">Rakhshan et al. (2022). Alpha, beta and gamma binaural beats, working memory and signal detection. <i>BioMed Research International</i>. <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC9153928" target="_blank" rel="noopener noreferrer">Read it ↗</a></li>
+            <li id="src-4">Robison et al. (2022). The effect of binaural beat stimulation on sustained attention. <i>Psychological Research</i>, 86. <a href="https://pubmed.ncbi.nlm.nih.gov/33978805/" target="_blank" rel="noopener noreferrer">Read it ↗</a></li>
+            <li id="src-5">Klichowski et al. (2023). Reverse effect of home-use binaural beats brain stimulation. <i>Scientific Reports</i>, 13. <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC10329717/" target="_blank" rel="noopener noreferrer">Read it ↗</a></li>
+            <li id="src-6">Colzato et al. (2017). More attentional focusing through binaural beats: evidence from the global-local task. <i>Psychological Research</i>, 81. <a href="https://link.springer.com/article/10.1007/s00426-015-0727-0" target="_blank" rel="noopener noreferrer">Read it ↗</a></li>
+            <li id="src-7">Leistiko et al. (2024). Effects of gamma frequency binaural beats on attention and anxiety. <i>Current Psychology</i>. <a href="https://link.springer.com/article/10.1007/s12144-023-04681-3" target="_blank" rel="noopener noreferrer">Read it ↗</a></li>
+            <li id="src-8">Garcia-Argibay et al. (2019). Efficacy of binaural auditory beats in cognition, anxiety, and pain perception: a meta-analysis. <i>Psychological Research</i>, 83. <a href="https://pubmed.ncbi.nlm.nih.gov/30073406/" target="_blank" rel="noopener noreferrer">Read it ↗</a></li>
+            <li id="src-9">Ingendoh et al. (2023). Binaural beats to entrain the brain? A systematic review. <i>PLoS ONE</i>, 18(5). <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC10198548" target="_blank" rel="noopener noreferrer">Read it ↗</a></li>
+            <li id="src-10">Nigg et al. (2024). Do white noise or pink noise help with attention in ADHD? A meta-analysis. <i>JAACAP</i>, 63(8). <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC11283987/" target="_blank" rel="noopener noreferrer">Read it ↗</a></li>
+            <li id="src-11">Marquardt et al. A pilot study of EEG entrainment as a sleep aid, as published on scientificsounds.com. <a href="https://scientificsounds.com/a-pilot-study-of-eeg-entrainment-as-a-sleep-aid/" target="_blank" rel="noopener noreferrer">Read it ↗</a></li>
+          </ol>
+        </details>
+      </div>
+    </section>
+
     <div class="signal-divider" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
 
-    <!-- 4. NOISE COLORS AND TIMBRE -->
+    <!-- 5. NOISE COLORS AND TIMBRE -->
     <section class="section color-section" id="color-tones" aria-labelledby="color-title">
       <div class="shell">
         <div class="section-head">
           <div>
-            <p class="kicker">03 / Noise colors and timbre</p>
+            <p class="kicker">04 / Noise colors and timbre</p>
             <h2 id="color-title">Color you can hear.<br><span class="neon">It lives in the spectrum.</span></h2>
           </div>
           <p class="section-lead">A sound's color is the balance of its low and high pitches. White, pink and blue noise are three simple balances. Instruments have a color too, called timbre.</p>
@@ -385,12 +476,12 @@
       </div>
     </section>
 
-    <!-- 5. FREQUENCY SPECTRUM ANALYZER -->
+    <!-- 6. FREQUENCY SPECTRUM ANALYZER -->
     <section class="section spectrum-section" id="spectrum" aria-labelledby="spectrum-title">
       <div class="shell">
         <div class="section-head">
           <div>
-            <p class="kicker">04 / Spectrum</p>
+            <p class="kicker">05 / Spectrum</p>
             <h2 id="spectrum-title">Where the energy <span class="neon">actually sits.</span></h2>
           </div>
           <p class="section-lead">This meter reads whatever is playing on this page. Press a band to hear a tone in that range and see where it lands.</p>
@@ -410,7 +501,8 @@
               <div class="band-bar"><i></i></div><div class="band-bar"><i></i></div>
             </div>
             <div class="analyzer-axis" aria-hidden="true"><span>31</span><span>63</span><span>125</span><span>250</span><span>500</span><span>1k</span><span>2k</span><span>4k</span><span>8k</span><span>16k</span></div>
-            <p class="analyzer-note">Each bar covers one octave, labeled in hertz. Try the noise colors here: pink sits level, white climbs to the right, and blue climbs faster.</p>
+            <div class="analyzer-zones"><span class="zone-pink">Pink: the lows</span><span class="zone-white">White: the middle</span><span class="zone-blue">Blue: the highs</span></div>
+            <p class="analyzer-note">Each bar is one octave, labeled in hertz. The colors show where each noise leans: next to white noise, pink puts more into the lows and blue puts more into the highs. Play each noise and watch the bars tilt.</p>
             <div class="band-buttons" role="group" aria-label="Play a tone in a frequency band">
               <button class="band-button" type="button" data-band-freq="80" aria-pressed="false" data-band="Sub, 80 Hz">Sub <b>80 Hz</b></button>
               <button class="band-button" type="button" data-band-freq="250" aria-pressed="false" data-band="Bass, 250 Hz">Bass <b>250 Hz</b></button>
@@ -423,7 +515,7 @@
       </div>
     </section>
 
-    <!-- 6. FOOTER / INFO -->
+    <!-- 7. FOOTER / INFO -->
     <section class="section info-section" id="info" aria-labelledby="info-title">
       <div class="shell info-grid">
         <figure class="info-figure">
@@ -431,9 +523,9 @@
           <figcaption>Every performance is a spectrum in motion.</figcaption>
         </figure>
         <div class="info-copy">
-          <p class="kicker">05 / About</p>
+          <p class="kicker">06 / About</p>
           <h2 id="info-title">A small lab for <span class="neon">big listening.</span></h2>
-          <p>Frequency Lab is a place to hear what words like hertz, harmonics and pink noise mean. It is free and makes no health claims.</p>
+          <p>Frequency Lab is a place to hear what words like hertz, harmonics and pink noise mean. It is free, and it shows what studies found, including when a sound did not help.</p>
           <p>Want one of these while you work? The Pure Focus app has a tune library with ready-made beats, pulses and soundscapes, plus a builder for your own. <a href="https://purefocus.me/app.html">Open the app</a></p>
           <p class="info-links">Further reading: <a href="https://en.wikipedia.org/wiki/Colors_of_noise" target="_blank" rel="noopener noreferrer">Colors of noise ↗</a> · <a href="https://en.wikipedia.org/wiki/Timbre" target="_blank" rel="noopener noreferrer">Timbre ↗</a> · <a href="https://en.wikipedia.org/wiki/Oscilloscope" target="_blank" rel="noopener noreferrer">Oscilloscope ↗</a></p>
         </div>
@@ -451,13 +543,13 @@
         <p>Play with beats, pulses, noise colors and waveforms. From the makers of the Pure Focus Pomodoro timer.</p>
       </div>
       <div class="footer-links">
-        <div><p>Explore</p><a href="#explorer">Tone explorer</a><a href="#binaural">Binaural beats</a><a href="#color-tones">Noise colors</a><a href="#spectrum">Spectrum</a></div>
+        <div><p>Explore</p><a href="#explorer">Tone explorer</a><a href="#binaural">Binaural beats</a><a href="#focus">Effect on focus</a><a href="#color-tones">Noise colors</a><a href="#spectrum">Spectrum</a></div>
         <div><p>Pure Focus</p><a href="https://purefocus.me/">Home</a><a href="https://purefocus.me/app.html">Open the app</a><a href="https://purefocus.me/science.html">Focus science</a><a href="#top">Back to top ↑</a></div>
       </div>
     </div>
     <div class="shell footer-bottom"><span>© 2026 Pure Focus · Frequency Lab is for listening and learning, not medical treatment.</span><span>Every sound on this page is made in your browser.</span></div>
   </footer>
 
-  <script src="js/frequency-lab.js?v=12301600"></script>
+  <script src="js/frequency-lab.js?v=12302110"></script>
 </body>
 </html>
