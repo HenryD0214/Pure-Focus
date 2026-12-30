@@ -817,10 +817,7 @@ const Settings = (() => {
   // Returns true when a Focus Tone was paused/resumed (nothing else to do).
   function toggleMusicWithTunes() {
     try {
-      if (typeof Tunes !== 'undefined' && Tunes.isPlaying) {
-        if (Tunes.isPlaying()) { Tunes.pause(); return true; }
-        if (Tunes.isPaused && Tunes.isPaused()) { Tunes.resume(); return true; }
-      }
+      if (typeof Tunes !== 'undefined') return Tunes.togglePlay();
     } catch (_) {}
     return false;
   }

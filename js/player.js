@@ -97,6 +97,9 @@ const Player = (() => {
   function tuneInfo() {
     try { return (typeof Tunes !== 'undefined' && Tunes.nowPlaying) ? Tunes.nowPlaying() : null; } catch (_) { return null; }
   }
+  function tuneMeta(tune) {
+    return `${tune.category} · ${tune.loading ? 'loading…' : tune.paused ? 'paused' : 'looping'}`;
+  }
   function stopTunes() {
     try { if (typeof Tunes !== 'undefined' && Tunes.stop) Tunes.stop(); } catch (_) {}
   }
@@ -254,12 +257,12 @@ const Player = (() => {
     const t = Audio.currentTrack();
     const tune = tuneInfo();
     const st = Audio.musicStatus ? Audio.musicStatus() : { state: Audio.isMusicPlaying() ? 'playing' : 'idle', message: '' };
-    const playing = tune ? true : Audio.isMusicPlaying();
+    const playing = tune ? !tune.paused : Audio.isMusicPlaying();
     const src = tune ? tune.category : sourceTitle();
     // What the bar says: a playing Focus Tone, the track (artist · station), a chosen station
     // before its first track, or — with music off — what ▶ will start.
     let l1, l2;
-    if (tune) { l1 = tune.title; l2 = `${tune.category} · looping`; }
+    if (tune) { l1 = tune.title; l2 = tuneMeta(tune); }
     else if (t) { l1 = t.title || 'Untitled'; l2 = [t.artist, src].filter(Boolean).join(' · '); }
     else if (src) { l1 = src; l2 = playing ? 'Starting…' : 'Press play to start'; }
     else { l1 = 'Music off'; l2 = 'Press play for the Flow station'; }
@@ -273,14 +276,14 @@ const Player = (() => {
       ? `${what ? `${playing ? 'Playing' : 'Paused'}: ${what} · ` : ''}${src}. Click for stations, tracks and volume.`
       : 'Music is off. Click to pick a station, or press ▶ to start Flow.';
     dock.btn.setAttribute('aria-label', `Music: ${src || 'Off'}${what ? `, ${what}` : ''}. Open the music player`);
-    dock.seg.classList.toggle('is-playing', tune || (playing && st.state === 'playing'));
+    dock.seg.classList.toggle('is-playing', tune ? playing : (playing && st.state === 'playing'));
     const pp = dock.pp;
-    const loading = !tune && st.state === 'loading';
+    const loading = tune ? tune.loading : st.state === 'loading';
     const error = !tune && st.state === 'error';
     pp.classList.toggle('is-loading', loading);
     pp.classList.toggle('is-error', error);
     pp.classList.toggle('is-playing', playing && !loading);
-    const label = tune ? `Stop ${tune.title}`
+    const label = tune ? (loading ? `Loading ${tune.title}… (click to cancel)` : `${playing ? 'Pause' : 'Play'} ${tune.title}`)
       : error ? 'Music couldn’t play — click to retry'
         : loading ? 'Loading music… (click to cancel)'
           : playing ? 'Pause music' : (src ? `Play ${src}` : 'Play music (Flow station)');
@@ -440,12 +443,12 @@ const Player = (() => {
     }
     if (!t && !tune) return;
     const title = tune ? tune.title : (t.title || 'Untitled');
-    const meta = tune ? `${tune.category} · looping` : [t.artist, sourceTitle()].filter(Boolean).join(' · ');
+    const meta = tune ? tuneMeta(tune) : [t.artist, sourceTitle()].filter(Boolean).join(' · ');
     swapText(pill.text, [title, meta], animate);
     pill.main.setAttribute('aria-label', `Open player: ${title}${tune ? `, ${tune.category}` : (t.artist ? `, ${t.artist}` : '')}`);
     pill.main.title = title;
     setArt(pill.art, t, animate, tune);
-    syncPP(pill.pp, tune ? true : Audio.isMusicPlaying());
+    syncPP(pill.pp, tune ? !tune.paused : Audio.isMusicPlaying());
     const liked = !!t && Audio.isLiked(t.id);
     pill.like.setAttribute('aria-pressed', String(liked));
     pill.like.setAttribute('aria-label', liked ? 'Unlike this track' : 'Like this track');
@@ -569,10 +572,7 @@ const Player = (() => {
   // so pressing pause never starts a different (non focus) track.
   function playPause() {
     try {
-      if (typeof Tunes !== 'undefined' && Tunes.isPlaying) {
-        if (Tunes.isPlaying()) { Tunes.pause(); return; }
-        if (Tunes.isPaused && Tunes.isPaused()) { Tunes.resume(); return; }
-      }
+      if (typeof Tunes !== 'undefined' && Tunes.togglePlay()) return;
     } catch (_) {}
     Audio.unlock();
     if (!Audio.source()) Audio.setSource(defaultSource());
@@ -671,11 +671,10 @@ const Player = (() => {
     try { if (typeof Tunes !== 'undefined' && Tunes.syncVolumeFromApp) Tunes.syncVolumeFromApp(); } catch (_) {}
     const t = Audio.currentTrack();
     const tune = tuneInfo();
-    const tunePlaying = !!tune;
-    const playing = Audio.isMusicPlaying() || tunePlaying;
-    c.root.classList.toggle('is-empty', !t && !tunePlaying);
+    const playing = tune ? !tune.paused : Audio.isMusicPlaying();
+    c.root.classList.toggle('is-empty', !t && !tune);
     if (tune) {
-      swapText(c.titles, [tune.title, `${tune.category} · looping`], animate);
+      swapText(c.titles, [tune.title, tuneMeta(tune)], animate);
       setArt(c.art, t, animate, tune);
     } else if (t) {
       swapText(c.titles, [t.title || 'Untitled', t.artist || ''], animate);
@@ -688,7 +687,7 @@ const Player = (() => {
     syncPP(c.pp, playing);
     c.pp.disabled = false;
     const st = Audio.musicStatus ? Audio.musicStatus().state : '';
-    c.pp.classList.toggle('is-loading', !tune && st === 'loading');
+    c.pp.classList.toggle('is-loading', tune ? tune.loading : st === 'loading');
     c.prev.disabled = !t;
     c.next.disabled = !t;
     c.like.disabled = !t;
@@ -767,7 +766,7 @@ const Player = (() => {
     const k = e.key;
     if (k === ' ' || e.code === 'Space') {
       if (e.target && e.target.closest && e.target.closest('button')) return;   // a focused button handles Space itself
-      e.preventDefault(); e.stopPropagation(); Audio.toggleMusic();
+      e.preventDefault(); e.stopPropagation(); playPause();
     } else if ((k === 'ArrowRight' || k === 'ArrowLeft') && e.shiftKey) {
       e.preventDefault(); e.stopPropagation(); if (k === 'ArrowRight') Audio.nextMusic(); else Audio.previousMusic();
     } else if ((k === 'ArrowRight' || k === 'ArrowLeft') && !(e.target && e.target.closest && e.target.closest('.pf-stations'))) {

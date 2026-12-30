@@ -59,4 +59,6 @@ All 20 Binaural Focus Lab tracks are original syntheses made for Pure Focus:
 10 stereo binaural-beat beds, 6 isochronic pulse beds and 4 auditory color
 tone beds. No third-party samples were used. Generated with
 scripts/generate_frequency_audio.py (numpy synthesis → macOS afconvert).
+The 4 color tone beds are generated with scripts/generate_soundscapes.py
+(numpy synthesis → ffmpeg).
 Released under CC0 1.0: https://creativecommons.org/publicdomain/zero/1.0/

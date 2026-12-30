@@ -16,8 +16,8 @@
  },
  "budget": {
   "maxBytes": 280000000,
-  "estimatedBytes": 263639373,
-  "actualBytes": 263639373
+  "estimatedBytes": 267370851,
+  "actualBytes": 267370851
  },
  "genres": [
   {
@@ -3473,29 +3473,31 @@
    "format": "m4a",
    "transcode": {
     "from": "generated WAV",
-    "cmd": "scripts/generate_frequency_audio.py (numpy synthesis → afconvert AAC-LC 80k stereo)"
+    "cmd": "scripts/generate_soundscapes.py (numpy synthesis → ffmpeg AAC-LC 192k stereo)"
    },
-   "encoding": "AAC-LC 80k stereo",
-   "bytes": 548259,
-   "lufs": null,
-   "lra": null,
-   "truePeakDb": null,
+   "encoding": "AAC-LC 192k stereo",
+   "bytes": 1478830,
+   "lufs": -18.7,
+   "lra": 0.4,
+   "truePeakDb": -9.5,
    "gainDb": 0,
    "limited": false,
    "inSec": 0,
-   "outSec": 60,
+   "outSec": 61.0,
    "headFadeSec": 0,
    "tailFadeSec": 0,
-   "durationSec": 60,
+   "durationSec": 61.0,
    "sampleRate": 48000,
    "channels": 2,
-   "bitrateKbps": 80,
+   "bitrateKbps": 192,
    "bpm": null,
-   "sha256": "f3f75e87328d5acf469e2320eac73492fff1dcaa18857856db60c85ec62a3b4e",
+   "sha256": "d4cc85ecfc24be01f0f3528fefd70386bd1305918b4075e448c16b0a646149ab",
    "subtitle": "Flat spectrum: equal energy in each hertz slice.",
    "carrierHz": null,
    "beatHz": null,
-   "toneKind": "color"
+   "toneKind": "color",
+   "loopStartSec": 0.5,
+   "loopSec": 60
   },
   {
    "id": "color-pink-rain",
@@ -3519,29 +3521,31 @@
    "format": "m4a",
    "transcode": {
     "from": "generated WAV",
-    "cmd": "scripts/generate_frequency_audio.py (numpy synthesis → afconvert AAC-LC 80k stereo)"
+    "cmd": "scripts/generate_soundscapes.py (numpy synthesis → ffmpeg AAC-LC 192k stereo)"
    },
-   "encoding": "AAC-LC 80k stereo",
-   "bytes": 538023,
-   "lufs": null,
-   "lra": null,
-   "truePeakDb": null,
+   "encoding": "AAC-LC 192k stereo",
+   "bytes": 1478711,
+   "lufs": -18.4,
+   "lra": 1.2,
+   "truePeakDb": -7.8,
    "gainDb": 0,
    "limited": false,
    "inSec": 0,
-   "outSec": 60,
+   "outSec": 61.0,
    "headFadeSec": 0,
    "tailFadeSec": 0,
-   "durationSec": 60,
+   "durationSec": 61.0,
    "sampleRate": 48000,
    "channels": 2,
-   "bitrateKbps": 80,
+   "bitrateKbps": 192,
    "bpm": null,
-   "sha256": "46a359c566f3571d77911a37ab26674c44e226b5ac2877532552b8cb8a640524",
+   "sha256": "f412c5a13a95eb92e8d0b716a1a81d30f19f83afcafdc07132e802aff5c1ca54",
    "subtitle": "1/f slope: equal energy in each octave.",
    "carrierHz": null,
    "beatHz": null,
-   "toneKind": "color"
+   "toneKind": "color",
+   "loopStartSec": 0.5,
+   "loopSec": 60
   },
   {
    "id": "color-blue-glass",
@@ -3565,29 +3569,31 @@
    "format": "m4a",
    "transcode": {
     "from": "generated WAV",
-    "cmd": "scripts/generate_frequency_audio.py (numpy synthesis → afconvert AAC-LC 80k stereo)"
+    "cmd": "scripts/generate_soundscapes.py (numpy synthesis → ffmpeg AAC-LC 192k stereo)"
    },
-   "encoding": "AAC-LC 80k stereo",
-   "bytes": 565253,
-   "lufs": null,
-   "lra": null,
-   "truePeakDb": null,
+   "encoding": "AAC-LC 192k stereo",
+   "bytes": 1478989,
+   "lufs": -18.7,
+   "lra": 0.5,
+   "truePeakDb": -9.5,
    "gainDb": 0,
    "limited": false,
    "inSec": 0,
-   "outSec": 60,
+   "outSec": 61.0,
    "headFadeSec": 0,
    "tailFadeSec": 0,
-   "durationSec": 60,
+   "durationSec": 61.0,
    "sampleRate": 48000,
    "channels": 2,
-   "bitrateKbps": 80,
+   "bitrateKbps": 192,
    "bpm": null,
-   "sha256": "a23f91f49fa562f53705ac3d2e64211ec35c2be1e286dc0a6b9b78df64e013a4",
+   "sha256": "0e2a8d07734ae7ec3df29a0d6e859546f900a5ae6d88ebf85f9e32e738bf6a83",
    "subtitle": "Rising slope with more high-frequency energy.",
    "carrierHz": null,
    "beatHz": null,
-   "toneKind": "color"
+   "toneKind": "color",
+   "loopStartSec": 0.5,
+   "loopSec": 60
   },
   {
    "id": "color-brown-earth",
@@ -3611,29 +3617,31 @@
    "format": "m4a",
    "transcode": {
     "from": "generated WAV",
-    "cmd": "scripts/generate_frequency_audio.py (numpy synthesis → afconvert AAC-LC 80k stereo)"
+    "cmd": "scripts/generate_soundscapes.py (numpy synthesis → ffmpeg AAC-LC 192k stereo)"
    },
-   "encoding": "AAC-LC 80k stereo",
-   "bytes": 532377,
-   "lufs": null,
-   "lra": null,
-   "truePeakDb": null,
+   "encoding": "AAC-LC 192k stereo",
+   "bytes": 1478860,
+   "lufs": -18.1,
+   "lra": 1.1,
+   "truePeakDb": -5.4,
    "gainDb": 0,
    "limited": false,
    "inSec": 0,
-   "outSec": 60,
+   "outSec": 61.0,
    "headFadeSec": 0,
    "tailFadeSec": 0,
-   "durationSec": 60,
+   "durationSec": 61.0,
    "sampleRate": 48000,
    "channels": 2,
-   "bitrateKbps": 80,
+   "bitrateKbps": 192,
    "bpm": null,
-   "sha256": "59f2eeb7a043c84b941f7fa5a35592c0fed1e8b10ddb83152292da0445c4e454",
+   "sha256": "72d0d0658b6664bc69bd0d478ab50f39075d1ba463d15b3ca8ea74e47b842550",
    "subtitle": "Steep falling slope: a low, warm bed.",
    "carrierHz": null,
    "beatHz": null,
-   "toneKind": "color"
+   "toneKind": "color",
+   "loopStartSec": 0.5,
+   "loopSec": 60
   }
  ]
 }
