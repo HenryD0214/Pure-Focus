@@ -131,7 +131,7 @@ const Courses = (() => {
     out.workload = { ...base.workload, ...(out.workload || {}) };
     out.strategy = { ...base.strategy, ...(out.strategy || {}) };
     out.courseKeys = Array.from(new Set((out.courseKeys || []).map(lower))).slice(0, 8);
-    out.sources = (Array.isArray(out.sources) ? out.sources : []).slice(-30);
+    out.sources = (Array.isArray(out.sources) ? out.sources : []).filter((s) => s && typeof s === 'object').slice(-30);
     return out;
   }
   function list() { try { return Store.courses().slice(); } catch (_) { return []; } }
@@ -191,7 +191,7 @@ const Courses = (() => {
         for (const as of c.assessments || []) {
           if (!as.externalID) continue;
           const t = tasks.find((x) => x.externalID && sameID(x.externalID, as.externalID));
-          if (t && !t.assessmentID && !t.courseID) taskLinks.push({ id: t.id, courseID: c.id, assessmentID: as.id });
+          if (t && !t.assessmentID && (!t.courseID || sameID(t.courseID, c.id))) taskLinks.push({ id: t.id, courseID: c.id, assessmentID: as.id });
         }
       }
       if (updates.length || taskLinks.length) {
@@ -736,7 +736,7 @@ const Courses = (() => {
   /* Ingestion (v2-ai §3; item 6). Without a connection nothing leaves the device. */
   function coachConnected() { try { return typeof AI !== 'undefined' && AI.hasKey(); } catch (_) { return false; } }
   /* The "Syllabus files" tab exists only with the optional AI key (or when files were read before). */
-  function sourcesTab(d) { return coachConnected() || !!(d && (d.sources || []).length) || !!(sheet && sheet.ingest); }
+  function sourcesTab(d) { return coachConnected() || !!(d && (d.sources || []).some((s) => s && typeof s === 'object')) || !!(sheet && sheet.ingest); }
   function startIngest(input) {
     if (!sheet) return;
     if (!coachConnected()) {
