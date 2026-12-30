@@ -104,3 +104,4 @@
 .auth-close:focus-visible { outline: 2px solid var(--focus-tint); outline-offset: 2px; }
 .auth-close svg { width: 18px; height: 18px; }
 .demo-locked .pf-tune-body-text { margin-right: 48px; }
+.demo-more .btn { flex: none; white-space: nowrap; }
