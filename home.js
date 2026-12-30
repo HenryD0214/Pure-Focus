@@ -352,7 +352,6 @@ window.Home = (() => {
       currentId = id;
 
       $$('.scene-dot').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.id === id)));
-      $$('.scene-btn').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.id === id)));
       setCredit(s);
 
       const swap = () => {
@@ -407,6 +406,37 @@ window.Home = (() => {
       });
     }
 
+    // The big photo, headline and clock behind the scene picker.
+    const PLACE = {
+      'lofi-vinyl': 'with a record on', 'rainy-window': 'to the sound of rain', 'misty-forest': 'deep in the forest',
+      'milky-way': 'under the stars', fireplace: 'by the fire', 'coffee-steam': 'in a quiet café',
+      'northern-lights': 'under northern lights', 'sunset-beach': 'by the sea', snowfall: 'while it snows',
+      'sea-of-clouds': 'above the clouds', 'ink-flow': 'lost in color', library: 'in the library', 'coral-reef': 'under the sea',
+    };
+    function stage(s) {
+      const img = $('#stage-img');
+      const src = safeMediaURL(s.poster) || safeMediaURL(s.posterSmall);
+      if (!img || !src) return;
+      $$('.scene-btn').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.id === s.id)));
+      const where = $('#stage-where');
+      if (where) where.textContent = PLACE[s.id] || 'somewhere new';
+      if (img.getAttribute('src') === src) return;
+      const next = new Image();
+      next.onload = () => {
+        img.classList.add('is-out');
+        setTimeout(() => { img.src = src; img.classList.remove('is-out'); }, reducedMotion() ? 0 : 350);
+      };
+      next.src = src;
+    }
+    // Shows the same running time as the demo timer at the top.
+    function initStageClock() {
+      const from = $('#demo-time'), to = $('#stage-time');
+      if (!from || !to) return;
+      const copy = () => { to.textContent = from.textContent; };
+      new MutationObserver(copy).observe(from, { childList: true, characterData: true, subtree: true });
+      copy();
+    }
+
     function buildTrack(list) {
       const track = $('#scene-track');
       if (!track) return;
@@ -419,7 +449,7 @@ window.Home = (() => {
         b.className = 'scene-btn';
         b.dataset.id = s.id;
         b.setAttribute('aria-pressed', 'false');
-        b.setAttribute('aria-label', `${s.title} — ${s.mood}. Show behind the demo timer.`);
+        b.setAttribute('aria-label', `${s.title}, ${s.mood}. Show this scene.`);
 
         const img = document.createElement('img');
         img.alt = ''; img.loading = 'lazy'; img.decoding = 'async';
@@ -438,7 +468,7 @@ window.Home = (() => {
         meta.append(mood, title, hint);
 
         b.append(img, badge, meta);
-        b.addEventListener('click', () => show(s.id, { scroll: true }));
+        b.addEventListener('click', () => { stage(s); show(s.id); });
         li.append(b);
         track.append(li);
       });
@@ -513,6 +543,8 @@ window.Home = (() => {
       const heroes = scenes.filter((s) => s.hero);
       buildDots(heroes.length ? heroes : scenes.slice(0, 3));
       buildTrack(scenes);
+      initStageClock();
+      stage(scenes.find((s) => s.id === 'milky-way') || scenes[0]);
 
       const firstHero = (heroes[0] || scenes[0]).id;
       // Let the poster paint first; start streaming once the page has loaded.

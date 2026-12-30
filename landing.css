@@ -1,0 +1,127 @@
+/* landing.css: the homepage only, loaded after home.css and site.css.
+   Photo sections (hero, scenes, final) are dark in both light and dark mode. */
+
+.landing { --page: #fffdfb; }
+:root:not([data-theme="light"]) .landing { --page: #0e0c0b; }
+.landing { background: var(--page); }
+
+/* ── type ── */
+.landing h1 { font-size: clamp(44px, 6.4vw, 84px); line-height: 1; letter-spacing: -.038em; }
+.landing h2 { font-size: clamp(34px, 5vw, 62px); line-height: 1.04; letter-spacing: -.034em; }
+.landing .lead { font-size: clamp(18px, 1.5vw, 21px); line-height: 1.55; }
+
+/* ── hero: the scene at full strength, white text on it ── */
+.landing .hero { min-height: min(100svh, 940px); padding: 140px 0 90px; background: #0d0a09; color: #fff; }
+.landing .hero .hero-media { opacity: 1; }
+.landing .hero .hero-scrim {
+  background:
+    linear-gradient(90deg, rgba(10, 7, 6, .78) 0%, rgba(10, 7, 6, .52) 46%, rgba(10, 7, 6, .12) 100%),
+    linear-gradient(180deg, rgba(10, 7, 6, .4) 0%, transparent 30%, transparent 70%, rgba(10, 7, 6, .55) 100%);
+}
+.landing .hero h1 { color: #fff; max-width: 9.4em; }
+.landing .hero .hero-lead { color: rgba(255, 255, 255, .86); max-width: 27em; }
+.landing .hero .micro { color: rgba(255, 255, 255, .74); font-size: 15px; }
+.landing .btn-lg { padding: 18px 32px; font-size: 18px; }
+
+/* ── sections ── */
+.l-sec { padding: clamp(72px, 8.5vw, 124px) 0; }
+.l-head { max-width: 820px; margin: 0 auto clamp(40px, 5vw, 68px); text-align: center; }
+.l-head p { margin: 20px auto 0; max-width: 36em; font-size: clamp(18px, 1.5vw, 21px); line-height: 1.55; color: var(--text-secondary); }
+.l-split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .92fr); gap: clamp(40px, 7vw, 104px); align-items: center; }
+.l-split.is-rev { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.l-copy .lead { margin-top: 22px; color: var(--text-secondary); }
+.l-copy .lead + .lead { margin-top: 14px; }
+.l-copy .text-link { display: inline-block; margin-top: 26px; font-size: 17px; }
+
+.l-window, .l-tasks, .l-card { margin: 0; }
+.l-window img, .l-card img { width: 100%; height: auto; display: block; }
+.l-app { padding-bottom: clamp(60px, 7vw, 100px); }
+.l-window { max-width: 1120px; margin: 0 auto; border-radius: 20px; overflow: hidden; border: 1px solid var(--hairline-strong); box-shadow: 0 50px 100px -50px rgba(70, 30, 15, .45); }
+
+.l-school { background: color-mix(in srgb, var(--focus-tint) 7%, var(--page)); }
+.l-works { margin-top: 28px; padding-top: 22px; border-top: 1px solid var(--hairline-strong); color: var(--text-secondary); font-size: 17px; }
+.l-works b { display: block; color: var(--text-primary); }
+.l-tasks { justify-self: center; width: 100%; max-width: 430px; border-radius: 26px; overflow: hidden; box-shadow: 0 40px 80px -36px rgba(90, 35, 15, .5); }
+.l-tasks img { width: 100%; height: auto; display: block; }
+
+/* ── scenes: one big photo, the picker changes it ── */
+.l-place { position: relative; isolation: isolate; overflow: hidden; min-height: min(100svh, 900px); display: flex; flex-direction: column; justify-content: space-between; background: #0d0b12; color: #fff; }
+.l-place-bg { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; transition: opacity .35s ease; }
+.l-place-bg.is-out { opacity: 0; }
+.l-place::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgba(8, 6, 10, .62) 0%, rgba(8, 6, 10, .28) 50%, rgba(8, 6, 10, .74) 100%); }
+.l-place-in { padding-top: clamp(100px, 8vw, 116px); text-align: center; }
+.l-place-in p { margin: 22px auto 0; max-width: 34em; font-size: clamp(18px, 1.5vw, 21px); line-height: 1.55; color: rgba(255, 255, 255, .88); }
+.l-clock { margin-top: clamp(28px, 3.4vw, 48px); text-align: center; font-variant-numeric: tabular-nums; }
+.l-clock b { display: block; font-size: clamp(84px, 13vw, 180px); line-height: .95; letter-spacing: -.05em; font-weight: 800; }
+.l-clock span { display: inline-block; margin-top: 14px; font-size: 18px; font-weight: 700; color: rgba(255, 255, 255, .85); }
+.landing .track-nav { position: static; justify-content: center; margin: 0 0 20px; }
+.landing .l-place .round-btn { background: rgba(20, 16, 22, .5); border-color: rgba(255, 255, 255, .3); color: #fff; }
+.l-place-pick { padding: 44px 0 clamp(40px, 5vw, 64px); }
+.landing .scene-track { gap: 14px; }
+.landing .scene-card { flex: 0 0 176px; }
+.landing .scene-btn { aspect-ratio: 16 / 10; border-radius: 14px; border: 2px solid rgba(255, 255, 255, .28); }
+.landing .scene-btn[aria-pressed="true"] { border-color: #fff; box-shadow: 0 0 0 3px rgba(255, 255, 255, .3); }
+.landing .scene-badge, .landing .scene-mood, .landing .scene-hint { display: none; }
+.landing .scene-meta { left: 12px; right: 12px; bottom: 9px; }
+.landing .scene-title { font-size: 15px; }
+
+/* ── insights ── */
+.l-finger { max-width: 980px; margin: 0 auto; text-align: center; padding: clamp(40px, 6vw, 76px) clamp(24px, 5vw, 72px); border-radius: 32px; background: #1d1310; color: #fff; }
+.l-finger-big { font-size: clamp(30px, 4.5vw, 56px); line-height: 1.18; letter-spacing: -.03em; font-weight: 800; text-wrap: balance; }
+.l-finger-big em { font-style: normal; color: #ff8d68; }
+.l-finger-note { margin-top: 24px; font-size: 15px; color: rgba(255, 255, 255, .66); }
+.l-after { margin: 36px auto 0; max-width: 34em; text-align: center; font-size: 18px; color: var(--text-secondary); }
+
+.l-streak { padding-top: 0; }
+.l-card { border-radius: 24px; overflow: hidden; border: 1px solid var(--hairline-strong); box-shadow: 0 40px 80px -44px rgba(90, 35, 15, .45); }
+
+/* ── tiles ── */
+.l-yours { background: color-mix(in srgb, var(--focus-tint) 7%, var(--page)); transition: background .5s; }
+.l-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; }
+.l-tile { padding: 28px 26px 32px; border-radius: 22px; background: var(--surface); }
+.l-tile-wide { grid-column: 1 / -1; text-align: center; padding: 40px 26px; }
+.l-tile h3 { font-size: 22px; letter-spacing: -.02em; }
+.l-tile p { margin-top: 10px; color: var(--text-secondary); font-size: 16.5px; line-height: 1.5; }
+.landing .swatches { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; margin-top: 26px; }
+.landing .swatch { width: 44px; height: 44px; box-shadow: none; }
+.landing .swatch[aria-pressed="true"] { box-shadow: 0 0 0 3px var(--surface), 0 0 0 6px var(--text-primary); }
+.landing .swatch-name { font-weight: 800; color: var(--text-primary); margin-top: 16px; }
+
+/* ── pricing and questions ── */
+.landing .plans { max-width: 940px; margin: 0 auto; gap: 22px; }
+.landing .plan { padding: 38px 36px; border-radius: 26px; border: 1px solid var(--hairline-strong); }
+.landing .plan h3 { font-size: 24px; }
+.landing .price { font-size: 52px; }
+.landing .plan .btn { align-self: stretch; justify-content: center; }
+.l-faq { padding-top: 0; }
+.landing .faq-list { max-width: 800px; margin: 0 auto; }
+.l-guides { margin: 40px auto 0; max-width: 40em; text-align: center; color: var(--text-secondary); font-size: 16.5px; }
+
+/* ── final ── */
+.l-final { position: relative; isolation: isolate; overflow: hidden; padding: clamp(110px, 14vw, 200px) 0; text-align: center; color: #fff; background: #140c08; }
+.l-final img { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; }
+.l-final::after { content: ""; position: absolute; inset: 0; z-index: -1; background: rgba(12, 7, 5, .62); }
+.l-final h2 { max-width: 13em; margin: 0 auto 36px; }
+.l-final p { margin-top: 20px; color: rgba(255, 255, 255, .8); font-size: 15px; }
+
+@media (max-width: 960px) {
+  .l-split, .l-split.is-rev { grid-template-columns: 1fr; }
+  .l-streak .l-copy { order: -1; }
+  .l-grid { grid-template-columns: 1fr 1fr; }
+  .landing .hero { min-height: 0; padding: 130px 0 70px; }
+  .landing .hero .hero-scrim { background: rgba(10, 7, 6, .6); }
+}
+@media (max-width: 640px) {
+  .landing .cta-row .btn { width: 100%; justify-content: center; }
+  .l-grid { grid-template-columns: 1fr; gap: 12px; }
+  .l-window { border-radius: 14px; }
+  .l-window img { width: 100%; aspect-ratio: 1 / 1.02; object-fit: cover; object-position: 47% 50%; }
+  .landing .scene-card { flex-basis: 140px; }
+  .landing .plan { padding: 28px 24px; }
+  .l-place { min-height: 640px; }
+}
+
+/* the picker sits on a photo, so it looks the same in light and dark mode */
+:root:root .landing .scene-btn { border: 2px solid rgba(255, 255, 255, .25); background: #14100f; }
+:root:root .landing .scene-btn[aria-pressed="true"] { border-color: #fff; box-shadow: 0 0 0 3px rgba(255, 255, 255, .35); }
+.landing p { text-wrap: pretty; }
