@@ -381,6 +381,9 @@ const TaskSync = (() => {
       const fm = new Map((Store.calendar().feeds || []).map((f) => [f.id, f]));
       let evs = [];
       try { evs = Feeds.events() || []; } catch (_) {}
+      // an imported event changed or removed here counts through its copy in Store.blocks(), above
+      const copies = new Set(Store.blocks().filter((b) => b.importedOverride).map((b) => lower(b.id)));
+      if (copies.size) evs = evs.filter((e) => !copies.has(lower(e.id)));
       for (const raw of evs) {
         const f = fm.get(raw.calendarID);
         if (!f || f.blocksTime === false || raw.allDay || raw.isBusy === false) continue;
