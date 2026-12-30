@@ -18,8 +18,8 @@
    planned by PFSound.crossfadePlan (Classical / Crossfade Off: gapless with a 40 ms
    micro-fade), transport fades PFSound.FADES (2.4 s start swell, 1.2 s pause/stop,
    0.8 s resume, 0.6 s skip), ducking PFSound.duckGainAt, stations PFSound.nextTrack,
-   the session genre PFSound.dominantGenre. No hard cuts; music never autoplays on load
-   (a start without a user gesture waits for the first one).
+   the session genre PFSound.dominantGenre. No hard cuts. After a reload, sound that was
+   playing carries on by itself where the browser allows it, else on the first gesture.
 
    Public API (v2-sound §5.7; v1 names keep their meaning):
      loadCatalogue tracks genres trackById tracksOfGenre playAlarm previewAlarm startTicking
@@ -93,11 +93,25 @@ const Audio = (() => {
 
   function encodePath(p) { return String(p || '').split('/').map(encodeURIComponent).join('/'); }
 
-  async function fetchJSON(url) {
-    const res = await fetch(url, { cache: 'no-cache' });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    return res.json();
+  /* One failed or hanging request must not leave the page silent until the next reload:
+     three tries, each given up after `waitMs`. `read` turns the response into the result. */
+  async function fetchRetry(url, opts, waitMs, read) {
+    for (let attempt = 1; ; attempt++) {
+      const ac = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      const timer = ac ? setTimeout(() => ac.abort(), waitMs) : 0;
+      try {
+        const res = await fetch(url, Object.assign({}, opts, ac ? { signal: ac.signal } : {}));
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return await read(res);
+      } catch (err) {
+        dlog('fetch failed', url, attempt, err && err.message);
+        if (attempt >= 3) throw err;
+      } finally { clearTimeout(timer); }
+      await new Promise((r) => setTimeout(r, attempt * 500));
+    }
   }
+
+  const fetchJSON = (url) => fetchRetry(url, { cache: 'no-cache' }, 10000, (res) => res.json());
 
   async function loadCatalogue() {
     loading = true;
@@ -200,8 +214,23 @@ const Audio = (() => {
       M.pendingResume = null;
       if (!catalogue.length) setStatus('error', 'The music library couldn’t load.');
       else if (pr.play || timerFocusRunning()) playMusic(pr.trackId || null);
-    }
+    } else if (!M.track && catalogue.length && wasPlayingBeforeReload()) playMusic(null);
     emit('music', musicPayload());
+  }
+
+  // Music started from the player, without a focus session, also survives a reload of its tab.
+  const PLAYING_KEY = 'purefocus.musicPlaying';
+  function wasPlayingBeforeReload() {
+    try {
+      const was = sessionStorage.getItem(PLAYING_KEY) === '1';
+      sessionStorage.removeItem(PLAYING_KEY);
+      const nav = performance.getEntriesByType('navigation')[0];
+      return was && !!nav && nav.type === 'reload';
+    } catch (_) { return false; }
+  }
+  function onPageHide() {
+    savePlayerState();
+    try { sessionStorage.setItem(PLAYING_KEY, M.playing ? '1' : '0'); } catch (_) {}
   }
 
   function tracks() { return catalogue; }
@@ -465,7 +494,7 @@ const Audio = (() => {
   function AC() { return (typeof window !== 'undefined' && (window.AudioContext || window.webkitAudioContext)) || null; }
 
   function hasActivation() {
-    if (gestureSeen) return true;
+    if (gestureSeen || (ctx && ctx.state === 'running')) return true;
     try { return !!(navigator.userActivation && navigator.userActivation.hasBeenActive); } catch (_) { return false; }
   }
 
@@ -509,7 +538,13 @@ const Audio = (() => {
     g.ambDuck.connect(g.master);
     G = g;
     for (const d of decks) wireDeck(d);
-    try { ctx.addEventListener('statechange', () => dlog('context', ctx.state)); } catch (_) {}
+    try {
+      ctx.addEventListener('statechange', () => {
+        dlog('context', ctx.state);
+        // The browser lets this page play without a gesture (e.g. Chrome after a reload): go.
+        if (ctx.state === 'running' && (pendingStart.music || pendingStart.amb)) runPendingStart();
+      });
+    } catch (_) {}
     return G;
   }
 
@@ -566,12 +601,19 @@ const Audio = (() => {
 
   // Every user gesture may resume a suspended context and run a start that waited for one.
   let lastGesture = 0;
-  function onGesture() {
+  let wokeByGesture = false;
+  function onGesture(e) {
     gestureSeen = true;
     lastGesture = Date.now();
+    if (e && (e.type === 'pointerdown' || e.type === 'keydown')) wokeByGesture = false;   // a new gesture begins
     if (ctx && ctx.state !== 'running') resumeCtx();
+    if (pendingStart.music) wokeByGesture = true;
     if (pendingStart.music || pendingStart.amb) runPendingStart();
   }
+
+  /* True when the click being handled is the one that started the waiting music: its pointerdown
+     already did what ▶ asks for, so a play/pause button must not read it as "pause". */
+  function justWoke() { const w = wokeByGesture; wokeByGesture = false; return w && M.playing; }
 
   function scheduleIdleSuspend() {
     clearTimeout(idleTimer);
@@ -661,7 +703,7 @@ const Audio = (() => {
     });
     el.addEventListener('playing', () => {
       if (d.el !== el) return;
-      if (d === activeDeck() && M.playing && !M.deferred) { W.lastAdvance = Date.now(); setStatus('playing'); }
+      if (d === activeDeck() && M.playing && !M.deferred && !isTune(M.track)) { W.lastAdvance = Date.now(); setStatus('playing'); }
     });
     el.addEventListener('timeupdate', () => { if (d.el === el && d === activeDeck() && M.playing) armSchedule(); });
     return el;
@@ -720,7 +762,7 @@ const Audio = (() => {
       pendingStart.music = true;
       M.deferred = true;
       stopProgress();
-      setStatus('blocked', 'Click ▶ to start the music');
+      setStatus('blocked', 'Click anywhere to start the music');
       emit('music', musicPayload());
       return;
     }
@@ -789,7 +831,7 @@ const Audio = (() => {
       if (ctx.state === 'running') { W.notRunningMs = 0; setStatus('playing'); return; }
       W.notRunningMs += dt;
       resumeCtx();
-      if (W.notRunningMs > 1600) setStatus('blocked', 'Click ▶ to start the music');
+      if (W.notRunningMs > 1600) setStatus('blocked', 'Click anywhere to start the music');
       return;
     }
     if (M.transition || M.seeking || M.delayed) { W.lastAdvance = now; return; }
@@ -1328,10 +1370,16 @@ const Audio = (() => {
   function startPlayback(fadeSec) {
     M.playing = true;
     lastAccrue = Date.now();
-    if (!hasActivation()) {           // never autoplay on load: wait for the first gesture
+    if (!hasActivation()) {
+      // No gesture since the page loaded. The context runs only if the browser allows sound now, and
+      // its statechange then starts the music; otherwise the first gesture does.
       M.deferred = true;
       pendingStart.music = true;
-      setStatus('blocked', 'Click ▶ to start the music');
+      ensureGraph();
+      resumeCtx();
+      if (isTune(M.track) && !M.track.custom) decode(M.track.src);     // ready to sound on that gesture
+      setStatus('loading');
+      setTimeout(() => { if (M.deferred && pendingStart.music) setStatus('blocked', 'Click anywhere to start the music'); }, 700);
       emit('music', musicPayload());
       return;
     }
@@ -1356,7 +1404,7 @@ const Audio = (() => {
       lastAccrue = Date.now();
       ensureGraph(); resumeCtx();
       setStatus('loading');
-      fadeInActive(FADES.start);
+      fadeInActive(FADES.resume);
       startProgress(); armSchedule();
       emit('music', musicPayload());
     }
@@ -1523,13 +1571,14 @@ const Audio = (() => {
   function toggleMusic() {
     unlock();
     if (ST.state === 'error') { retryMusic(); return; }
+    if (justWoke()) return;
     if (M.playing && !M.deferred) {
       if (deckRunning()) { pauseMusic(); return; }
       // The flags say "playing" but the element stopped behind our back (OS audio
       // route change, sleep/wake, a file that ended during a transition). Restart
       // it here instead of making the person reload the whole app.
       const d = activeDeck();
-      if (M.track && (d.el.ended || d.el.error || !d.el.getAttribute('src'))) setCurrent(M.track, M.track.inSec || 0, true);
+      if (M.track && !isTune(M.track) && (d.el.ended || d.el.error || !d.el.getAttribute('src'))) setCurrent(M.track, M.track.inSec || 0, true);
       M.deferred = false;
       pendingStart.music = false;
       setStatus('loading');
@@ -1667,7 +1716,7 @@ const Audio = (() => {
   function currentTrack() { return M.track; }
   function deckRunning() {
     if (!M.track || !M.playing || M.deferred) return false;
-    if (isTune(M.track)) return true;
+    if (isTune(M.track)) return !voice || ctx.state === 'running';     // no voice yet: still loading
     const d = activeDeck();
     return !!d && !d.el.paused && !d.el.ended && !d.el.error;
   }
@@ -1810,7 +1859,7 @@ const Audio = (() => {
   function decode(url) {
     if (!ensureGraph()) return Promise.resolve(null);
     if (buffers.has(url)) return buffers.get(url);
-    const p = fetch(url).then((r) => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.arrayBuffer(); })
+    const p = fetchRetry(url, {}, 45000, (res) => res.arrayBuffer())
       .then((ab) => new Promise((resolve, reject) => {
         try {
           const q = ctx.decodeAudioData(ab, resolve, reject);
@@ -1946,7 +1995,13 @@ const Audio = (() => {
   function startAmbience() {
     const def = Store.AMBIENCES.find((a) => a.id === ambId());
     if (!def || !def.file) { stopAmbience(); return; }
-    if (!hasActivation()) { pendingStart.amb = true; return; }
+    if (!hasActivation()) {
+      pendingStart.amb = true;
+      ensureGraph();
+      resumeCtx();
+      decode(`${SOUND_DIR}${def.file}`);          // ready to sound on the first gesture
+      return;
+    }
     const fadeSec = M.pendingAmbFade && Date.now() - M.pendingAmbFade.at < 1500 ? M.pendingAmbFade.sec : FADES.resume;
     M.pendingAmbFade = null;
     if (!ensureGraph()) { fallbackAmbience(def); return; }
@@ -1962,7 +2017,13 @@ const Audio = (() => {
     b.fade.connect(G.ambVol);
     bed = b;
     decode(`${SOUND_DIR}${def.file}`).then((buf) => {
-      if (token !== ambStartToken || bed !== b || b.stopping || !buf) return;
+      if (token !== ambStartToken || bed !== b || b.stopping) return;
+      if (!buf) {                                   // couldn't load: forget it and try again shortly
+        bed = null;
+        try { b.fade.disconnect(); } catch (_) {}
+        setTimeout(() => { if (token === ambStartToken && !bed && enabled && timerFocusRunning()) startAmbience(); }, 5000);
+        return;
+      }
       b.buffer = buf;
       b.nextAt = ctx.currentTime + 0.05;
       scheduleBed(b);
@@ -2299,7 +2360,7 @@ const Audio = (() => {
         }
       });
     }
-    if (typeof window !== 'undefined') window.addEventListener('pagehide', savePlayerState);
+    if (typeof window !== 'undefined') window.addEventListener('pagehide', onPageHide);
   }
 
   // Re-filter when the plan arrives or changes, without reloading music.json.
@@ -2318,7 +2379,7 @@ const Audio = (() => {
     startAmbience, pauseAmbience, stopAmbience, previewAmbience,
     playMusic, pauseMusic, stopMusic, toggleMusic, nextMusic, previousMusic, previewMusic,
     seekMusic, musicElapsed, musicDuration, musicProgress,
-    currentTrack, isMusicPlaying,
+    currentTrack, isMusicPlaying, justWoke,
     setMusicVolume, setAmbienceVolume,
     setEnabled, isEnabled,
     // extras for the player UI
