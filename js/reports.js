@@ -353,26 +353,26 @@ const Reports = (() => {
     // A session records the chosen genre, but older records may carry a
     // track title — resolve both to a genre.
     const genreOf = (value) => {
+      if (Audio.isTuneKey(value)) return value;      // a tune is its own category
       const track = Audio.tracks().find((t) => t.title === value || t.id === value);
       return track ? track.genre : value;
     };
-    const titleOf = (genre) => {
-      const g = Audio.genres().find((x) => x.name === genre);
-      return g ? g.title : genre;
-    };
+    const partsOf = (s) => (typeof Insights !== 'undefined' && Insights.musicParts ? Insights.musicParts(s) : [{ key: s.music, minutes: s.minutes }]);
 
     const grouped = new Map();
     for (const s of focusSessions()) {
-      if (!s.music) continue;
-      const key = genreOf(s.music);
-      if (!grouped.has(key)) grouped.set(key, { minutes: 0, ratings: [] });
-      const g = grouped.get(key);
-      g.minutes += s.minutes;
-      if (s.focusRating != null) g.ratings.push(s.focusRating);
+      for (const p of partsOf(s)) {
+        if (!p.key) continue;
+        const key = genreOf(p.key);
+        if (!grouped.has(key)) grouped.set(key, { minutes: 0, ratings: [] });
+        const g = grouped.get(key);
+        g.minutes += p.minutes;
+        if (s.focusRating != null) g.ratings.push(s.focusRating);
+      }
     }
     return [...grouped.entries()]
       .map(([name, g]) => ({
-        name: titleOf(name),
+        name: Audio.musicTitle(name),
         minutes: g.minutes,
         avgRating: g.ratings.length ? g.ratings.reduce((a, b) => a + b, 0) / g.ratings.length : null,
         rated: g.ratings.length,
@@ -648,7 +648,7 @@ const Reports = (() => {
       sublabel: `${g.n} session${g.n === 1 ? '' : 's'}`,
       color: g.key == null ? 'var(--text-muted)' : repDim === 'type' ? Store.categoryColor(g.key) : 'var(--chart-1)',
     }));
-    const draw = () => Charts.hbars(container, { data, valueFormat: (v) => Charts.fmtMinutes(v), ariaLabel: `Focus time by ${DIM_NAME[repDim].toLowerCase()}` });
+    const draw = () => Charts.hbars(container, { data, valueFormat: (v) => Charts.fmtMinutes(v), ariaLabel: `Focus time by ${DIM_NAME[repDim].toLowerCase()}`, ...(repDim === 'music' ? { fullLabels: true, maxBars: 40 } : {}) });
     draw();
     Charts.observe(container, draw);
     Charts.table($('#category-chart-table'),
@@ -917,7 +917,7 @@ const Reports = (() => {
         s.taskTitle || '—',
         s.mode === 'focus' ? (s.category || '—') : '',
         s.mode === 'focus' ? (sessionLocations(s).join(' · ') || '—') : '',
-        s.mode === 'focus' ? (s.music && typeof Insights !== 'undefined' && Insights.dimLabel ? Insights.dimLabel('music', s.music) : (s.music || '—')) : '',
+        s.mode === 'focus' ? ([s.music].concat((s.customTunes || []).map((c) => c && c.name)).filter(Boolean).map((k) => Audio.musicTitle(k)).join(' · ') || '—') : '',
         Number(s.minutes).toFixed(1),
         s.focusRating != null ? `${s.focusRating}/10` : '—',
       ]));

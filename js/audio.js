@@ -8,6 +8,7 @@
                                                                   └→ musicVol (v²) → musicDuck ─┐
      ambience bed: AudioBufferSource segments → seg gain → bed norm (dB)
                    → bed fade → ambVol (v²) → ambDuck ─────────────────────────┤
+     tune voice: looping AudioBuffer or oscillators → norm (dB) → fade → musicSum
      one-shots (alarm, fx, tick, nudge): AudioBuffer → shot gain (dB × vol) ──┤
      previews: <audio> → MediaElementSource → preview gain ───────────────────┤
                                                     master (mute 0|1) ← sum ──┘
@@ -26,7 +27,8 @@
      stopMusic toggleMusic nextMusic previousMusic previewMusic seekMusic musicElapsed
      musicDuration musicProgress currentTrack isMusicPlaying setMusicVolume setAmbienceVolume
      setEnabled isEnabled
-     unlock stations source setSource upNext like isLiked level duck sessionMusicGenre sessionMusicStats setTuneCategory credits playShot
+     unlock stations source setSource upNext like isLiked level duck sessionMusicGenre sessionMusicStats credits playShot
+     tunes: tunes() customTune(spec) customTunes() playTune(id, fadeSec) musicTitle(key)
      extras: genreInfo(id) sourceInfo(s) clearHistory() stopPreview() isLoading() catalogueVersion()
    Store bus events: 'music' {track, playing, source} · 'music:progress' {elapsed, duration, progress}
      (4 Hz while visible) · 'music:upnext' {track} · 'music:transition' {from, to, overlap} ·
@@ -59,7 +61,6 @@ const Audio = (() => {
     { id: 'Nature', title: 'Nature & Acoustic', crossfadeSec: 3.5, trimDb: -0.5, art: ['#84CC16', '#0F766E'], symbol: 'leaf.fill' },
     { id: 'Synthwave', title: 'Synthwave', crossfadeSec: 2.5, trimDb: -2.0, art: ['#FF4D9D', '#4C1D95'], symbol: 'sun.horizon.fill' },
     { id: 'Deep', title: 'Deep Focus', crossfadeSec: 6, trimDb: 1.0, art: ['#1E3A8A', '#020617'], symbol: 'water.waves' },
-    { id: 'Binaural', title: 'Binaural Focus Lab', crossfadeSec: 6, trimDb: -1.5, art: ['#8B5CF6', '#22D3EE'], symbol: 'waveform.path.ecg', icon: 'binaural', premium: true },
   ];
   const AMB_GAIN_DB = { rain: -10.4, brown: -7.3, ocean: -4.3, forest: -6.9, cafe: -1.4, white: -15.3 };
   const ALARM_GAIN_DB = { bell: 0.0, bowl: 2.6, chime: -1.4, digital: 1.4, marimba: -0.9, soft: 4.7 };
@@ -85,6 +86,7 @@ const Audio = (() => {
      player keeps working. File paths are percent-encoded per segment. */
   let catalogue = [];
   let allTracks = [];
+  let tuneList = [];               // the Tune Library's presets (music.json `tunes`)
   let catalogueMeta = { genres: [], stations: [], ambience: [], alarms: [], version: 0 };
   let loading = false;
   let loaded = false;
@@ -115,6 +117,13 @@ const Audio = (() => {
         src: `${MUSIC_DIR}${encodePath(t.file)}`,
       }));
       allTracks = catalogue.slice();
+      tuneList = (Array.isArray(doc.tunes) ? doc.tunes : []).filter((t) => t && t.id && t.file && t.title).map((t) => Object.assign({}, t, {
+        tune: true,
+        artist: TUNES_TITLE,
+        genre: t.title,
+        // The hash changes with the audio, so browsers never keep playing a replaced file.
+        src: `${MUSIC_DIR}${encodePath(t.file)}${t.sha256 ? `?v=${t.sha256.slice(0, 8)}` : ''}`,
+      }));
       afterCatalogue();
       return catalogue;
     } catch (_) { /* fall through to v1 */ }
@@ -188,16 +197,102 @@ const Audio = (() => {
       const pr = M.pendingResume;
       M.pendingResume = null;
       if (!catalogue.length) setStatus('error', 'The music library couldn’t load.');
-      else if (pr.play || timerFocusRunning()) {
-        // An active Focus Tone is the session music — don't start the library for it.
-        const tuneOn = typeof Tunes !== 'undefined' && Tunes.isPlaying && (Tunes.isPlaying() || (Tunes.isPaused && Tunes.isPaused()));
-        if (!tuneOn) playMusic(pr.trackId || null);
-      }
+      else if (pr.play || timerFocusRunning()) playMusic(pr.trackId || null);
     }
     emit('music', musicPayload());
   }
 
   function tracks() { return catalogue; }
+
+  // ── tunes (the Tune Library, js/tunes.js) ──
+  /* A tune is a track: it has an id, a title, a source ('tune:<id>'), and the same transport,
+     volume, likes and session log as the music library. Two things differ: it sounds through
+     the tune voice (a seamless loop or live oscillators, see startVoice) instead of a deck, and
+     it is its own music category — `genre` is its title, which is what a session stores.
+     A custom tune's id spells out its sound, so it can be rebuilt anywhere from the id alone. */
+  const TUNES_TITLE = 'Focus Tones';
+  const CUSTOM_PREFIX = 'Custom Focus - ';
+  const CUSTOM_MIN_SEC = 60;       // focus on a custom tune for longer than this and it's a category
+  const WAVES = ['sine', 'triangle', 'square', 'sawtooth'];
+  const TUNE_KINDS = ['binaural', 'isochronic', 'color'];
+
+  const isTune = (t) => !!(t && t.tune);
+  const isTuneSource = (s) => typeof s === 'string' && s.startsWith('tune:');
+  const isCustomKey = (k) => String(k).startsWith(CUSTOM_PREFIX);
+
+  function customTune(spec) {
+    const mode = ['binaural', 'isochronic', 'tone'].includes(spec && spec.mode) ? spec.mode : 'binaural';
+    const wave = WAVES.includes(spec && spec.wave) ? spec.wave : 'sine';
+    const num = (v, lo, hi, step, d) => (Number.isFinite(Number(v)) ? Math.min(hi, Math.max(lo, Math.round(Number(v) / step) * step)) : d);
+    const freq = num(spec && spec.freq, 60, 900, 1, 220);
+    const beat = mode === 'tone' ? 0 : num(spec && spec.beat, 1, 40, 0.5, 10);
+    const Wave = wave.charAt(0).toUpperCase() + wave.slice(1);
+    const shape = wave === 'sine' ? '' : ` (${Wave})`;
+    const title = CUSTOM_PREFIX + (mode === 'tone' ? `${freq}Hz ${Wave}`
+      : mode === 'binaural' ? `${beat}Hz Beat on ${freq}Hz${shape}` : `${beat}Hz Pulse on ${freq}Hz${shape}`);
+    return {
+      id: `custom-${mode}-${freq}-${beat}-${wave}`, title, genre: title, artist: TUNES_TITLE, tune: true, custom: true,
+      spec: { mode, freq, beat, wave }, toneKind: mode, gainDb: 0,
+      subtitle: mode === 'tone' ? `${freq} Hz ${wave} tone` : mode === 'binaural' ? 'Headphones recommended' : 'Steady pulse',
+      use: 'Your tune', type: mode === 'tone' ? 'Pure tone' : mode === 'binaural' ? 'Binaural' : 'Isochronic',
+      icon: mode === 'binaural' ? 'headphones' : mode === 'isochronic' ? 'pulse' : 'sliders',
+      color: '#8b7cf6', bg: 'linear-gradient(135deg,#3a2f7a 0%,#7c6cf2 100%)', fg: '#f4f2ff',
+    };
+  }
+
+  function customTuneById(id) {
+    const m = /^custom-(binaural|isochronic|tone)-(\d+)-(\d+(?:\.5)?)-([a-z]+)$/.exec(lc(id));
+    return m && WAVES.includes(m[4]) ? customTune({ mode: m[1], freq: Number(m[2]), beat: Number(m[3]), wave: m[4] }) : null;
+  }
+
+  function customTuneByTitle(title) {
+    const s = String(title);
+    let m = /^Custom Focus - (\d+(?:\.5)?)Hz (Beat|Pulse) on (\d+)Hz(?: \((\w+)\))?$/.exec(s);
+    if (m) return customTune({ mode: m[2] === 'Beat' ? 'binaural' : 'isochronic', beat: Number(m[1]), freq: Number(m[3]), wave: lc(m[4] || 'sine') });
+    m = /^Custom Focus - (\d+)Hz (\w+)$/.exec(s);
+    return m ? customTune({ mode: 'tone', freq: Number(m[1]), wave: lc(m[2]) }) : null;
+  }
+
+  function tuneById(id) {
+    const k = lc(id);
+    return tuneList.find((t) => lc(t.id) === k) || customTuneById(k);
+  }
+
+  /* The custom tunes worth offering again: those liked, and those that became a category
+     in a logged session (sessions sync, so this list follows the account). */
+  function customTunes() {
+    const out = new Map();
+    const add = (t) => { if (t && t.custom && !isHidden(t.id) && !out.has(t.id) && out.size < 12) out.set(t.id, t); };
+    P.liked.forEach((id) => add(customTuneById(id)));
+    let list = [];
+    try { list = Store.sessions(); } catch (_) {}
+    for (let i = list.length - 1; i >= 0 && out.size < 12; i--) {
+      for (const k of [list[i].music].concat((list[i].customTunes || []).map((c) => c && c.name))) if (k && isCustomKey(k)) add(customTuneByTitle(k));
+    }
+    return Array.from(out.values());
+  }
+
+  // ⏮ / ⏭ step through the Tune Library in the order its tabs show it.
+  function tuneNeighbour(step) {
+    const all = TUNE_KINDS.flatMap((k) => tuneList.filter((t) => t.toneKind === k)).concat(customTunes());
+    const i = all.findIndex((t) => M.track && t.id === M.track.id);
+    for (let n = 1; n <= all.length; n++) {
+      const t = all[((i < 0 ? (step > 0 ? -1 : 0) : i) + step * n + all.length * 2) % all.length];
+      if (t && !isHidden(t.id) && !(M.track && t.id === M.track.id)) return t;
+    }
+    return null;
+  }
+
+  /* What a session's `music` value is called on screen. Tunes are stored by title already; one that
+     shares its name with a genre ("Deep Focus") says which it is. */
+  const LEGACY_TITLES = { Binaural: 'Binaural Focus Lab' };   // a genre until 2026-12; old sessions keep it
+  function isTuneKey(key) { return isCustomKey(key) || tuneList.some((t) => t.title === key); }
+  function musicTitle(key) {
+    if (LEGACY_TITLES[key]) return LEGACY_TITLES[key];
+    if (!isTuneKey(key)) return genreInfo(key).title;
+    const defs = catalogueMeta.genres.length ? catalogueMeta.genres : DEFAULT_GENRES;
+    return defs.some((g) => g.title === key) ? `${key} (tune)` : key;
+  }
 
   function genreInfo(id) {
     return catalogueMeta.genres.find((g) => g.id === id) || DEFAULT_GENRES.find((g) => g.id === id) ||
@@ -223,7 +318,7 @@ const Audio = (() => {
   function trackById(id) {
     if (id == null) return null;
     const k = lc(id);
-    return catalogue.find((t) => lc(t.id) === k) || null;
+    return catalogue.find((t) => lc(t.id) === k) || tuneById(k);
   }
 
   function tracksOfGenre(genre) { return catalogue.filter((t) => t.genre === genre); }
@@ -242,6 +337,10 @@ const Audio = (() => {
   function sourceInfo(src) {
     const s = typeof src === 'string' ? src : source();
     if (!s) return { id: '', kind: 'off', title: 'Off', subtitle: '' };
+    if (isTuneSource(s)) {
+      const t = tuneById(s.slice(5));
+      return { id: s, kind: 'tune', title: t ? t.title : TUNES_TITLE, subtitle: TUNES_TITLE };
+    }
     if (s.startsWith('station:')) {
       const id = s.slice(8);
       const st = catalogueMeta.stations.find((x) => x.id === id);
@@ -255,6 +354,7 @@ const Audio = (() => {
   // leave nothing to play).
   function poolFor(src) {
     if (!src) return [];
+    if (isTuneSource(src)) { const t = tuneById(src.slice(5)); return t ? [t] : []; }
     let pool;
     if (src.startsWith('station:')) {
       const st = catalogueMeta.stations.find((x) => x.id === src.slice(8));
@@ -266,7 +366,7 @@ const Audio = (() => {
   }
 
   function credits() {
-    return catalogue.map((t) => ({
+    return catalogue.concat(tuneList).map((t) => ({
       id: t.id, title: t.title, artist: t.artist, genre: t.genre,
       licence: t.licence || '', licenceUrl: t.licenceUrl || '', credit: t.credit || '', pageUrl: t.pageUrl || '',
     }));
@@ -348,7 +448,7 @@ const Audio = (() => {
   }
 
   function noteStarted(track) {
-    if (!track) return;
+    if (!track || track.custom) return;           // tuning a custom sound would flood the history
     P.history = [track.id].concat(P.history.filter((x) => lc(x) !== lc(track.id))).slice(0, 30);
     P.plays[track.id] = (P.plays[track.id] || 0) + 1;
   }
@@ -682,6 +782,14 @@ const Audio = (() => {
     const dt = Math.min(2000, now - W.lastTick);
     W.lastTick = now;
     if (!M.playing || M.deferred || !M.track) return;
+    if (isTune(M.track)) {
+      if (!voice) return;                          // still loading
+      if (ctx.state === 'running') { W.notRunningMs = 0; setStatus('playing'); return; }
+      W.notRunningMs += dt;
+      resumeCtx();
+      if (W.notRunningMs > 1600) setStatus('blocked', 'Click ▶ to start the music');
+      return;
+    }
     if (M.transition || M.seeking || M.delayed) { W.lastAdvance = now; return; }
     const d = activeDeck();
     const t = d.el.currentTime || 0;
@@ -784,6 +892,7 @@ const Audio = (() => {
     next: null, plan: null, transition: null, preloaded: false,
     armTimer: 0, fineTimer: 0, pauseTimer: 0, stopTimer: 0, progressTimer: 0, saveAt: 0,
     trackStartWall: 0, back: [], pendingResume: null, pendingFade: null, pendingAmbFade: null,
+    tuneSec: 0, tuneSince: 0, deckOff: 0, tuneFade: 0,
     lastExplicit: 0, errorRun: 0, seekToken: 0, delayed: 0, armDue: 0, seeking: false, fineLast: 0,
   };
   const pendingStart = { music: false, amb: false };
@@ -792,7 +901,16 @@ const Audio = (() => {
     return { track: M.track, playing: isMusicPlaying(), source: source(), status: ST.state, message: ST.message };
   }
 
-  function source() { const s = settings(); return typeof s.selectedMusic === 'string' ? s.selectedMusic : ''; }
+  // Sources that moved to the Tune Library in 2026-12: whoever had one selected gets its closest tune.
+  const MOVED_SOURCES = {
+    Binaural: 'tune:binaural-alpha-10', 'station:binaural-focus': 'tune:binaural-alpha-10',
+    'station:isochronic-pulse': 'tune:isochronic-alpha-8', 'station:color-tones': 'tune:color-pink-rain',
+  };
+  function source() {
+    const s = settings();
+    const v = typeof s.selectedMusic === 'string' ? s.selectedMusic : '';
+    return MOVED_SOURCES[v] || v;
+  }
 
   function setSource(s) {
     const v = typeof s === 'string' ? s : '';
@@ -806,8 +924,9 @@ const Audio = (() => {
     return poolFor(src).some((t) => lc(t.id) === lc(track.id));
   }
 
+  // The library track after this one. A tune loops until you change it, so nothing follows it.
   function computeNext(force) {
-    if (!M.track) { M.next = null; M.plan = null; return null; }
+    if (!M.track || isTune(M.track)) { M.next = null; M.plan = null; return null; }
     // A planned track that is somehow the current one is not a valid "next"
     // (pool size > 1): recompute it instead of replaying the same song.
     const stale = M.next && lc(M.next.id) === lc(M.track.id) && poolFor(source() || M.sourceId).length > 1;
@@ -856,7 +975,7 @@ const Audio = (() => {
   const TRIGGER_COARSE = 0.32;
 
   function armSchedule() {
-    if (!M.playing || M.deferred || M.transition || M.delayed || M.seeking || !M.track) return;
+    if (!M.playing || M.deferred || M.transition || M.delayed || M.seeking || !M.track || isTune(M.track)) return;
     if (!computeNext()) return;
     const d = activeDeck();
     if (d.pendingSeek != null || d.el.readyState < 1) return;
@@ -899,6 +1018,115 @@ const Audio = (() => {
     });
   }
 
+  // ── the tune voice ──
+  /* One tune sounds at a time. startVoice builds it silent and fades it in; stopVoice fades it out
+     and frees it, so pausing a tune costs nothing. It feeds musicSum, so volume, ducking, mute and
+     the equaliser treat it exactly like a deck. */
+  let voice = null;           // {track, norm, fade, stop()}
+  let voiceToken = 0;
+  let tuneUrls = [];          // decoded presets kept in memory (≈ 23 MB each)
+
+  function startVoice(track, fadeSec) {
+    if (voice && voice.track.id === track.id) { rampParam(voice.fade.gain, 1, fadeSec, 'sine'); setStatus('playing'); return; }
+    stopVoice(fadeSec);
+    const token = ++voiceToken;
+    if (!ensureGraph()) { tuneFailed('This browser can’t play Focus Tones.'); return; }
+    resumeCtx();
+    if (track.custom) { sound(track, oscillators(track.spec)); return; }
+    setStatus('loading');
+    tuneUrls = tuneUrls.filter((u) => u !== track.src).concat(track.src);
+    while (tuneUrls.length > 2) buffers.delete(tuneUrls.shift());
+    decode(track.src).then((buf) => {
+      if (token !== voiceToken) return;
+      if (!buf) { tuneFailed(navigator.onLine === false ? 'You’re offline — this tune couldn’t load.' : 'This tune couldn’t load.'); return; }
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      src.loop = true;
+      if (track.loopSec > 0 && track.loopStartSec + track.loopSec <= buf.duration) {
+        src.loopStart = track.loopStartSec;      // the audio repeats exactly every loopSec: no seam
+        src.loopEnd = track.loopStartSec + track.loopSec;
+      }
+      sound(track, { out: src, start: () => src.start(0, src.loopStart), stop: () => src.stop() });
+    });
+
+    function sound(t, gen) {
+      const v = { track: t, norm: gain(deckGainLin(t)), fade: gain(0) };
+      gen.out.connect(v.norm);
+      v.norm.connect(v.fade);
+      v.fade.connect(G.musicSum);
+      v.stop = () => { try { gen.stop(); } catch (_) {} try { gen.out.disconnect(); v.fade.disconnect(); } catch (_) {} };
+      gen.start();
+      voice = v;
+      accrueLog();                                // loading time isn't listening time
+      M.tuneSince = Date.now();
+      rampParam(v.fade.gain, 1, fadeSec, 'sine');
+      setStatus('playing');
+    }
+  }
+
+  function oscillators(spec) {
+    // Peak levels that sit at the library's −16 LUFS; the brighter waves carry more energy.
+    const level = (spec.mode === 'isochronic' ? 0.28 : 0.2) * ({ sine: 1, triangle: 1, square: 0.5, sawtooth: 0.6 })[spec.wave];
+    const out = gain(level);
+    const oscs = [];
+    const osc = (type, f) => { const o = ctx.createOscillator(); o.type = type; o.frequency.value = f; oscs.push(o); return o; };
+    if (spec.mode === 'binaural') {
+      const merger = ctx.createChannelMerger(2);
+      osc(spec.wave, spec.freq).connect(merger, 0, 0);
+      osc(spec.wave, spec.freq + spec.beat).connect(merger, 0, 1);
+      merger.connect(out);
+    } else if (spec.mode === 'isochronic') {
+      const gate = gain(0.5);                     // 0.5 ± 0.5·sin: fades fully in and out, no clicks
+      const depth = gain(0.5);
+      osc('sine', spec.beat).connect(depth);
+      depth.connect(gate.gain);
+      osc(spec.wave, spec.freq).connect(gate);
+      gate.connect(out);
+    } else osc(spec.wave, spec.freq).connect(out);
+    return { out, start: () => oscs.forEach((o) => o.start()), stop: () => oscs.forEach((o) => o.stop()) };
+  }
+
+  function stopVoice(fadeSec) {
+    voiceToken += 1;                              // cancels a load in progress
+    if (M.tuneSince) { M.tuneSec += (Date.now() - M.tuneSince) / 1000; M.tuneSince = 0; }
+    const v = voice;
+    if (!v) return;
+    voice = null;
+    rampParam(v.fade.gain, 0, fadeSec, 'sine');
+    setTimeout(() => { v.stop(); scheduleIdleSuspend(); }, fadeSec * 1000 + 60);
+  }
+
+  function tuneFailed(message) {
+    M.playing = false;
+    stopProgress(); stopWatch();
+    setStatus('error', message);
+  }
+
+  // Fade the decks out while a tune takes over.
+  function quietDecks(sec) {
+    for (const d of decks) deckFade(d, 0, sec, 'sine');
+    clearTimeout(M.deckOff);
+    M.deckOff = setTimeout(() => { M.deckOff = 0; for (const d of decks) { try { d.el.pause(); } catch (_) {} } }, sec * 1000 + 60);
+  }
+
+  // Swap between a tune and anything else, while music is playing.
+  function swapTune(track, atSec, sec) {
+    if (M.transition) finishTransition(true);
+    if (isTune(M.track)) stopVoice(sec);
+    else quietDecks(sec);
+    setCurrent(track, atSec);
+    startPlayback(sec);
+  }
+
+  function playTune(id, fadeSec) {
+    const t = tuneById(id);
+    if (!t) return;
+    M.tuneFade = fadeSec > 0 ? fadeSec : 0;
+    setSource(`tune:${t.id}`);
+    M.tuneFade = 0;
+    if (!M.playing || M.deferred) playMusic(null);
+  }
+
   function preloadNext() {
     if (!M.next || M.transition) return;
     const inc = otherDeck();
@@ -917,6 +1145,7 @@ const Audio = (() => {
   function beginCrossfade(track, opts) {
     if (!track) return;
     const o = opts || {};
+    if (isTune(track) || isTune(M.track)) { swapTune(track, o.atSec, M.tuneFade || Number(o.overlap) || FADES.skip); return; }
     if (M.transition) {
       // A transition is still sounding: settle it in 50 ms, then start this one.
       finishTransition(true);
@@ -1083,6 +1312,7 @@ const Audio = (() => {
      0.8 s on resume and on ▶). */
   function fadeInActive(sec) {
     const d = activeDeck();
+    if (isTune(M.track)) { startVoice(M.track, sec); startWatch(); return; }
     clearTimeout(M.pauseTimer); M.pauseTimer = 0;
     clearTimeout(M.stopTimer); M.stopTimer = 0;
     deckFade(d, 1, sec, 'sine');
@@ -1104,8 +1334,8 @@ const Audio = (() => {
     ensureGraph();
     resumeCtx();
     const d = activeDeck();
-    if (d.el.ended) { try { d.el.currentTime = 0; } catch (_) {} }
-    setStatus(!d.el.paused && d.el.readyState >= 3 ? 'playing' : 'loading');
+    if (!isTune(M.track) && d.el.ended) { try { d.el.currentTime = 0; } catch (_) {} }
+    if (!isTune(M.track)) setStatus(!d.el.paused && d.el.readyState >= 3 ? 'playing' : 'loading');
     fadeInActive(fadeSec);
     startProgress();
     armSchedule();
@@ -1156,6 +1386,7 @@ const Audio = (() => {
       M.lastExplicit = Date.now();
       const t = trackById(trackId);
       if (!t) return;
+      if (isTune(t)) { playTune(t.id); return; }
       if (M.track && lc(M.track.id) === lc(t.id)) {
         if (!M.playing) startPlayback(takeFade(FADES.resume));
         return;
@@ -1191,6 +1422,18 @@ const Audio = (() => {
     clearSchedule();
     clearTimeout(M.delayed); M.delayed = 0;
     if (M.transition) finishTransition(true);
+    M.tuneSec = 0; M.tuneSince = 0;
+    if (isTune(t)) {
+      if (!M.deckOff) quietDecks(0.05);
+      M.track = t;
+      M.next = null; M.plan = null; M.preloaded = false;
+      M.trackStartWall = Date.now();
+      if (!resumed) noteStarted(t);
+      savePlayerState();
+      return;
+    }
+    if (isTune(M.track) && voice) stopVoice(0.05);
+    if (M.deckOff) { clearTimeout(M.deckOff); M.deckOff = 0; try { otherDeck().el.pause(); } catch (_) {} }
     const d = activeDeck();
     if (d.fade) setParamNow(d.fade.gain, 0);
     if (!MG()) { clearInterval(d.pfTimer); d.pf = 0; }
@@ -1219,7 +1462,8 @@ const Audio = (() => {
     const d = activeDeck();
     stopWatch();
     setStatus('paused');
-    if (wasAudible && (MG() ? d.fade : true)) {
+    if (isTune(M.track)) stopVoice(FADES.pause);
+    else if (wasAudible && (MG() ? d.fade : true)) {
       deckFade(d, 0, FADES.pause, 'sine');
       clearTimeout(M.pauseTimer);
       M.pauseTimer = setTimeout(() => {
@@ -1251,6 +1495,7 @@ const Audio = (() => {
     M.next = null; M.plan = null; M.preloaded = false;
     clearTimeout(M.pauseTimer); M.pauseTimer = 0;
     const fade = wasAudible ? FADES.stop : 0.05;
+    stopVoice(fade);
     stopWatch();
     setStatus('idle');
     for (const d of decks) deckFade(d, 0, fade, 'sine');
@@ -1304,6 +1549,7 @@ const Audio = (() => {
       return;
     }
     const t = M.track;
+    if (isTune(t)) { playMusic(null); return; }
     if (t && inPool(t, source())) {
       const pos = musicElapsed();
       const d = activeDeck();
@@ -1332,6 +1578,7 @@ const Audio = (() => {
     if (!M.track) { playMusic(null); return; }
     recordSkip();
     accrueLog();
+    if (isTune(M.track)) { const t = tuneNeighbour(1); if (t) setSource(`tune:${t.id}`); return; }
     const n = computeNext() || pickFrom(source());
     if (!n) return;
     M.back.push(M.track.id);
@@ -1347,11 +1594,12 @@ const Audio = (() => {
   function previousMusic() {
     unlock();
     if (!M.track) return;
+    if (isTune(M.track)) { const t = tuneNeighbour(-1); if (t) setSource(`tune:${t.id}`); return; }
     // Like most players: after 3 s, ⏮ restarts the track instead of going back.
     if (musicElapsed() > 3) { seekMusic(M.track.inSec || 0); return; }
     let id = null;
     while (M.back.length && !id) { const x = M.back.pop(); if (x && lc(x) !== lc(M.track.id)) id = x; }
-    if (!id) id = P.history.find((x) => lc(x) !== lc(M.track.id)) || null;
+    if (!id) id = P.history.find((x) => lc(x) !== lc(M.track.id) && !tuneById(x)) || null;
     const t = id ? trackById(id) : null;
     if (!t) { seekMusic(M.track.inSec || 0); return; }
     if (M.playing && !M.deferred) beginCrossfade(t, { overlap: FADES.skip, atSec: t.inSec || 0, reason: 'previous' });
@@ -1359,7 +1607,7 @@ const Audio = (() => {
   }
 
   function seekMusic(seconds) {
-    if (!M.track) return;
+    if (!M.track || isTune(M.track)) return;
     let t = Number(seconds);
     if (!isFinite(t)) return;
     if (M.transition) finishTransition(true);
@@ -1394,16 +1642,18 @@ const Audio = (() => {
 
   function musicElapsed() {
     if (!M.track) return 0;
+    if (isTune(M.track)) return M.tuneSec + (M.tuneSince ? (Date.now() - M.tuneSince) / 1000 : 0);   // time listened
     const d = activeDeck();
     if (d.pendingSeek != null) return d.pendingSeek;
     return d.el.currentTime || 0;
   }
   function musicDuration() {
-    if (!M.track) return 0;
+    if (!M.track || isTune(M.track)) return 0;
     const d = activeDeck();
     return isFinite(d.el.duration) && d.el.duration > 0 ? d.el.duration : (Number(M.track.durationSec) || Number(M.track.duration) || 0);
   }
   function musicProgress() {
+    if (isTune(M.track)) return 1;                // no end to move towards: the bar stays full
     const d = musicDuration();
     if (!d) return 0;
     return Math.min(1, Math.max(0, musicElapsed() / d));
@@ -1412,11 +1662,12 @@ const Audio = (() => {
   function currentTrack() { return M.track; }
   function deckRunning() {
     if (!M.track || !M.playing || M.deferred) return false;
+    if (isTune(M.track)) return true;
     const d = activeDeck();
     return !!d && !d.el.paused && !d.el.ended && !d.el.error;
   }
   function isMusicPlaying() { return !!M.track && M.playing && !M.deferred; }
-  function upNext() { return M.track ? computeNext() : null; }
+  function upNext() { return M.track && !isTune(M.track) ? computeNext() : null; }
 
   function like(id, on) {
     const t = trackById(id);
@@ -1454,8 +1705,8 @@ const Audio = (() => {
   }
 
   function setMusicVolume(v) {
-    if (MG()) smoothParam(G.musicVol.gain, PFSound.sliderToGain(v));
-    else for (const d of decks) fallbackVolume(d);
+    if (G) smoothParam(G.musicVol.gain, PFSound.sliderToGain(v));   // tunes use the graph even in plain mode
+    if (!MG()) for (const d of decks) fallbackVolume(d);
   }
 
   function setAmbienceVolume(v) {
@@ -1475,6 +1726,7 @@ const Audio = (() => {
     if (prev.ambienceVolume !== s.ambienceVolume) smoothParam(G.ambVol.gain, PFSound.sliderToGain(s.ambienceVolume));
     if (prev.musicNormalize !== s.musicNormalize) {
       for (const d of decks) if (d.track && d.norm) { d.normLin = deckGainLin(d.track); rampParam(d.norm.gain, d.normLin, 0.3, 'sine'); }
+      if (voice) rampParam(voice.norm.gain, deckGainLin(voice.track), 0.3, 'sine');
     }
     if (prev.musicCrossfade !== s.musicCrossfade && !M.transition) { M.plan = null; clearSchedule(); armSchedule(); }
   }
@@ -1503,54 +1755,44 @@ const Audio = (() => {
 
   let sessionLog = new Map();
   let lastAccrue = 0;
-  // Focus Tones (js/tunes.js) play through Web Audio rather than an <audio> deck, so they
-  // accrue into the same session genre log under the 'Focus Tones' music category.
-  const TUNE_CATEGORY = 'Focus Tones';
-  let tuneCategory = '';
-  let tuneTitle = '';
-  let lastTuneAccrue = 0;
-  let tuneTimer = 0;
+  let logOn = true;      // off while the timer is paused: listening then isn't focusing
 
-  function accrueTuneLog() {
-    const now = Date.now();
-    if (tuneCategory && lastTuneAccrue) {
-      const dt = Math.min(120, Math.max(0, (now - lastTuneAccrue) / 1000));
-      if (dt > 0) sessionLog.set(tuneCategory, (sessionLog.get(tuneCategory) || 0) + dt);
-    }
-    lastTuneAccrue = tuneCategory ? now : 0;
-  }
-
-  function setTuneCategory(category, title) {
-    accrueTuneLog();
-    tuneCategory = category ? String(category) : '';
-    tuneTitle = title ? String(title) : '';
-    lastTuneAccrue = tuneCategory ? Date.now() : 0;
-    clearInterval(tuneTimer);
-    if (tuneCategory) tuneTimer = setInterval(accrueTuneLog, 1000);
-  }
-
+  // Seconds per category: a genre id for library tracks, the tune's own title for a tune.
   function accrueLog() {
-    accrueTuneLog();
     const now = Date.now();
-    if (M.playing && !M.deferred && M.track && lastAccrue) {
+    const audible = M.playing && !M.deferred && M.track && (!isTune(M.track) || voice);
+    if (audible && logOn && lastAccrue) {
       const dt = Math.min(120, Math.max(0, (now - lastAccrue) / 1000));
       if (dt > 0) sessionLog.set(M.track.genre, (sessionLog.get(M.track.genre) || 0) + dt);
     }
     lastAccrue = now;
   }
 
-  function resetSessionLog() { accrueLog(); sessionLog = new Map(); lastAccrue = Date.now(); }
+  function resetSessionLog() { accrueLog(); sessionLog = new Map(); lastAccrue = Date.now(); logOn = true; }
 
   function sessionMusicStats() {
     accrueLog();
     const log = Array.from(sessionLog.entries()).map(([genre, seconds]) => ({ genre, seconds }));
     let seconds = 0;
     for (const e of log) seconds += Math.max(0, Number(e.seconds) || 0);
-    // A Focus Tone is its own music category in the insights: every tune (and the custom
-    // generator sound) is ranked separately toward the focus fingerprint instead of being
-    // lumped under the single 'Focus Tones' category.
-    const genre = tuneCategory ? tuneTitle : (PFSound.dominantGenre(log) || '');
-    return { genre, seconds, tune: tuneCategory ? (tuneTitle || TUNE_CATEGORY) : '' };
+    return { genre: PFSound.dominantGenre(log) || '', seconds, log };
+  }
+
+  /* The music fields of a logged session. `music` is what played most, when music played for at
+     least half of the focus time (a few minutes in a 50-minute session records nothing).
+     A custom tune has its own rule: focus on it for more than a minute and it counts, for the time
+     it played — in `music` with `musicMinutes` when nothing else qualified, else in `customTunes`. */
+  function sessionMusicFields(focusSeconds) {
+    const { genre, seconds, log } = sessionMusicStats();
+    let music = focusSeconds > 0 && seconds >= focusSeconds * 0.5 ? genre || null : null;
+    const custom = log.filter((e) => isCustomKey(e.genre) && e.seconds > CUSTOM_MIN_SEC).sort((a, b) => b.seconds - a.seconds)
+      .map((e) => ({ name: e.genre, minutes: Math.round(Math.min(e.seconds, focusSeconds) / 6) / 10 }));
+    if (music && isCustomKey(music) && !custom.some((c) => c.name === music)) music = null;
+    const out = {};
+    if (!music && custom.length) { const top = custom.shift(); music = top.name; out.musicMinutes = top.minutes; }
+    const rest = custom.filter((c) => c.name !== music);
+    if (rest.length) out.customTunes = rest;
+    return Object.assign(out, { music });
   }
 
   function sessionMusicGenre() { return sessionMusicStats().genre; }
@@ -1821,7 +2063,7 @@ const Audio = (() => {
 
   function previewMusic(trackId) {
     const t = trackById(trackId);
-    if (!t) return;
+    if (!t || !t.src) return;
     unlock();
     stopPreview(true);
     const el = document.createElement('audio');
@@ -2022,24 +2264,16 @@ const Audio = (() => {
           M.pendingFade = { sec: FADES.start, at: Date.now() };
           M.pendingAmbFade = { sec: FADES.start, at: Date.now() };
         });
+        Timer.on('pause', () => { accrueLog(); logOn = false; });
         Timer.on('resume', (p) => {
+          accrueLog(); logOn = true;
           if (!p || p.mode !== 'focus') return;
           M.pendingFade = { sec: FADES.resume, at: Date.now() };
           M.pendingAmbFade = { sec: FADES.resume, at: Date.now() };
         });
         Timer.addSessionExtra((c) => {
           if (!c || c.mode !== 'focus') return null;
-          const stats = sessionMusicStats();
-          const spent = Math.max(0, Number(c.minutes) || 0) * 60;
-          // Only a session where music played for the majority of the focus time records a
-          // genre. A few minutes of background music in a 50-minute session records nothing.
-          const enough = spent > 0 && stats.seconds >= spent * 0.5;
-          return {
-            music: enough ? (stats.genre || null) : null,
-            // The session's music category is the tune title itself (each tune is its own
-            // category for the insights), and `tune` keeps it for anything that needs it.
-            tune: enough ? (stats.tune || null) : null,
-          };
+          return sessionMusicFields(Math.max(0, Number(c.minutes) || 0) * 60);
         });
       }
     } catch (_) {}
@@ -2055,7 +2289,7 @@ const Audio = (() => {
           resumeCtx();
           // Browsers may pause an <audio> element while the tab is hidden or after
           // the device wakes; resume it rather than waiting for a reload.
-          if (M.playing && !M.deferred && M.track && activeDeck().el.paused && !activeDeck().el.ended) fadeInActive(FADES.resume);
+          if (M.playing && !M.deferred && M.track && !isTune(M.track) && activeDeck().el.paused && !activeDeck().el.ended) fadeInActive(FADES.resume);
           emitProgress(true);
         }
       });
@@ -2070,7 +2304,7 @@ const Audio = (() => {
 
   return {
     // v2 (v2-sound §5.7)
-    unlock, stations, source, setSource, upNext, musicStatus, retryMusic, like, isLiked, hide, isHidden, hiddenTracks, level, duck, sessionMusicGenre, sessionMusicStats, setTuneCategory, credits, playShot,
+    unlock, stations, source, setSource, upNext, musicStatus, retryMusic, like, isLiked, hide, isHidden, hiddenTracks, level, duck, sessionMusicGenre, sessionMusicStats, credits, playShot,
     // v1 names
     loadCatalogue, tracks, genres, trackById, tracksOfGenre,
     playAlarm, previewAlarm, playBreakAlarm, previewBreakAlarm,
@@ -2082,6 +2316,7 @@ const Audio = (() => {
     setMusicVolume, setAmbienceVolume,
     setEnabled, isEnabled,
     // extras for the player UI
+    tunes: () => tuneList, customTune, customTunes, playTune, isTuneKey, musicTitle,
     genreInfo, stationInfo, sourceInfo, clearHistory, stopPreview,
     isLoading: () => loading,
     isPlain: () => plain,
@@ -2095,6 +2330,7 @@ const Audio = (() => {
       decks: decks.map((d) => ({ track: d.track && d.track.id, paused: d.el.paused, t: d.el.currentTime, fade: d.fade ? d.fade.gain.value : null, norm: d.normLin })),
       musicVol: G ? G.musicVol.gain.value : null, duck: G ? G.musicDuck.gain.value : null, master: G ? G.master.gain.value : null,
       bed: bed ? { id: bed.id, k: bed.k, nodes: bed.nodes.length } : null, log: Array.from(sessionLog.entries()),
+      voice: voice ? { id: voice.track.id, fade: voice.fade.gain.value, norm: voice.norm.gain.value } : null,
       rms: lastRmsReport, rmsDb: G ? rmsDb() : null, player: JSON.parse(JSON.stringify(P)),
     }),
   };

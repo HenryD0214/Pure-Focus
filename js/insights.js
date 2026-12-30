@@ -146,7 +146,8 @@ const Insights = (() => {
     // Include the contents that affect inference, not just collection lengths: a due date can
     // change without the number of tasks changing, and two different plan sets can be the same size.
     const key = JSON.stringify([
-      sessions.length, last ? [last.id, last.focusRating, last.planned] : null,
+      sessions.length, last ? [last.id, last.planned] : null,
+      sessions.map((s) => s.focusRating || 0).join(),   // a rating can land after the break was logged
       taskList.map((t) => [t.id, t.dueDate]),
       blocks.length,
       onPlanIDs ? [...onPlanIDs].sort() : '-',
@@ -182,11 +183,9 @@ const Insights = (() => {
     return enriched;
   }
 
-  function genreTitle(id) {
-    const g = safe(() => (typeof Audio !== 'undefined' && Audio.genres ? Audio.genres() : []), []) || [];
-    const hit = Array.isArray(g) ? g.find((x) => x && (x.id === id || x.genre === id)) : null;
-    return (hit && (hit.title || hit.name)) || id;
-  }
+  // A genre's title, or a tune's own name: every tune is a music category of its own.
+  function genreTitle(id) { return safe(() => Audio.musicTitle(id), id) || id; }
+  const isTuneName = (id) => !!safe(() => Audio.isTuneKey(id), false);
   function ambienceName(id) {
     const a = (Store.AMBIENCES || []).find((x) => x.id === id);
     return a ? a.name : id;
@@ -203,7 +202,7 @@ const Insights = (() => {
     const v = e.value;
     switch (e.dim) {
       case 'ambience': return v === 'none' ? 'No background sound' : ambienceName(v) + ' sound';
-      case 'music': return v === 'none' ? 'No music' : genreTitle(v) + ' music';
+      case 'music': return v === 'none' ? 'No music' : genreTitle(v) + (isTuneName(v) ? '' : ' music');
       case 'scene': return 'Background: ' + sceneName(v);
       case 'location': return 'At ' + titleCase(v);
       case 'length': return v === 'upTo25' ? 'Sessions of 25 min or less' : v === '26to45' ? '30–45 min sessions' : 'Longer sessions';
@@ -467,8 +466,21 @@ const Insights = (() => {
   function dimKey(dim, s) {
     if (dim === 'time') return daypart(Date.parse(s.start));
     if (dim === 'place') { const places = sessionPlaces(s); return places.length ? places : null; }
-    if (dim === 'music') return s.music ? String(s.music) : null;
+    if (dim === 'music') { const keys = musicParts(s).map((p) => p.key).filter((k) => k != null); return keys.length ? keys : null; }
     return s.category ? String(s.category) : null;
+  }
+  /* What played, as [{key, minutes}] adding up to the session. Usually one entry with all of it;
+     a custom tune counts for the minutes it played (see sessionMusicFields in audio.js) and
+     whatever is left without music is {key: null}. */
+  function musicParts(s) {
+    const total = Number(s.minutes) || 0;
+    const extra = (Array.isArray(s.customTunes) ? s.customTunes : []).filter((c) => c && c.name && c.name !== s.music && Number(c.minutes) > 0)
+      .map((c) => ({ key: String(c.name), minutes: Math.min(total, Number(c.minutes)) }));
+    let left = Math.max(0, total - extra.reduce((t, c) => t + c.minutes, 0));
+    if (!s.music) return extra.concat(left > 0.05 || !extra.length ? { key: null, minutes: left } : []);
+    const own = Number(s.musicMinutes) > 0 ? Math.min(left, Number(s.musicMinutes)) : left;
+    left -= own;
+    return [{ key: String(s.music), minutes: own }].concat(extra, left > 0.05 ? { key: null, minutes: left } : []);
   }
   function dimLabel(dim, key) {
     if (key == null) return (DIMS.find((d) => d.id === dim) || {}).unset || '—';
@@ -497,14 +509,17 @@ const Insights = (() => {
       const raw = dimKey(dim, s);
       const keys = Array.isArray(raw) ? raw : [raw];
       const share = (Number(s.minutes) || 0) / Math.max(1, keys.length);
-      for (const key of keys) {
+      const parts = dim === 'music' ? musicParts(s) : keys.map((key) => ({ key, minutes: share }));
+      for (const { key, minutes } of parts) {
         const g = m.get(key) || { key, label: dimLabel(dim, key), n: 0, minutes: 0, ratings: [], scored: 0, rated: 0, finished: 0 };
         g.n++;
-        g.minutes += share;
+        g.minutes += minutes;
         const score = s.sessionScore != null ? Number(s.sessionScore)
           : s.focusRating != null && s.focusRating !== '' ? Number(s.focusRating) : null;
-        if (score != null && Number.isFinite(score)) { g.ratings.push(score); g.scored++; }
-        if (s.focusRating != null && s.focusRating !== '') g.rated++;
+        // The quiet rest of a session that had a tune: its time counts, its score belongs to the tune.
+        const quietRest = key == null && parts.length > 1;
+        if (!quietRest && score != null && Number.isFinite(score)) { g.ratings.push(score); g.scored++; }
+        if (!quietRest && s.focusRating != null && s.focusRating !== '') g.rated++;
         if (finishedRun(s)) g.finished++;
         m.set(key, g);
       }
@@ -641,7 +656,7 @@ const Insights = (() => {
         color: g.key == null ? 'var(--text-muted)' : worksDim === 'type' ? safe(() => Store.categoryColor(g.key), 'var(--chart-1)') : 'var(--chart-1)',
       }));
       if (!data.length) { box.textContent = ''; box.appendChild(Charts.emptyNote('Finish a few focus sessions and this fills in.')); }
-      else Charts.hbars(box, { data, valueFormat: (v) => one(v), ariaLabel: 'Average session score by ' + worksDim });
+      else Charts.hbars(box, { data, valueFormat: (v) => one(v), ariaLabel: 'Average session score by ' + worksDim, ...(worksDim === 'music' ? { fullLabels: true, maxBars: 40 } : {}) });
       Charts.table(k.tableEl, [{ label: (DIMS.find((d) => d.id === worksDim) || {}).label || '' }, { label: 'Avg score' }, { label: 'Rated' }, { label: 'Sessions' }, { label: 'Focus' }, { label: 'Finished' }],
         dimensions(pool, worksDim).map((g) => [g.label, g.avg == null ? '—' : one(g.avg), String(g.rated), String(g.n), fmtMin(g.minutes), `${g.finished}/${g.n}`]));
       const b = bestOf(pool, worksDim);
@@ -1200,5 +1215,5 @@ const Insights = (() => {
   }
 
   const _debug = { compute, unlockState, kpiTiles, fingerprintSentences, effectLabel, effectPhrase, hourRange, hourMinutes, noteUnlocks };
-  return { init, render, topEffectSentence, bestHoursRow, focusPool, dimensions: (sessions, dim) => dimensions(sessions, dim), dimLabel, finishedRun, _debug };
+  return { init, render, topEffectSentence, bestHoursRow, focusPool, dimensions: (sessions, dim) => dimensions(sessions, dim), dimLabel, musicParts, finishedRun, _debug };
 })();

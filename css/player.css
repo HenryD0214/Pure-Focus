@@ -128,16 +128,6 @@ body.is-quiet.is-idle #player-pill-root:focus-within { opacity: 1; transition: o
 }
 .pf-art--pill { width: 36px; height: 36px; border-radius: 10px; }
 .pf-art--card { width: 56px; height: 56px; border-radius: 14px; }
-.pf-art[data-genre="Binaural"]::before {
-  content: "";
-  position: absolute;
-  inset: -20%;
-  background:
-    radial-gradient(circle at 30% 50%, rgba(255,255,255,.42) 0 1px, transparent 2px) 0 0 / 9px 9px,
-    repeating-linear-gradient(115deg, transparent 0 7px, rgba(255,255,255,.12) 8px 9px);
-  opacity: .55;
-  transform: rotate(-8deg);
-}
 .pf-art-fade { position: absolute; inset: 0; opacity: 0; transition: opacity 300ms linear; }
 .pf-art-fade.is-on { opacity: 1; }
 .pf-art-ring { display: none; }
@@ -799,7 +789,6 @@ html.pf-dock-on #player-pill-root { display: none !important; }
 
 
 /* ── Tune Library modal ───────────────────────────────────────────── */
-.pf-tune-host { width: 0; height: 0; position: relative; }
 .pf-tune-backdrop {
   position: fixed;
   inset: 0;
@@ -895,8 +884,6 @@ html.pf-dock-on #player-pill-root { display: none !important; }
 .pf-tune-setting { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; min-width: 0; }
 .pf-tune-setting-label { color: var(--text-secondary, rgba(255,255,255,.72)); white-space: nowrap; }
 .pf-tune-setting .pf-tune-range { width: 108px; min-width: 80px; }
-.pf-tune-setting-check { cursor: pointer; user-select: none; }
-.pf-tune-setting-check input { margin: 0; accent-color: var(--accent, #8b7cf6); }
 .pf-tune-list { display: grid; grid-template-columns: 1fr; gap: 7px; }
 .pf-tune-card {
   display: grid; grid-template-columns: 36px minmax(0,1fr) 28px; gap: 10px; align-items: center;

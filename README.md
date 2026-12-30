@@ -49,7 +49,8 @@ css/
   auth-gate.css   the required sign-in dialog
 js/
   store.js        data model + localStorage persistence; the only source of truth
-  audio.js        alarms, ticking, ambience, the music library
+  audio.js        alarms, ticking, ambience, the music library and tunes (one engine, one session log)
+  tunes.js        the Tune Library dialog: presets and the custom tone generator
   charts.js       hand-rolled SVG chart primitives (columns, hbars, line, table)
   tasks.js        the today's-tasks list, the edit sheet, drag reordering
   timer.js        the Pomodoro engine, the ring, the rating prompt
@@ -70,7 +71,7 @@ backend/
   supabase.sql    the tables, RPCs and RLS policies the cloud engine expects
 assets/
   sounds/         13 generated WAVs (6 alarms, 6 ambiences, 1 tick)
-  music/          53 tracks in 9 genres, music.json (the catalogue), CREDITS.txt
+  music/          53 tracks in 9 genres, music.json (the catalogue: `tracks`, plus the Tune Library's presets in `tunes`), CREDITS.txt
   scenes/         scenes.json — the scene catalogue (videos stream from Mixkit)
 ```
 

@@ -1,5 +1,5 @@
 {
- "version": 3,
+ "version": 4,
  "soundVersion": 1,
  "generated": "2026-11-29",
  "loudness": {
@@ -24,7 +24,7 @@
    "id": "Lofi",
    "title": "Lo-Fi Beats",
    "crossfadeSec": 3,
-   "trimDb": -1.0,
+   "trimDb": -1,
    "art": [
     "#F28C6B",
     "#7A4DD8"
@@ -35,7 +35,7 @@
    "id": "Chill",
    "title": "Chillhop",
    "crossfadeSec": 3,
-   "trimDb": -1.0,
+   "trimDb": -1,
    "art": [
     "#2EC4B6",
     "#3A6EA5"
@@ -57,7 +57,7 @@
    "id": "Piano",
    "title": "Piano",
    "crossfadeSec": 2,
-   "trimDb": 0.0,
+   "trimDb": 0,
    "art": [
     "#CBD5E1",
     "#475569"
@@ -68,7 +68,7 @@
    "id": "Classical",
    "title": "Classical",
    "crossfadeSec": 0,
-   "trimDb": 0.0,
+   "trimDb": 0,
    "art": [
     "#E9D8A6",
     "#9B2226"
@@ -79,7 +79,7 @@
    "id": "Ambient",
    "title": "Ambient",
    "crossfadeSec": 4,
-   "trimDb": 0.0,
+   "trimDb": 0,
    "art": [
     "#6D5DFC",
     "#0EA5E9"
@@ -101,7 +101,7 @@
    "id": "Synthwave",
    "title": "Synthwave",
    "crossfadeSec": 2.5,
-   "trimDb": -2.0,
+   "trimDb": -2,
    "art": [
     "#FF4D9D",
     "#4C1D95"
@@ -112,25 +112,12 @@
    "id": "Deep",
    "title": "Deep Focus",
    "crossfadeSec": 6,
-   "trimDb": 1.0,
+   "trimDb": 1,
    "art": [
     "#1E3A8A",
     "#020617"
    ],
    "symbol": "water.waves"
-  },
-  {
-   "id": "Binaural",
-   "title": "Binaural Focus Lab",
-   "crossfadeSec": 6,
-   "trimDb": -1.5,
-   "art": [
-    "#8b5cf6",
-    "#22d3ee"
-   ],
-   "symbol": "waveform.path.ecg",
-   "icon": "binaural",
-   "premium": true
   }
  ],
  "stations": [
@@ -224,69 +211,6 @@
     "#6e274e"
    ],
    "premium": false
-  },
-  {
-   "id": "binaural-focus",
-   "title": "Binaural Focus",
-   "subtitle": "Stereo beats · headphones recommended",
-   "filter": {
-    "genres": [
-     "Binaural"
-    ],
-    "moodsAny": [
-     "binaural",
-     "calm",
-     "deep"
-    ]
-   },
-   "icon": "binaural",
-   "art": [
-    "#8b5cf6",
-    "#22d3ee"
-   ],
-   "premium": true
-  },
-  {
-   "id": "isochronic-pulse",
-   "title": "Isochronic Pulse",
-   "subtitle": "Even pulses, no vocals",
-   "filter": {
-    "genres": [
-     "Binaural"
-    ],
-    "moodsAny": [
-     "bright",
-     "uplifting"
-    ]
-   },
-   "icon": "pulse",
-   "art": [
-    "#f97316",
-    "#7c3aed"
-   ],
-   "premium": true
-  },
-  {
-   "id": "color-tones",
-   "title": "Color Tones",
-   "subtitle": "White, pink, blue and brown beds",
-   "filter": {
-    "genres": [
-     "Binaural"
-    ],
-    "moodsAny": [
-     "night",
-     "calm",
-     "deep",
-     "bright"
-    ]
-   },
-   "icon": "prism",
-   "art": [
-    "#d946ef",
-    "#0ea5e9"
-   ],
-   "premium": true
   }
  ],
  "ambience": [
@@ -343,10 +267,10 @@
   {
    "id": "bell",
    "file": "alarm_bell.wav",
-   "durationSec": 6.0,
-   "lufs": -16.0,
+   "durationSec": 6,
+   "lufs": -16,
    "truePeakDb": -1.48,
-   "gainDb": 0.0,
+   "gainDb": 0,
    "source": "https://freesound.org/s/131348/",
    "author": "nahmandub",
    "title": "Bell at Daitokuji temple, Kyoto",
@@ -357,9 +281,9 @@
    "id": "bowl",
    "file": "alarm_bowl.wav",
    "durationSec": 6.5,
-   "lufs": -16.0,
+   "lufs": -16,
    "truePeakDb": -1.6,
-   "gainDb": 0.0,
+   "gainDb": 0,
    "source": "https://freesound.org/s/421829/",
    "author": "dersinnsspace",
    "title": "Tibetan bowl_center hit.wav",
@@ -370,9 +294,9 @@
    "id": "chime",
    "file": "alarm_chime.wav",
    "durationSec": 3.15,
-   "lufs": -16.0,
+   "lufs": -16,
    "truePeakDb": -1.02,
-   "gainDb": 0.0,
+   "gainDb": 0,
    "source": "https://freesound.org/s/169855/",
    "author": "GnoteSoundz",
    "title": "Wind Chime (G-003)",
@@ -383,9 +307,9 @@
    "id": "digital",
    "file": "alarm_digital.wav",
    "durationSec": 0.55,
-   "lufs": -16.0,
+   "lufs": -16,
    "truePeakDb": -2.62,
-   "gainDb": 0.0,
+   "gainDb": 0,
    "source": "https://freesound.org/s/387217/",
    "author": "SpiceProgram",
    "title": "Ping 1",
@@ -396,9 +320,9 @@
    "id": "marimba",
    "file": "alarm_marimba.wav",
    "durationSec": 3.24,
-   "lufs": -16.0,
+   "lufs": -16,
    "truePeakDb": -3.27,
-   "gainDb": 0.0,
+   "gainDb": 0,
    "source": "https://freesound.org/s/349201/",
    "author": "Hotlavaman",
    "title": "Magic mallet.wav",
@@ -409,9 +333,9 @@
    "id": "soft",
    "file": "alarm_soft.wav",
    "durationSec": 2.53,
-   "lufs": -16.0,
+   "lufs": -16,
    "truePeakDb": -1.63,
-   "gainDb": 0.0,
+   "gainDb": 0,
    "source": "https://freesound.org/s/148849/",
    "author": "iluppai",
    "title": "1ring",
@@ -2722,17 +2646,18 @@
    "bitrateKbps": 107,
    "bpm": 51,
    "sha256": "dcd411ce3b635581fb7ec9c76500d94d021a904777f2998285befc891c18791f"
-  },
+  }
+ ],
+ "tunes": [
   {
    "id": "binaural-delta-1",
-   "title": "Delta Drift",
+   "title": "Deep Rest",
    "artist": "Pure Focus",
    "composer": null,
    "energy": 1,
    "moods": [
     "night",
-    "deep",
-    "binaural"
+    "deep"
    ],
    "licence": "CC0 1.0",
    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
@@ -2740,7 +2665,6 @@
    "sourceUrl": null,
    "pageUrl": "https://purefocus.me/frequency-lab.html",
    "isrc": null,
-   "genre": "Binaural",
    "file": "Binaural/binaural-delta-1.m4a",
    "format": "m4a",
    "transcode": {
@@ -2749,10 +2673,10 @@
    },
    "encoding": "AAC-LC 80k stereo",
    "bytes": 586499,
-   "lufs": null,
+   "lufs": -4.7,
    "lra": null,
    "truePeakDb": null,
-   "gainDb": 0,
+   "gainDb": -11.3,
    "limited": false,
    "inSec": 0,
    "outSec": 60,
@@ -2764,21 +2688,28 @@
    "bitrateKbps": 80,
    "bpm": 1,
    "sha256": "a33e6d749df74933d29ad11c0fec06122eebe2bface8545058fe3fa0cba1e9d4",
-   "subtitle": "Slow two-tone bed for the edge of sleep.",
+   "subtitle": "Wind down and reset after intense work.",
    "carrierHz": 180,
    "beatHz": 1,
-   "toneKind": "binaural"
+   "toneKind": "binaural",
+   "use": "Reset · Wind down",
+   "type": "Delta 1 Hz · Binaural",
+   "icon": "headphones",
+   "color": "#8b7cf6",
+   "bg": "linear-gradient(135deg,#3a2f7a 0%,#7c6cf2 100%)",
+   "fg": "#f4f2ff",
+   "loopStartSec": 1,
+   "loopSec": 58
   },
   {
    "id": "binaural-delta-2",
-   "title": "Delta Harbor",
+   "title": "Night Drift",
    "artist": "Pure Focus",
    "composer": null,
    "energy": 1,
    "moods": [
     "night",
-    "deep",
-    "binaural"
+    "deep"
    ],
    "licence": "CC0 1.0",
    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
@@ -2786,7 +2717,6 @@
    "sourceUrl": null,
    "pageUrl": "https://purefocus.me/frequency-lab.html",
    "isrc": null,
-   "genre": "Binaural",
    "file": "Binaural/binaural-delta-2.m4a",
    "format": "m4a",
    "transcode": {
@@ -2795,10 +2725,10 @@
    },
    "encoding": "AAC-LC 80k stereo",
    "bytes": 554438,
-   "lufs": null,
+   "lufs": -4.7,
    "lra": null,
    "truePeakDb": null,
-   "gainDb": 0,
+   "gainDb": -11.3,
    "limited": false,
    "inSec": 0,
    "outSec": 60,
@@ -2810,21 +2740,28 @@
    "bitrateKbps": 80,
    "bpm": 2,
    "sha256": "d8eb66d537cf03c5366bbba875181e8fc2a84f33d3427ee07da70617df53c32d",
-   "subtitle": "Low, wide tone with a two-beat difference.",
+   "subtitle": "Slow, calm background for relaxed review.",
    "carrierHz": 160,
    "beatHz": 2,
-   "toneKind": "binaural"
+   "toneKind": "binaural",
+   "use": "Calm review",
+   "type": "Delta 2 Hz · Binaural",
+   "icon": "headphones",
+   "color": "#7c6cf2",
+   "bg": "linear-gradient(135deg,#352b73 0%,#6f63de 100%)",
+   "fg": "#f4f2ff",
+   "loopStartSec": 1,
+   "loopSec": 58
   },
   {
    "id": "binaural-theta-3",
-   "title": "Theta Shore",
+   "title": "Memory Flow",
    "artist": "Pure Focus",
    "composer": null,
    "energy": 2,
    "moods": [
     "calm",
-    "deep",
-    "binaural"
+    "deep"
    ],
    "licence": "CC0 1.0",
    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
@@ -2832,7 +2769,6 @@
    "sourceUrl": null,
    "pageUrl": "https://purefocus.me/frequency-lab.html",
    "isrc": null,
-   "genre": "Binaural",
    "file": "Binaural/binaural-theta-3.m4a",
    "format": "m4a",
    "transcode": {
@@ -2841,10 +2777,10 @@
    },
    "encoding": "AAC-LC 80k stereo",
    "bytes": 505548,
-   "lufs": null,
+   "lufs": -4.7,
    "lra": null,
    "truePeakDb": null,
-   "gainDb": 0,
+   "gainDb": -11.3,
    "limited": false,
    "inSec": 0,
    "outSec": 60,
@@ -2856,20 +2792,27 @@
    "bitrateKbps": 80,
    "bpm": 3,
    "sha256": "3eb19c75ecdb2d4bd3fbd00d46e578e0bb775c839833f124c36f1ba4f22cf7e9",
-   "subtitle": "A soft three-beat stereo pulse.",
+   "subtitle": "Great for memorizing flashcards and reviewing material.",
    "carrierHz": 200,
    "beatHz": 3,
-   "toneKind": "binaural"
+   "toneKind": "binaural",
+   "use": "Flashcards · Memorizing",
+   "type": "Theta 3 Hz · Binaural",
+   "icon": "headphones",
+   "color": "#7a86f0",
+   "bg": "linear-gradient(135deg,#2f3f8f 0%,#7b8bf5 100%)",
+   "fg": "#f2f4ff",
+   "loopStartSec": 1,
+   "loopSec": 58
   },
   {
    "id": "binaural-theta-6",
-   "title": "Theta Gate",
+   "title": "Focus Flow",
    "artist": "Pure Focus",
    "composer": null,
    "energy": 2,
    "moods": [
-    "calm",
-    "binaural"
+    "calm"
    ],
    "licence": "CC0 1.0",
    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
@@ -2877,7 +2820,6 @@
    "sourceUrl": null,
    "pageUrl": "https://purefocus.me/frequency-lab.html",
    "isrc": null,
-   "genre": "Binaural",
    "file": "Binaural/binaural-theta-6.m4a",
    "format": "m4a",
    "transcode": {
@@ -2886,10 +2828,10 @@
    },
    "encoding": "AAC-LC 80k stereo",
    "bytes": 521803,
-   "lufs": null,
+   "lufs": -4.7,
    "lra": null,
    "truePeakDb": null,
-   "gainDb": 0,
+   "gainDb": -11.3,
    "limited": false,
    "inSec": 0,
    "outSec": 60,
@@ -2901,21 +2843,28 @@
    "bitrateKbps": 80,
    "bpm": 6,
    "sha256": "abb11f6d95f84a5caa779ed23a40fd8c9bdff531596d612cc345abd7e62c26e7",
-   "subtitle": "A steady six-beat rhythm for settling in.",
+   "subtitle": "Settled focus for reading, notes, and steady work.",
    "carrierHz": 190,
    "beatHz": 6,
-   "toneKind": "binaural"
+   "toneKind": "binaural",
+   "use": "Reading · Notes",
+   "type": "Theta 6 Hz · Binaural",
+   "icon": "headphones",
+   "color": "#6aa7e8",
+   "bg": "linear-gradient(135deg,#244f86 0%,#6aaeea 100%)",
+   "fg": "#f2f8ff",
+   "loopStartSec": 1,
+   "loopSec": 58
   },
   {
    "id": "binaural-alpha-8",
-   "title": "Alpha Window",
+   "title": "Calm Focus",
    "artist": "Pure Focus",
    "composer": null,
    "energy": 3,
    "moods": [
     "bright",
-    "calm",
-    "binaural"
+    "calm"
    ],
    "licence": "CC0 1.0",
    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
@@ -2923,7 +2872,6 @@
    "sourceUrl": null,
    "pageUrl": "https://purefocus.me/frequency-lab.html",
    "isrc": null,
-   "genre": "Binaural",
    "file": "Binaural/binaural-alpha-8.m4a",
    "format": "m4a",
    "transcode": {
@@ -2932,10 +2880,10 @@
    },
    "encoding": "AAC-LC 80k stereo",
    "bytes": 510664,
-   "lufs": null,
+   "lufs": -4.7,
    "lra": null,
    "truePeakDb": null,
-   "gainDb": 0,
+   "gainDb": -11.3,
    "limited": false,
    "inSec": 0,
    "outSec": 60,
@@ -2947,20 +2895,27 @@
    "bitrateKbps": 80,
    "bpm": 8,
    "sha256": "3656e9f5d778ebacb368f3a56e45e55f89e9cda02051579c71e67e3badd3183b",
-   "subtitle": "Classic eight-beat stereo tone.",
+   "subtitle": "Easy, balanced focus for everyday tasks.",
    "carrierHz": 220,
    "beatHz": 8,
-   "toneKind": "binaural"
+   "toneKind": "binaural",
+   "use": "Everyday tasks",
+   "type": "Alpha 8 Hz · Binaural",
+   "icon": "headphones",
+   "color": "#4ec7b5",
+   "bg": "linear-gradient(135deg,#1d6d66 0%,#53ccb8 100%)",
+   "fg": "#effffb",
+   "loopStartSec": 1,
+   "loopSec": 58
   },
   {
    "id": "binaural-alpha-10",
-   "title": "Alpha Current",
+   "title": "Study Flow",
    "artist": "Pure Focus",
    "composer": null,
    "energy": 3,
    "moods": [
-    "bright",
-    "binaural"
+    "bright"
    ],
    "licence": "CC0 1.0",
    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
@@ -2968,7 +2923,6 @@
    "sourceUrl": null,
    "pageUrl": "https://purefocus.me/frequency-lab.html",
    "isrc": null,
-   "genre": "Binaural",
    "file": "Binaural/binaural-alpha-10.m4a",
    "format": "m4a",
    "transcode": {
@@ -2977,10 +2931,10 @@
    },
    "encoding": "AAC-LC 80k stereo",
    "bytes": 600968,
-   "lufs": null,
+   "lufs": -4.7,
    "lra": null,
    "truePeakDb": null,
-   "gainDb": 0,
+   "gainDb": -11.3,
    "limited": false,
    "inSec": 0,
    "outSec": 60,
@@ -2992,20 +2946,27 @@
    "bitrateKbps": 80,
    "bpm": 10,
    "sha256": "69e80f5cea8e7eea672528dc229d82b7ec976ffdcaa2b2452fb7858c510a8f65",
-   "subtitle": "A clear ten-beat difference between ears.",
+   "subtitle": "Balanced rhythm for assignments and writing sessions.",
    "carrierHz": 240,
    "beatHz": 10,
-   "toneKind": "binaural"
+   "toneKind": "binaural",
+   "use": "Assignments · Writing",
+   "type": "Alpha 10 Hz · Binaural",
+   "icon": "headphones",
+   "color": "#40bda8",
+   "bg": "linear-gradient(135deg,#1a665f 0%,#46c2ab 100%)",
+   "fg": "#effffb",
+   "loopStartSec": 1,
+   "loopSec": 58
   },
   {
    "id": "binaural-alpha-12",
-   "title": "Alpha Sightline",
+   "title": "Deep Focus",
    "artist": "Pure Focus",
    "composer": null,
    "energy": 3,
    "moods": [
-    "bright",
-    "binaural"
+    "bright"
    ],
    "licence": "CC0 1.0",
    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
@@ -3013,7 +2974,6 @@
    "sourceUrl": null,
    "pageUrl": "https://purefocus.me/frequency-lab.html",
    "isrc": null,
-   "genre": "Binaural",
    "file": "Binaural/binaural-alpha-12.m4a",
    "format": "m4a",
    "transcode": {
@@ -3022,10 +2982,10 @@
    },
    "encoding": "AAC-LC 80k stereo",
    "bytes": 541372,
-   "lufs": null,
+   "lufs": -4.7,
    "lra": null,
    "truePeakDb": null,
-   "gainDb": 0,
+   "gainDb": -11.3,
    "limited": false,
    "inSec": 0,
    "outSec": 60,
@@ -3037,20 +2997,27 @@
    "bitrateKbps": 80,
    "bpm": 12,
    "sha256": "82a3b3f3b5bb55adb2683a35a2012aa9f29b87faab72e14935fee037e4c239b9",
-   "subtitle": "Twelve beats with a light upper carrier.",
+   "subtitle": "Alert, steady focus for deep reading and long study sessions.",
    "carrierHz": 250,
    "beatHz": 12,
-   "toneKind": "binaural"
+   "toneKind": "binaural",
+   "use": "Deep reading · Long study",
+   "type": "Alpha 12 Hz · Binaural",
+   "icon": "headphones",
+   "color": "#59b89a",
+   "bg": "linear-gradient(135deg,#1f6656 0%,#62c3a2 100%)",
+   "fg": "#effffb",
+   "loopStartSec": 1,
+   "loopSec": 58
   },
   {
    "id": "binaural-beta-14",
-   "title": "Beta Lift",
+   "title": "Laser Focus",
    "artist": "Pure Focus",
    "composer": null,
    "energy": 4,
    "moods": [
-    "uplifting",
-    "binaural"
+    "uplifting"
    ],
    "licence": "CC0 1.0",
    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
@@ -3058,7 +3025,6 @@
    "sourceUrl": null,
    "pageUrl": "https://purefocus.me/frequency-lab.html",
    "isrc": null,
-   "genre": "Binaural",
    "file": "Binaural/binaural-beta-14.m4a",
    "format": "m4a",
    "transcode": {
@@ -3067,10 +3033,10 @@
    },
    "encoding": "AAC-LC 80k stereo",
    "bytes": 534748,
-   "lufs": null,
+   "lufs": -4.7,
    "lra": null,
    "truePeakDb": null,
-   "gainDb": 0,
+   "gainDb": -11.3,
    "limited": false,
    "inSec": 0,
    "outSec": 60,
@@ -3082,21 +3048,28 @@
    "bitrateKbps": 80,
    "bpm": 14,
    "sha256": "8b8343e8b1f2620ccdabd0c17b902fc3e9ab357babe7116cbb6c0abbf5c2827e",
-   "subtitle": "A brighter fourteen-beat focus bed.",
+   "subtitle": "Locked-in energy for problem solving and deep work.",
    "carrierHz": 260,
    "beatHz": 14,
-   "toneKind": "binaural"
+   "toneKind": "binaural",
+   "use": "Problem solving · Deep work",
+   "type": "Beta 14 Hz · Binaural",
+   "icon": "headphones",
+   "color": "#f0b45a",
+   "bg": "linear-gradient(135deg,#8a4f18 0%,#f0b45a 100%)",
+   "fg": "#fffaf2",
+   "loopStartSec": 1,
+   "loopSec": 58
   },
   {
    "id": "binaural-beta-18",
-   "title": "Beta Line",
+   "title": "Power Focus",
    "artist": "Pure Focus",
    "composer": null,
    "energy": 4,
    "moods": [
     "uplifting",
-    "night",
-    "binaural"
+    "night"
    ],
    "licence": "CC0 1.0",
    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
@@ -3104,7 +3077,6 @@
    "sourceUrl": null,
    "pageUrl": "https://purefocus.me/frequency-lab.html",
    "isrc": null,
-   "genre": "Binaural",
    "file": "Binaural/binaural-beta-18.m4a",
    "format": "m4a",
    "transcode": {
@@ -3113,10 +3085,10 @@
    },
    "encoding": "AAC-LC 80k stereo",
    "bytes": 505834,
-   "lufs": null,
+   "lufs": -4.7,
    "lra": null,
    "truePeakDb": null,
-   "gainDb": 0,
+   "gainDb": -11.3,
    "limited": false,
    "inSec": 0,
    "outSec": 60,
@@ -3128,21 +3100,28 @@
    "bitrateKbps": 80,
    "bpm": 18,
    "sha256": "5ffa5448d65509618074df31668d0a65c3c1fd5c0f53a94debe93c6c2912e67c",
-   "subtitle": "A narrow eighteen-beat stereo pattern.",
+   "subtitle": "High-drive push for tough tasks and deadlines.",
    "carrierHz": 280,
    "beatHz": 18,
-   "toneKind": "binaural"
+   "toneKind": "binaural",
+   "use": "Tough tasks · Deadlines",
+   "type": "Beta 18 Hz · Binaural",
+   "icon": "headphones",
+   "color": "#f09a5a",
+   "bg": "linear-gradient(135deg,#8a3f1a 0%,#f09a5a 100%)",
+   "fg": "#fff8f2",
+   "loopStartSec": 1,
+   "loopSec": 58
   },
   {
    "id": "binaural-gamma-40",
-   "title": "Gamma Spark",
+   "title": "Spark Sprint",
    "artist": "Pure Focus",
    "composer": null,
    "energy": 4,
    "moods": [
     "bright",
-    "uplifting",
-    "binaural"
+    "uplifting"
    ],
    "licence": "CC0 1.0",
    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
@@ -3150,7 +3129,6 @@
    "sourceUrl": null,
    "pageUrl": "https://purefocus.me/frequency-lab.html",
    "isrc": null,
-   "genre": "Binaural",
    "file": "Binaural/binaural-gamma-40.m4a",
    "format": "m4a",
    "transcode": {
@@ -3159,10 +3137,10 @@
    },
    "encoding": "AAC-LC 80k stereo",
    "bytes": 507091,
-   "lufs": null,
+   "lufs": -4.7,
    "lra": null,
    "truePeakDb": null,
-   "gainDb": 0,
+   "gainDb": -11.3,
    "limited": false,
    "inSec": 0,
    "outSec": 60,
@@ -3174,21 +3152,28 @@
    "bitrateKbps": 80,
    "bpm": 40,
    "sha256": "8a114a092fc905a854917d7c5af47aa6d6ff4418e422bcefc7a7c2b4a20ccf71",
-   "subtitle": "Forty beats for listeners who like detail.",
+   "subtitle": "Quick burst for short, intense focus sprints.",
    "carrierHz": 300,
    "beatHz": 40,
-   "toneKind": "binaural"
+   "toneKind": "binaural",
+   "use": "Short sprints",
+   "type": "Gamma 40 Hz · Binaural",
+   "icon": "headphones",
+   "color": "#f07a8a",
+   "bg": "linear-gradient(135deg,#8a2d45 0%,#f07a8a 100%)",
+   "fg": "#fff5f7",
+   "loopStartSec": 1,
+   "loopSec": 58
   },
   {
    "id": "isochronic-delta-2",
-   "title": "Slow Pulse",
+   "title": "Deep Drift",
    "artist": "Pure Focus",
    "composer": null,
    "energy": 1,
    "moods": [
     "night",
-    "deep",
-    "binaural"
+    "deep"
    ],
    "licence": "CC0 1.0",
    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
@@ -3196,7 +3181,6 @@
    "sourceUrl": null,
    "pageUrl": "https://purefocus.me/frequency-lab.html",
    "isrc": null,
-   "genre": "Binaural",
    "file": "Binaural/isochronic-delta-2.m4a",
    "format": "m4a",
    "transcode": {
@@ -3205,10 +3189,10 @@
    },
    "encoding": "AAC-LC 80k stereo",
    "bytes": 481449,
-   "lufs": null,
+   "lufs": -8.4,
    "lra": null,
    "truePeakDb": null,
-   "gainDb": 0,
+   "gainDb": -7.6,
    "limited": false,
    "inSec": 0,
    "outSec": 60,
@@ -3220,20 +3204,27 @@
    "bitrateKbps": 80,
    "bpm": 2,
    "sha256": "75cddcd95d29e9b1d2b9ebe3c63e8c6e8f999f41ed1bce3db7771ea589525116",
-   "subtitle": "A two-pulse tone with soft edges.",
+   "subtitle": "Slow pulse for calm review and winding down.",
    "carrierHz": 180,
    "beatHz": 2,
-   "toneKind": "isochronic"
+   "toneKind": "isochronic",
+   "use": "Calm review",
+   "type": "Delta 2 Hz · Isochronic",
+   "icon": "pulse",
+   "color": "#8b7cf6",
+   "bg": "linear-gradient(135deg,#3a2f7a 0%,#7c6cf2 100%)",
+   "fg": "#f4f2ff",
+   "loopStartSec": 1,
+   "loopSec": 58
   },
   {
    "id": "isochronic-theta-4",
-   "title": "Pulse Grove",
+   "title": "Memory Pulse",
    "artist": "Pure Focus",
    "composer": null,
    "energy": 2,
    "moods": [
-    "calm",
-    "binaural"
+    "calm"
    ],
    "licence": "CC0 1.0",
    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
@@ -3241,7 +3232,6 @@
    "sourceUrl": null,
    "pageUrl": "https://purefocus.me/frequency-lab.html",
    "isrc": null,
-   "genre": "Binaural",
    "file": "Binaural/isochronic-theta-4.m4a",
    "format": "m4a",
    "transcode": {
@@ -3250,10 +3240,10 @@
    },
    "encoding": "AAC-LC 80k stereo",
    "bytes": 484609,
-   "lufs": null,
+   "lufs": -8.4,
    "lra": null,
    "truePeakDb": null,
-   "gainDb": 0,
+   "gainDb": -7.6,
    "limited": false,
    "inSec": 0,
    "outSec": 60,
@@ -3265,21 +3255,28 @@
    "bitrateKbps": 80,
    "bpm": 4,
    "sha256": "22337e1b2b660cf3aefc20869ad247006e189876dcb06ea3e57fa11b72bbc1df",
-   "subtitle": "Four smooth pulses per second.",
+   "subtitle": "Rhythmic support for memorizing and flashcards.",
    "carrierHz": 220,
    "beatHz": 4,
-   "toneKind": "isochronic"
+   "toneKind": "isochronic",
+   "use": "Flashcards · Memorizing",
+   "type": "Theta 4 Hz · Isochronic",
+   "icon": "pulse",
+   "color": "#7a86f0",
+   "bg": "linear-gradient(135deg,#2f3f8f 0%,#7b8bf5 100%)",
+   "fg": "#f2f4ff",
+   "loopStartSec": 1,
+   "loopSec": 58
   },
   {
    "id": "isochronic-theta-6",
-   "title": "Rain Gate",
+   "title": "Steady Study",
    "artist": "Pure Focus",
    "composer": null,
    "energy": 2,
    "moods": [
     "calm",
-    "night",
-    "binaural"
+    "night"
    ],
    "licence": "CC0 1.0",
    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
@@ -3287,7 +3284,6 @@
    "sourceUrl": null,
    "pageUrl": "https://purefocus.me/frequency-lab.html",
    "isrc": null,
-   "genre": "Binaural",
    "file": "Binaural/isochronic-theta-6.m4a",
    "format": "m4a",
    "transcode": {
@@ -3296,10 +3292,10 @@
    },
    "encoding": "AAC-LC 80k stereo",
    "bytes": 488066,
-   "lufs": null,
+   "lufs": -8.4,
    "lra": null,
    "truePeakDb": null,
-   "gainDb": 0,
+   "gainDb": -7.6,
    "limited": false,
    "inSec": 0,
    "outSec": 60,
@@ -3311,20 +3307,27 @@
    "bitrateKbps": 80,
    "bpm": 6,
    "sha256": "1732dbc61e866ad96d39717e3103933efe6faf30e8e91f85d2a6aff8185d220e",
-   "subtitle": "Six pulses over a rounded carrier.",
+   "subtitle": "Gentle pulse for reading, notes, and steady learning.",
    "carrierHz": 240,
    "beatHz": 6,
-   "toneKind": "isochronic"
+   "toneKind": "isochronic",
+   "use": "Reading · Notes",
+   "type": "Theta 6 Hz · Isochronic",
+   "icon": "pulse",
+   "color": "#6aa7e8",
+   "bg": "linear-gradient(135deg,#244f86 0%,#6aaeea 100%)",
+   "fg": "#f2f8ff",
+   "loopStartSec": 1,
+   "loopSec": 58
   },
   {
    "id": "isochronic-alpha-8",
-   "title": "Alpha Pulse",
+   "title": "Flow Pulse",
    "artist": "Pure Focus",
    "composer": null,
    "energy": 3,
    "moods": [
-    "bright",
-    "binaural"
+    "bright"
    ],
    "licence": "CC0 1.0",
    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
@@ -3332,7 +3335,6 @@
    "sourceUrl": null,
    "pageUrl": "https://purefocus.me/frequency-lab.html",
    "isrc": null,
-   "genre": "Binaural",
    "file": "Binaural/isochronic-alpha-8.m4a",
    "format": "m4a",
    "transcode": {
@@ -3341,10 +3343,10 @@
    },
    "encoding": "AAC-LC 80k stereo",
    "bytes": 493573,
-   "lufs": null,
+   "lufs": -8.4,
    "lra": null,
    "truePeakDb": null,
-   "gainDb": 0,
+   "gainDb": -7.6,
    "limited": false,
    "inSec": 0,
    "outSec": 60,
@@ -3356,20 +3358,27 @@
    "bitrateKbps": 80,
    "bpm": 8,
    "sha256": "c051edb3b76e406a1f1a390485447941c1f3514068c332c1c9d732efbb2f23a6",
-   "subtitle": "Eight even pulses with no sharp clicks.",
+   "subtitle": "Smooth rhythm for sustained study sessions.",
    "carrierHz": 256,
    "beatHz": 8,
-   "toneKind": "isochronic"
+   "toneKind": "isochronic",
+   "use": "Long study · Sustained focus",
+   "type": "Alpha 8 Hz · Isochronic",
+   "icon": "pulse",
+   "color": "#4ec7b5",
+   "bg": "linear-gradient(135deg,#1d6d66 0%,#53ccb8 100%)",
+   "fg": "#effffb",
+   "loopStartSec": 1,
+   "loopSec": 58
   },
   {
    "id": "isochronic-beta-12",
-   "title": "Steady Signal",
+   "title": "Focus Drive",
    "artist": "Pure Focus",
    "composer": null,
    "energy": 4,
    "moods": [
-    "uplifting",
-    "binaural"
+    "uplifting"
    ],
    "licence": "CC0 1.0",
    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
@@ -3377,7 +3386,6 @@
    "sourceUrl": null,
    "pageUrl": "https://purefocus.me/frequency-lab.html",
    "isrc": null,
-   "genre": "Binaural",
    "file": "Binaural/isochronic-beta-12.m4a",
    "format": "m4a",
    "transcode": {
@@ -3386,10 +3394,10 @@
    },
    "encoding": "AAC-LC 80k stereo",
    "bytes": 524892,
-   "lufs": null,
+   "lufs": -8.4,
    "lra": null,
    "truePeakDb": null,
-   "gainDb": 0,
+   "gainDb": -7.6,
    "limited": false,
    "inSec": 0,
    "outSec": 60,
@@ -3401,21 +3409,28 @@
    "bitrateKbps": 80,
    "bpm": 12,
    "sha256": "701717ac941af272baa956d5651ffcab4684eb10815aa325b57f89ef4e9a3379",
-   "subtitle": "Twelve quick pulses for active work.",
+   "subtitle": "Sharper pulse for active work and getting things done.",
    "carrierHz": 320,
    "beatHz": 12,
-   "toneKind": "isochronic"
+   "toneKind": "isochronic",
+   "use": "Active work · Tasks",
+   "type": "Beta 12 Hz · Isochronic",
+   "icon": "pulse",
+   "color": "#f0b45a",
+   "bg": "linear-gradient(135deg,#8a4f18 0%,#f0b45a 100%)",
+   "fg": "#fffaf2",
+   "loopStartSec": 1,
+   "loopSec": 58
   },
   {
    "id": "isochronic-gamma-40",
-   "title": "Fast Lane",
+   "title": "Sprint Pulse",
    "artist": "Pure Focus",
    "composer": null,
    "energy": 4,
    "moods": [
     "bright",
-    "uplifting",
-    "binaural"
+    "uplifting"
    ],
    "licence": "CC0 1.0",
    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
@@ -3423,7 +3438,6 @@
    "sourceUrl": null,
    "pageUrl": "https://purefocus.me/frequency-lab.html",
    "isrc": null,
-   "genre": "Binaural",
    "file": "Binaural/isochronic-gamma-40.m4a",
    "format": "m4a",
    "transcode": {
@@ -3432,10 +3446,10 @@
    },
    "encoding": "AAC-LC 80k stereo",
    "bytes": 496193,
-   "lufs": null,
+   "lufs": -8.4,
    "lra": null,
    "truePeakDb": null,
-   "gainDb": 0,
+   "gainDb": -7.6,
    "limited": false,
    "inSec": 0,
    "outSec": 60,
@@ -3447,20 +3461,27 @@
    "bitrateKbps": 80,
    "bpm": 40,
    "sha256": "2d120d59b2af4446447a8178f1f4289142510ecfce321bbe3994dfd6210998a5",
-   "subtitle": "Forty fast pulses with a gentle envelope.",
+   "subtitle": "Fast pulse for quick, high-energy bursts.",
    "carrierHz": 330,
    "beatHz": 40,
-   "toneKind": "isochronic"
+   "toneKind": "isochronic",
+   "use": "Quick bursts",
+   "type": "Gamma 40 Hz · Isochronic",
+   "icon": "pulse",
+   "color": "#f07a8a",
+   "bg": "linear-gradient(135deg,#8a2d45 0%,#f07a8a 100%)",
+   "fg": "#fff5f7",
+   "loopStartSec": 1,
+   "loopSec": 58
   },
   {
    "id": "color-white-air",
-   "title": "White Air",
+   "title": "Clear Air",
    "artist": "Pure Focus",
    "composer": null,
    "energy": 2,
    "moods": [
-    "bright",
-    "binaural"
+    "bright"
    ],
    "licence": "CC0 1.0",
    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
@@ -3468,7 +3489,6 @@
    "sourceUrl": null,
    "pageUrl": "https://purefocus.me/frequency-lab.html",
    "isrc": null,
-   "genre": "Binaural",
    "file": "Binaural/color-white-air.m4a",
    "format": "m4a",
    "transcode": {
@@ -3480,35 +3500,40 @@
    "lufs": -18.7,
    "lra": 0.4,
    "truePeakDb": -9.5,
-   "gainDb": 0,
+   "gainDb": 2.7,
    "limited": false,
    "inSec": 0,
-   "outSec": 61.0,
+   "outSec": 61,
    "headFadeSec": 0,
    "tailFadeSec": 0,
-   "durationSec": 61.0,
+   "durationSec": 61,
    "sampleRate": 48000,
    "channels": 2,
    "bitrateKbps": 192,
    "bpm": null,
    "sha256": "d4cc85ecfc24be01f0f3528fefd70386bd1305918b4075e448c16b0a646149ab",
-   "subtitle": "Flat spectrum: equal energy in each hertz slice.",
+   "subtitle": "Blocks distractions for reading and note-taking.",
    "carrierHz": null,
    "beatHz": null,
    "toneKind": "color",
    "loopStartSec": 0.5,
-   "loopSec": 60
+   "loopSec": 60,
+   "use": "Reading · Notes",
+   "type": "White noise",
+   "icon": "wave",
+   "color": "#cfd8ea",
+   "bg": "linear-gradient(135deg,#eef2ff 0%,#c7d2e8 100%)",
+   "fg": "#24324a"
   },
   {
    "id": "color-pink-rain",
-   "title": "Pink Rain",
+   "title": "Soft Rain",
    "artist": "Pure Focus",
    "composer": null,
    "energy": 2,
    "moods": [
     "calm",
-    "night",
-    "binaural"
+    "night"
    ],
    "licence": "CC0 1.0",
    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
@@ -3516,7 +3541,6 @@
    "sourceUrl": null,
    "pageUrl": "https://purefocus.me/frequency-lab.html",
    "isrc": null,
-   "genre": "Binaural",
    "file": "Binaural/color-pink-rain.m4a",
    "format": "m4a",
    "transcode": {
@@ -3528,35 +3552,40 @@
    "lufs": -18.4,
    "lra": 1.2,
    "truePeakDb": -7.8,
-   "gainDb": 0,
+   "gainDb": 2.4,
    "limited": false,
    "inSec": 0,
-   "outSec": 61.0,
+   "outSec": 61,
    "headFadeSec": 0,
    "tailFadeSec": 0,
-   "durationSec": 61.0,
+   "durationSec": 61,
    "sampleRate": 48000,
    "channels": 2,
    "bitrateKbps": 192,
    "bpm": null,
    "sha256": "f412c5a13a95eb92e8d0b716a1a81d30f19f83afcafdc07132e802aff5c1ca54",
-   "subtitle": "1/f slope: equal energy in each octave.",
+   "subtitle": "Gentle background for long study sessions and writing.",
    "carrierHz": null,
    "beatHz": null,
    "toneKind": "color",
    "loopStartSec": 0.5,
-   "loopSec": 60
+   "loopSec": 60,
+   "use": "Long study · Writing",
+   "type": "Pink noise",
+   "icon": "wave",
+   "color": "#f4a6c8",
+   "bg": "linear-gradient(135deg,#ffdced 0%,#f3a8c9 100%)",
+   "fg": "#4a1f35"
   },
   {
    "id": "color-blue-glass",
-   "title": "Blue Glass",
+   "title": "Bright Mist",
    "artist": "Pure Focus",
    "composer": null,
    "energy": 3,
    "moods": [
     "bright",
-    "uplifting",
-    "binaural"
+    "uplifting"
    ],
    "licence": "CC0 1.0",
    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
@@ -3564,7 +3593,6 @@
    "sourceUrl": null,
    "pageUrl": "https://purefocus.me/frequency-lab.html",
    "isrc": null,
-   "genre": "Binaural",
    "file": "Binaural/color-blue-glass.m4a",
    "format": "m4a",
    "transcode": {
@@ -3576,35 +3604,40 @@
    "lufs": -18.7,
    "lra": 0.5,
    "truePeakDb": -9.5,
-   "gainDb": 0,
+   "gainDb": 2.7,
    "limited": false,
    "inSec": 0,
-   "outSec": 61.0,
+   "outSec": 61,
    "headFadeSec": 0,
    "tailFadeSec": 0,
-   "durationSec": 61.0,
+   "durationSec": 61,
    "sampleRate": 48000,
    "channels": 2,
    "bitrateKbps": 192,
    "bpm": null,
    "sha256": "0e2a8d07734ae7ec3df29a0d6e859546f900a5ae6d88ebf85f9e32e738bf6a83",
-   "subtitle": "Rising slope with more high-frequency energy.",
+   "subtitle": "Crisp texture for light tasks, brainstorming, and resets.",
    "carrierHz": null,
    "beatHz": null,
    "toneKind": "color",
    "loopStartSec": 0.5,
-   "loopSec": 60
+   "loopSec": 60,
+   "use": "Brainstorm · Light tasks",
+   "type": "Blue noise",
+   "icon": "wave",
+   "color": "#8ec5ff",
+   "bg": "linear-gradient(135deg,#ddf1ff 0%,#8fc6ff 100%)",
+   "fg": "#163a5c"
   },
   {
    "id": "color-brown-earth",
-   "title": "Brown Earth",
+   "title": "Cozy Cabin",
    "artist": "Pure Focus",
    "composer": null,
    "energy": 1,
    "moods": [
     "deep",
-    "night",
-    "binaural"
+    "night"
    ],
    "licence": "CC0 1.0",
    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
@@ -3612,7 +3645,6 @@
    "sourceUrl": null,
    "pageUrl": "https://purefocus.me/frequency-lab.html",
    "isrc": null,
-   "genre": "Binaural",
    "file": "Binaural/color-brown-earth.m4a",
    "format": "m4a",
    "transcode": {
@@ -3624,24 +3656,30 @@
    "lufs": -18.1,
    "lra": 1.1,
    "truePeakDb": -5.4,
-   "gainDb": 0,
+   "gainDb": 2.1,
    "limited": false,
    "inSec": 0,
-   "outSec": 61.0,
+   "outSec": 61,
    "headFadeSec": 0,
    "tailFadeSec": 0,
-   "durationSec": 61.0,
+   "durationSec": 61,
    "sampleRate": 48000,
    "channels": 2,
    "bitrateKbps": 192,
    "bpm": null,
    "sha256": "72d0d0658b6664bc69bd0d478ab50f39075d1ba463d15b3ca8ea74e47b842550",
-   "subtitle": "Steep falling slope: a low, warm bed.",
+   "subtitle": "Warm, deep sound for reading, writing, and calm focus.",
    "carrierHz": null,
    "beatHz": null,
    "toneKind": "color",
    "loopStartSec": 0.5,
-   "loopSec": 60
+   "loopSec": 60,
+   "use": "Deep reading · Writing",
+   "type": "Brown noise",
+   "icon": "wave",
+   "color": "#d2a07a",
+   "bg": "linear-gradient(135deg,#f0dcc8 0%,#c9966a 100%)",
+   "fg": "#40271a"
   }
  ]
 }

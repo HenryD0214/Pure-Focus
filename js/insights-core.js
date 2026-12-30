@@ -90,6 +90,7 @@ const InsightsCore = (() => {
       taskId: lower(s.taskID),
       ambience: s.ambience && s.ambience !== 'none' ? String(s.ambience) : null,
       music: s.music ? String(s.music) : null,
+      customTunes: (Array.isArray(s.customTunes) ? s.customTunes : []).map((c) => c && c.name).filter(Boolean).map(String),
       location: (() => {
         const locs = Array.isArray(s.locations) && s.locations.length ? s.locations : (s.location ? [s.location] : []);
         const first = locs.map((x) => String(x == null ? '' : x).trim()).find(Boolean);
@@ -470,7 +471,10 @@ const InsightsCore = (() => {
     const base = effectBase(sessions, nowMs);
     const val = {
       ambience: (d) => d.ambience || 'none',
-      music: (d) => (d.music ? (c.genreOf ? c.genreOf(d.music) : d.music) : 'none'),
+      music: (d) => {
+        const list = Array.from(new Set((d.music ? [d.music] : []).concat(d.customTunes)));
+        return list.length ? list.map((x) => (c.genreOf ? c.genreOf(x) : x)) : 'none';
+      },
       scene: (d) => d.sceneID,                                   // null when the session has no sceneID
       location: (d) => (Array.isArray(d.locations) && d.locations.length
         ? d.locations.map((x) => String(x).trim().toLowerCase()).filter(Boolean)

@@ -76,7 +76,7 @@ const Player = (() => {
     lock: () => svg('0 0 16 16', [{ tag: 'rect', x: '3.6', y: '7', width: '8.8', height: '6.4', rx: '1.8', stroke: 'currentColor', 'stroke-width': '1.4', fill: 'none' }, { d: 'M5.8 7V5.4a2.2 2.2 0 1 1 4.4 0V7', stroke: 'currentColor', 'stroke-width': '1.4', fill: 'none', ...ROUND }]),
   };
 
-  // Focus Tones sigils (matches js/tunes.js icon names).
+  // Focus Tones sigils (the `icon` names of music.json's tunes).
   const TUNE_ICONS = {
     headphones: () => svg('0 0 24 24', [
       { d: 'M4 13.5a8 8 0 0 1 16 0', stroke: 'currentColor', 'stroke-width': '1.8', fill: 'none', ...ROUND },
@@ -94,14 +94,15 @@ const Player = (() => {
     ]),
   };
 
+  // The current track when it is a tune (it has its own art and no end), else null.
   function tuneInfo() {
-    try { return (typeof Tunes !== 'undefined' && Tunes.nowPlaying) ? Tunes.nowPlaying() : null; } catch (_) { return null; }
+    const t = Audio.currentTrack();
+    if (!t || !t.tune) return null;
+    return Object.assign({ category: t.artist, paused: !Audio.isMusicPlaying(), loading: Audio.musicStatus().state === 'loading' }, t);
   }
   function tuneMeta(tune) {
-    return `${tune.category} · ${tune.loading ? 'loading…' : tune.paused ? 'paused' : 'looping'}`;
-  }
-  function stopTunes() {
-    try { if (typeof Tunes !== 'undefined' && Tunes.stop) Tunes.stop(); } catch (_) {}
+    const st = Audio.musicStatus().state;
+    return `${tune.category} · ${tune.loading ? 'loading…' : st === 'error' ? 'couldn’t play' : tune.paused ? 'paused' : 'looping'}`;
   }
 
   const S = () => { try { return Store.settings(); } catch (_) { return {}; } };
@@ -247,7 +248,7 @@ const Player = (() => {
 
     btn.addEventListener('click', () => (popover && popover.anchor === btn ? closeCard() : openCard(btn)));
     pp.addEventListener('click', () => playPause());
-    next.addEventListener('click', () => { stopTunes(); Audio.unlock(); Audio.nextMusic(); });
+    next.addEventListener('click', () => { Audio.unlock(); Audio.nextMusic(); });
     retry.addEventListener('click', () => { Audio.unlock(); Audio.retryMusic(); });
     renderDock(false);
   }
@@ -259,7 +260,7 @@ const Player = (() => {
     const st = Audio.musicStatus ? Audio.musicStatus() : { state: Audio.isMusicPlaying() ? 'playing' : 'idle', message: '' };
     const playing = tune ? !tune.paused : Audio.isMusicPlaying();
     const src = tune ? tune.category : sourceTitle();
-    // What the bar says: a playing Focus Tone, the track (artist · station), a chosen station
+    // What the bar says: a tune, the track (artist · station), a chosen station
     // before its first track, or — with music off — what ▶ will start.
     let l1, l2;
     if (tune) { l1 = tune.title; l2 = tuneMeta(tune); }
@@ -279,12 +280,12 @@ const Player = (() => {
     dock.seg.classList.toggle('is-playing', tune ? playing : (playing && st.state === 'playing'));
     const pp = dock.pp;
     const loading = tune ? tune.loading : st.state === 'loading';
-    const error = !tune && st.state === 'error';
+    const error = st.state === 'error';
     pp.classList.toggle('is-loading', loading);
     pp.classList.toggle('is-error', error);
     pp.classList.toggle('is-playing', playing && !loading);
-    const label = tune ? (loading ? `Loading ${tune.title}… (click to cancel)` : `${playing ? 'Pause' : 'Play'} ${tune.title}`)
-      : error ? 'Music couldn’t play — click to retry'
+    const label = error ? 'Music couldn’t play — click to retry'
+      : tune ? (loading ? `Loading ${tune.title}… (click to cancel)` : `${playing ? 'Pause' : 'Play'} ${tune.title}`)
         : loading ? 'Loading music… (click to cancel)'
           : playing ? 'Pause music' : (src ? `Play ${src}` : 'Play music (Flow station)');
     pp.setAttribute('aria-label', label);
@@ -293,7 +294,7 @@ const Player = (() => {
     dock.msg.hidden = !showMsg;
     dock.msgText.textContent = showMsg ? (st.message || (error ? 'Music couldn’t play.' : '')) : '';
     dock.retry.hidden = !error;
-    if (!t && !tuneInfo()) renderDockProgress(0);
+    renderDockProgress(t ? Audio.musicProgress() : 0);
   }
 
   function renderDockProgress(p) {
@@ -406,7 +407,7 @@ const Player = (() => {
 
     main.addEventListener('click', () => (popover && popover.anchor === pill.main ? closeCard() : openCard(pill.main)));
     pp.addEventListener('click', () => { Audio.unlock(); playPause(); });
-    next.addEventListener('click', () => { stopTunes(); Audio.nextMusic(); });
+    next.addEventListener('click', () => Audio.nextMusic());
     like.addEventListener('click', () => { const t = Audio.currentTrack(); if (t) Audio.like(t.id, !Audio.isLiked(t.id)); });
     renderPill(false);
   }
@@ -423,7 +424,7 @@ const Player = (() => {
     if (!pill) return;
     const t = Audio.currentTrack();
     const tune = tuneInfo();
-    const want = pillWanted() || !!tune;
+    const want = pillWanted();
     if (want && !pill.shown) {
       pill.shown = true;
       clearTimeout(pill.hideTimer);
@@ -441,8 +442,8 @@ const Player = (() => {
     } else if (!want) {
       pill.wrap.hidden = true;
     }
-    if (!t && !tune) return;
-    const title = tune ? tune.title : (t.title || 'Untitled');
+    if (!t) return;
+    const title = t.title || 'Untitled';
     const meta = tune ? tuneMeta(tune) : [t.artist, sourceTitle()].filter(Boolean).join(' · ');
     swapText(pill.text, [title, meta], animate);
     pill.main.setAttribute('aria-label', `Open player: ${title}${tune ? `, ${tune.category}` : (t.artist ? `, ${t.artist}` : '')}`);
@@ -517,7 +518,6 @@ const Player = (() => {
     transport.append(srcBtn, tc, vol);
 
     const stationsRow = el('div', 'pf-stations', { role: 'group', 'aria-label': 'Stations' });
-    const tuneHost = el('div', 'pf-tune-host');
 
     const foot = el('div', 'pf-card-foot');
     const upnext = el('span', 'pf-upnext');
@@ -526,18 +526,18 @@ const Player = (() => {
 
     const menu = el('div', 'pf-menu', { role: 'menu', hidden: true, 'aria-label': 'Music source' });
 
-    root.append(head, seek, transport, stationsRow, tuneHost, foot, menu);
+    root.append(head, seek, transport, stationsRow, foot, menu);
     host.appendChild(root);
 
     const c = { root, art, eq, titles, like, track, sfill, thumb, bubble, tEl, tRem, srcBtn, srcLabel, prev, pp, next, vr, stationsRow,
       upnext, credit, menu, dragging: false, chipsSig: '', embedded: !!o.embedded };
     cards.add(c);
-    try { if (typeof Tunes !== 'undefined' && Tunes.mount) Tunes.mount(tuneHost); } catch (_) {}
+    try { if (typeof Tunes !== 'undefined' && Tunes.mount) Tunes.mount(); } catch (_) {}
     attachEq(eq);
 
     pp.addEventListener('click', () => playPause());
-    prev.addEventListener('click', () => { stopTunes(); Audio.previousMusic(); });
-    next.addEventListener('click', () => { stopTunes(); Audio.nextMusic(); });
+    prev.addEventListener('click', () => Audio.previousMusic());
+    next.addEventListener('click', () => Audio.nextMusic());
     like.addEventListener('click', () => { const t = Audio.currentTrack(); if (t) Audio.like(t.id, !Audio.isLiked(t.id)); });
     ban.addEventListener('click', () => {
       const t = Audio.currentTrack();
@@ -568,12 +568,7 @@ const Player = (() => {
   }
 
   // ▶ / ❚❚ everywhere (dock, card): first click always plays — inside the gesture (Safari).
-  // If a Focus Tone is playing, pause/resume it instead of touching the music player,
-  // so pressing pause never starts a different (non focus) track.
   function playPause() {
-    try {
-      if (typeof Tunes !== 'undefined' && Tunes.togglePlay()) return;
-    } catch (_) {}
     Audio.unlock();
     if (!Audio.source()) Audio.setSource(defaultSource());
     Audio.toggleMusic();
@@ -589,14 +584,8 @@ const Player = (() => {
           return { id: `station:${s.id}`, title: s.title, sub: s.subtitle, icon: meta.icon || '', art: meta.art || [], premium: !!meta.premium };
         })
       : Audio.genres().map((g) => ({ id: g.name, title: g.title, sub: `${g.tracks.length} tracks`, icon: g.icon || '', art: g.art || [], premium: !!g.premium }));
-    // Replace the Binaural genre/station with the Tune Library (looping presets + custom generator).
-    const filtered = list.filter((x) => {
-      const id = String(x.id || '');
-      const title = String(x.title || '').toLowerCase();
-      return id !== 'Binaural' && id !== 'station:binaural' && !title.includes('binaural focus lab');
-    });
-    filtered.push({ id: 'tune', title: 'Focus Tones', sub: 'Looping focus sounds', icon: 'binaural', art: ['#7C6CF2', '#4EC7B5'], premium: false });
-    return filtered;
+    list.push({ id: 'tune', title: 'Focus Tones', sub: 'Looping focus sounds', icon: 'binaural', art: ['#7C6CF2', '#4EC7B5'], premium: false });
+    return list;
   }
 
   function lockedChip() {
@@ -644,7 +633,6 @@ const Player = (() => {
             } catch (_) {}
             return;
           }
-          try { if (typeof Tunes !== 'undefined') Tunes.stop(); } catch (_) {}
           Audio.unlock();
           Audio.setSource(s.id);
           if (!Audio.isMusicPlaying()) Audio.playMusic(null);
@@ -668,7 +656,6 @@ const Player = (() => {
   }
 
   function renderCard(c, animate) {
-    try { if (typeof Tunes !== 'undefined' && Tunes.syncVolumeFromApp) Tunes.syncVolumeFromApp(); } catch (_) {}
     const t = Audio.currentTrack();
     const tune = tuneInfo();
     const playing = tune ? !tune.paused : Audio.isMusicPlaying();
@@ -715,14 +702,15 @@ const Player = (() => {
   function renderCardProgress(c) {
     if (c.dragging) return;
     const d = Audio.musicDuration(), e = Audio.musicElapsed();
-    // A Focus Tone loops continuously until the session ends: show the bar full.
-    const p = tuneInfo() ? 1 : (d ? Math.min(1, e / d) : 0);
+    const loops = !!tuneInfo();
+    const p = Audio.musicProgress();
     c.sfill.style.transform = `scaleX(${p.toFixed(4)})`;
     c.thumb.style.left = `${(p * 100).toFixed(2)}%`;
     c.track.setAttribute('aria-valuenow', String(Math.round(p * 100)));
-    c.track.setAttribute('aria-valuetext', `${fmt(e)} of ${fmt(d)}`);
+    c.track.setAttribute('aria-valuetext', loops ? `Looping, played for ${fmt(e)}` : `${fmt(e)} of ${fmt(d)}`);
+    c.track.setAttribute('aria-disabled', String(loops));
     c.tEl.textContent = fmt(e);
-    c.tRem.textContent = `-${fmt(Math.max(0, d - e))}`;
+    c.tRem.textContent = loops ? 'Loops' : `-${fmt(Math.max(0, d - e))}`;
   }
 
   function wireSeek(c) {
@@ -735,7 +723,7 @@ const Player = (() => {
       c.bubble.textContent = fmt(f * d);
     };
     c.track.addEventListener('pointerdown', (e) => {
-      if (!Audio.currentTrack()) return;
+      if (!Audio.currentTrack() || tuneInfo()) return;
       c.dragging = true;
       c.root.classList.add('is-dragging');
       try { c.track.setPointerCapture(e.pointerId); } catch (_) {}
@@ -779,7 +767,7 @@ const Player = (() => {
     }
   }
 
-  // Source menu: 5 stations │ 9 genres with counts │ Off.
+  // Source menu: stations │ genres with counts │ the Tune Library │ Off.
   function toggleMenu(c) {
     if (!c.menu.hidden) { closeMenu(c, true); return; }
     c.menu.textContent = '';
@@ -804,6 +792,11 @@ const Player = (() => {
     }
     c.menu.appendChild(el('div', 'pf-menu-head', { text: 'Genres' }));
     Audio.genres().forEach((g) => add(g.name, g.title, g.tracks.length));
+    c.menu.appendChild(el('div', 'pf-menu-sep', { role: 'separator' }));
+    const tones = el('button', 'pf-menu-item', { type: 'button', role: 'menuitemradio', 'aria-checked': String(cur.startsWith('tune:')) });
+    tones.append(el('span', 'pf-menu-label', { text: 'Focus Tones…' }), el('span', 'pf-menu-count', { text: String(Audio.tunes().length) }));
+    tones.addEventListener('click', () => { closeMenu(c, true); Tunes.open(); });
+    c.menu.appendChild(tones);
     c.menu.appendChild(el('div', 'pf-menu-sep', { role: 'separator' }));
     add('', 'Off', null);
     c.menu.hidden = false;
@@ -881,6 +874,7 @@ const Player = (() => {
   }
   function onDocKey(e) {
     if (e.key === 'Escape' && popover) {
+      if (Tunes.isOpen()) return;                  // Escape closes the Tune Library first
       if (popover.wrap.querySelector('.pf-menu:not([hidden])')) return;
       e.preventDefault(); e.stopPropagation();
       const a = popover.anchor;
@@ -966,6 +960,7 @@ const Player = (() => {
       { label: '', options: [['', 'Off']] },
       { label: 'Stations', options: Audio.stations().map((x) => [`station:${x.id}`, x.title]) },
       { label: 'Genres', options: Audio.genres().map((g) => [g.name, `${g.title} · ${g.tracks.length}`]) },
+      { label: 'Focus Tones', options: Audio.tunes().map((t) => [`tune:${t.id}`, t.title]) },
     ];
   }
 
@@ -1072,7 +1067,7 @@ const Player = (() => {
     const set = (sel, v) => { if (document.activeElement !== sel && sel.value !== v) sel.value = v; };
     set(sc.alarmSel, s.selectedAlarm || 'bowl');
     set(sc.ambSel, s.selectedAmbience || 'none');
-    const sig = Audio.stations().length + ':' + Audio.genres().map((g) => g.name + g.tracks.length).join(',');
+    const sig = Audio.stations().length + ':' + Audio.genres().map((g) => g.name + g.tracks.length).join(',') + ':' + Audio.tunes().length;
     if (sig !== sc.musSig) {
       sc.musSig = sig;
       const fresh = selectFrom('snd-music', null, musicOptions());
@@ -1244,11 +1239,8 @@ const Player = (() => {
     } catch (err) { console.error('Player: Settings › Sounds failed', err); }
     try {
       Store.on('music', onMusic);
-      if (typeof Tunes !== 'undefined' && Tunes.onChange) Tunes.onChange(onMusic);
       Store.on('music:progress', (p) => {
-        // A Focus Tone loops continuously until the session ends: its progress bar
-        // stays full (no track duration to advance through).
-        const prog = tuneInfo() ? 1 : (p && Number.isFinite(p.progress) ? p.progress : Audio.musicProgress());
+        const prog = p && Number.isFinite(p.progress) ? p.progress : Audio.musicProgress();
         renderPillProgress(prog);
         renderDockProgress(prog);
         cards.forEach(renderCardProgress);

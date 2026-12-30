@@ -252,6 +252,7 @@ const Charts = (() => {
       height = null,
       ariaLabel = 'Bar chart',
       maxBars = 8,
+      fullLabels = false,    // never cut a label short: widen the label column, or on a narrow card put labels above the bars
     } = opts;
 
     container.textContent = '';
@@ -262,11 +263,17 @@ const Charts = (() => {
 
     const rows = data.slice(0, maxBars);
     const width = Math.max(260, container.clientWidth || 520);
-    const labelW = Math.min(148, Math.max(84, Math.round(width * 0.28)));
+    const normalW = Math.min(148, Math.max(84, Math.round(width * 0.28)));
+    const longest = fullLabels ? Math.max(...rows.map((d) => String(d.label).length)) * 7 + 16 : 0;
+    const stacked = longest > normalW && longest > width * 0.42;
+    const labelW = stacked ? 0 : Math.max(normalW, longest);
+    const textW = stacked ? width - 8 : labelW - 8;
     const valueW = 62;
     const hasSub = rows.some((d) => d.sublabel);   // optional muted second line under the label (v2)
-    const rowH = hasSub ? 40 : 30;
-    const barH = Math.min(MAX_BAR, rowH - 12);
+    const textH = stacked ? (hasSub ? 34 : 18) : 0;       // the lines above a stacked bar
+    const lineH = hasSub && !stacked ? 40 : 30;
+    const rowH = lineH + textH;
+    const barH = Math.min(MAX_BAR, lineH - 12);
     const padT = 6;
     const h = height || (rows.length * rowH + padT + 6);
     const plotW = Math.max(40, width - labelW - valueW - 12);
@@ -276,15 +283,16 @@ const Charts = (() => {
 
     rows.forEach((d, i) => {
       const y = padT + i * rowH;
-      const cy = y + rowH / 2;
+      const cy = y + textH + lineH / 2;
+      const labelY = stacked ? y + 13 : hasSub && d.sublabel ? cy - 2 : cy + 4;
       const w = max > 0 ? (d.value / max) * plotW : 0;
       const color = d.color || 'var(--series-1)';
 
-      svg.appendChild(text(clip(d.label, labelW - 8), {
-        class: 'cat-label', x: 0, y: hasSub && d.sublabel ? cy - 2 : cy + 4, fill: 'var(--text-secondary)',
+      svg.appendChild(text(clip(d.label, textW), {
+        class: 'cat-label', x: 0, y: labelY, fill: 'var(--text-secondary)',
       }));
       if (hasSub && d.sublabel) {
-        svg.appendChild(text(clip(d.sublabel, labelW - 8), { class: 'axis-text', x: 0, y: cy + 12 }));
+        svg.appendChild(text(clip(d.sublabel, textW), { class: 'axis-text', x: 0, y: labelY + 14 }));
       }
 
       // A faint track shows the scale behind each bar.
