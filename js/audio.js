@@ -947,6 +947,8 @@ const Audio = (() => {
   const MOVED_SOURCES = {
     Binaural: 'tune:binaural-alpha-10', 'station:binaural-focus': 'tune:binaural-alpha-10',
     'station:isochronic-pulse': 'tune:isochronic-alpha-8', 'station:color-tones': 'tune:color-pink-rain',
+    // Generated soundscapes retired when the others became real recordings.
+    'tune:scape-night-train': 'tune:scape-steady-rain', 'tune:scape-whispering-pines': 'tune:scape-forest-morning', 'tune:scape-starship-hum': 'tune:color-brown-earth',
   };
   function source() {
     const s = settings();
