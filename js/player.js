@@ -76,7 +76,7 @@ const Player = (() => {
     lock: () => svg('0 0 16 16', [{ tag: 'rect', x: '3.6', y: '7', width: '8.8', height: '6.4', rx: '1.8', stroke: 'currentColor', 'stroke-width': '1.4', fill: 'none' }, { d: 'M5.8 7V5.4a2.2 2.2 0 1 1 4.4 0V7', stroke: 'currentColor', 'stroke-width': '1.4', fill: 'none', ...ROUND }]),
   };
 
-  // Focus Tones sigils (the `icon` names of music.json's tunes).
+  // Focus Tones sigils (the `icon` names of music.json's tunes). Soundscapes have pictures: js/tune-art.js.
   const TUNE_ICONS = {
     headphones: () => svg('0 0 24 24', [
       { d: 'M4 13.5a8 8 0 0 1 16 0', stroke: 'currentColor', 'stroke-width': '1.8', fill: 'none', ...ROUND },
@@ -332,7 +332,7 @@ const Player = (() => {
     host.textContent = '';
     if (tune) {
       const glyph = TUNE_ICONS[name] || TUNE_ICONS.wave;
-      host.appendChild(glyph());
+      host.appendChild(TuneArt.draw(name) || glyph());
       art.style.setProperty('--pf-art-fg', tune.fg || '#fff');
     }
   }
