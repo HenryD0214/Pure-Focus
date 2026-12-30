@@ -28,7 +28,6 @@ CATALOGUE = MUSIC_DIR / "music.json"
 
 SAMPLE_RATE = 48_000
 DURATION = 60
-CROSSFADE = 2
 AAC_BITRATE = 80_000
 
 
@@ -51,11 +50,7 @@ TRACKS = [
     ("isochronic-alpha-8", "Alpha Pulse", "isochronic", 256, 8, 3, ["bright"], "Eight even pulses with no sharp clicks."),
     ("isochronic-beta-12", "Steady Signal", "isochronic", 320, 12, 4, ["uplifting"], "Twelve quick pulses for active work."),
     ("isochronic-gamma-40", "Fast Lane", "isochronic", 330, 40, 4, ["bright", "uplifting"], "Forty fast pulses with a gentle envelope."),
-    # Auditory color tones: spectral slopes, named by energy per hertz.
-    ("color-white-air", "White Air", "color", 0, 0, 2, ["bright"], "Flat spectrum: equal energy in each hertz slice."),
-    ("color-pink-rain", "Pink Rain", "color", 0, 0, 2, ["calm", "night"], "1/f slope: equal energy in each octave."),
-    ("color-blue-glass", "Blue Glass", "color", 0, 0, 3, ["bright", "uplifting"], "Rising slope with more high-frequency energy."),
-    ("color-brown-earth", "Brown Earth", "color", 0, 0, 1, ["deep", "night"], "Steep falling slope: a low, warm bed."),
+    # The color noise beds (Soundscapes) come from generate_soundscapes.py.
 ]
 
 STATION_META = {
@@ -97,26 +92,6 @@ NEW_STATIONS = [
 ]
 
 
-def loop_fade(data: np.ndarray, rate: int, seconds: int = CROSSFADE, keep: int | None = None) -> np.ndarray:
-    """Blend tail into head, then taper both edges to zero so the loop has no click."""
-    count = min(len(data) - 1, int(rate * seconds))
-    if count <= 1:
-        return data
-    x = np.linspace(1.0, 0.0, count, dtype=np.float64)
-    window = 0.5 - 0.5 * np.cos(np.pi * x)  # 1 → 0, Hann-shaped
-    data[:count] = data[:count] * (1 - window) + data[len(data) - count:] * window
-
-    # The crossfade alone leaves the first and last samples unrelated (noticeable
-    # on low-frequency beds). A 30 ms raised-cosine taper at each edge makes the
-    # join silent; it is too short to hear as a dip over a 60-second bed.
-    edge = int(rate * 0.03)
-    ramp = 0.5 - 0.5 * np.cos(np.pi * np.linspace(0.0, 1.0, edge, dtype=np.float64))
-    end = len(data) if keep is None else keep
-    data[:edge] *= ramp
-    data[end - edge:end] *= ramp[::-1]
-    return data
-
-
 def normalize(data: np.ndarray, peak: float = 0.72) -> np.ndarray:
     top = float(np.max(np.abs(data)))
     if top <= 0:
@@ -124,11 +99,10 @@ def normalize(data: np.ndarray, peak: float = 0.72) -> np.ndarray:
     return data * (peak / top)
 
 
-def render(track: tuple, seed: int) -> np.ndarray:
+def render(track: tuple) -> np.ndarray:
     track_id, _title, kind, carrier, beat, _energy, _moods, _subtitle = track
     n = SAMPLE_RATE * DURATION
     t = np.arange(n, dtype=np.float64) / SAMPLE_RATE
-    rng = np.random.default_rng(seed)
 
     if kind == "binaural":
         # A 60 s integer-cycle bed: the last sample runs straight into the first.
@@ -144,28 +118,6 @@ def render(track: tuple, seed: int) -> np.ndarray:
         carrier_wave = np.sin(2 * np.pi * carrier * t)
         harmonic = 0.18 * np.sin(2 * np.pi * carrier * 2 * t)
         mono = (carrier_wave + harmonic) * gate
-        return normalize(np.stack([mono, mono], axis=1))
-
-    if kind == "color":
-        extra = SAMPLE_RATE * CROSSFADE
-        raw = rng.normal(size=n + extra)
-        spectrum = np.fft.rfft(raw)
-        freqs = np.maximum(np.fft.rfftfreq(n + extra, 1 / SAMPLE_RATE), 1)
-        if "white" in track_id:
-            slope = np.ones_like(freqs)
-        elif "blue" in track_id:
-            slope = np.sqrt(freqs / 1000)
-        elif "brown" in track_id:
-            slope = 1 / freqs
-        else:  # pink / 1/f
-            slope = 1 / np.sqrt(freqs)
-        spectrum *= slope
-        spectrum[0] = 0
-        noise = np.fft.irfft(spectrum, n + extra)
-        noise = loop_fade(noise, SAMPLE_RATE, keep=n)
-        # Gentle one-cycle breath so a 60 s bed does not feel perfectly still.
-        breath = 0.88 + 0.12 * np.sin(2 * np.pi * t / DURATION)
-        mono = noise[:n] * breath
         return normalize(np.stack([mono, mono], axis=1))
 
     raise ValueError(f"unknown audio kind: {kind}")
@@ -198,7 +150,7 @@ def write_m4a(data: np.ndarray, wav_path: Path, out_path: Path) -> dict:
 
 def catalogue_entry(track: tuple, file_info: dict) -> dict:
     track_id, title, kind, carrier, beat, energy, moods, subtitle = track
-    label = "Binaural beats" if kind == "binaural" else "Isochronic tone" if kind == "isochronic" else "Auditory color tone"
+    label = "Binaural beats" if kind == "binaural" else "Isochronic tone"
     return {
         "id": track_id,
         "title": title,
@@ -252,16 +204,17 @@ def main() -> None:
     new_entries = []
     with tempfile.TemporaryDirectory(prefix="pf-frequency-") as tmp:
         wav_path = Path(tmp) / "bed.wav"
-        for index, track in enumerate(TRACKS):
+        for track in TRACKS:
             out_path = OUT_DIR / f"{track[0]}.m4a"
-            data = render(track, seed=1000 + index)
+            data = render(track)
             info = write_m4a(data, wav_path, out_path)
             wav_path.unlink(missing_ok=True)  # keep the temp directory small
             new_entries.append(catalogue_entry(track, info))
             print(f"{track[0]:24s} {info['bytes'] / 1024:7.1f} KB  {out_path.name}")
 
     # Keep the catalogue deterministic on repeated runs.
-    doc["tracks"] = [t for t in doc.get("tracks", []) if t.get("genre") != "Binaural"] + new_entries
+    soundscapes = [t for t in doc.get("tracks", []) if t.get("toneKind") == "color"]
+    doc["tracks"] = [t for t in doc.get("tracks", []) if t.get("genre") != "Binaural"] + new_entries + soundscapes
     genres = [g for g in doc.get("genres", []) if g.get("id") != "Binaural"]
     genres.append({
         "id": "Binaural",

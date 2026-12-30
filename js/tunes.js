@@ -306,21 +306,28 @@ const Tunes = (() => {
     try {
       const c = await resumeCtx();
       if (!c) throw new Error('No audio context');
-      const url = `assets/music/${p.file}`;
+      // The hash changes with the audio, so browsers never keep playing a replaced file.
+      const url = `assets/music/${p.file}${p.sha256 ? `?v=${p.sha256.slice(0, 8)}` : ''}`;
       const buf = await getBuffer(url);
       if (token !== loadToken || loadingId !== p.id) return;
       const src = c.createBufferSource();
       const gain = c.createGain();
       src.buffer = buf;
       src.loop = true;
-      const pad = Math.min(0.08, buf.duration * 0.03);
-      src.loopStart = pad;
-      src.loopEnd = Math.max(buf.duration - pad, buf.duration * 0.985);
+      if (p.loopSec > 0 && p.loopStartSec + p.loopSec <= buf.duration) {
+        // Soundscapes repeat exactly every loopSec, so this join is seamless.
+        src.loopStart = p.loopStartSec;
+        src.loopEnd = p.loopStartSec + p.loopSec;
+      } else {
+        const pad = Math.min(0.08, buf.duration * 0.03);
+        src.loopStart = pad;
+        src.loopEnd = Math.max(buf.duration - pad, buf.duration * 0.985);
+      }
       gain.gain.setValueAtTime(0.0001, c.currentTime);
       gain.gain.exponentialRampToValueAtTime(1, c.currentTime + Math.max(0.06, settings.fade));
       src.connect(gain);
       gain.connect(master);
-      src.start(0, pad > 0 ? 0 : 0);
+      src.start(0, src.loopStart);
       presetSource = src;
       presetGain = gain;
       playing = true;
@@ -459,7 +466,8 @@ const Tunes = (() => {
       bg: m.bg,
       fg: m.fg,
       color: m.color,
-      paused: !playing,
+      paused: isPaused(),
+      loading: !!loadingId,
     };
   }
 
@@ -774,6 +782,16 @@ const Tunes = (() => {
     }
   }
 
-  return { mount, open, close, toggle, stop, pause, resume, isPaused, isOpen, isPlaying: () => playing, nowPlaying, onChange, syncVolumeFromApp };
+  // The one play/pause action for every transport button. Returns false when no tune is
+  // selected, so the caller can control the music library instead.
+  function togglePlay() {
+    if (!current) return false;
+    if (loadingId) stop();          // pressed while loading: cancel
+    else if (playing) pause();
+    else resume();
+    return true;
+  }
+
+  return { mount, open, close, toggle, stop, pause, resume, togglePlay, isPaused, isOpen, isPlaying: () => playing, nowPlaying, onChange, syncVolumeFromApp };
 })();
 window.Tunes = Tunes;
