@@ -144,7 +144,7 @@ BEDS = [("color-white-air", "white"), ("color-pink-rain", "rain"),
 
 def main() -> None:
     doc = json.loads(CATALOGUE.read_text(encoding="utf-8"))
-    tracks = {t["id"]: t for t in doc["tracks"]}
+    tracks = {t["id"]: t for t in doc["tunes"]}
     pad = int(PAD * RATE)
     with tempfile.TemporaryDirectory(prefix="pf-soundscapes-") as tmp:
         wav = Path(tmp) / "bed.wav"
@@ -167,12 +167,12 @@ def main() -> None:
                               "cmd": f"scripts/generate_soundscapes.py (numpy synthesis → ffmpeg AAC-LC {BITRATE_K}k stereo)"},
                 "encoding": f"AAC-LC {BITRATE_K}k stereo", "bitrateKbps": BITRATE_K, "sampleRate": RATE,
                 "bytes": len(blob), "sha256": hashlib.sha256(blob).hexdigest(),
-                "lufs": m["lufs"], "lra": m["lra"], "truePeakDb": m["peak"],
+                "gainDb": round(-16 - m["lufs"], 1), "lufs": m["lufs"], "lra": m["lra"], "truePeakDb": m["peak"],
                 "durationSec": LOOP + 2 * PAD, "outSec": LOOP + 2 * PAD,
                 "loopStartSec": PAD, "loopSec": LOOP,
             })
             print(track_id, m, f"{len(blob) / 1000:.0f} kB")
-    total = sum(int(t.get("bytes") or 0) for t in doc["tracks"])
+    total = sum(int(t.get("bytes") or 0) for t in doc["tracks"] + doc["tunes"])
     doc["budget"]["estimatedBytes"] = doc["budget"]["actualBytes"] = total
     CATALOGUE.write_text(json.dumps(doc, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
 

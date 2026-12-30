@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
-"""Generate the Pure Focus Frequency Lab audio beds and add them to music.json.
+"""Render the Tune Library's binaural and isochronic presets and update music.json.
+
+Their names, descriptions and colours live in music.json (`tunes`); this only makes the audio.
 
 The files are original, deterministic syntheses made locally with Web-Audio-style
 DSP: no third-party samples and no download licence to manage.
@@ -51,44 +53,6 @@ TRACKS = [
     ("isochronic-beta-12", "Steady Signal", "isochronic", 320, 12, 4, ["uplifting"], "Twelve quick pulses for active work."),
     ("isochronic-gamma-40", "Fast Lane", "isochronic", 330, 40, 4, ["bright", "uplifting"], "Forty fast pulses with a gentle envelope."),
     # The color noise beds (Soundscapes) come from generate_soundscapes.py.
-]
-
-STATION_META = {
-    "deep-work": {"icon": "deep", "art": ["#3957a8", "#151f42"], "premium": False},
-    "flow": {"icon": "flow", "art": ["#d9744c", "#6339a8"], "premium": False},
-    "bright": {"icon": "bright", "art": ["#f0a63c", "#d94f83"], "premium": False},
-    "night-owl": {"icon": "night", "art": ["#294b78", "#0b1024"], "premium": False},
-    "classical-study": {"icon": "notes", "art": ["#c8a45e", "#6e274e"], "premium": False},
-}
-
-NEW_STATIONS = [
-    {
-        "id": "binaural-focus",
-        "title": "Binaural Focus",
-        "subtitle": "Stereo beats · headphones recommended",
-        "filter": {"genres": ["Binaural"], "moodsAny": ["binaural", "calm", "deep"]},
-        "icon": "binaural",
-        "art": ["#8b5cf6", "#22d3ee"],
-        "premium": True,
-    },
-    {
-        "id": "isochronic-pulse",
-        "title": "Isochronic Pulse",
-        "subtitle": "Even pulses, no vocals",
-        "filter": {"genres": ["Binaural"], "moodsAny": ["bright", "uplifting"]},
-        "icon": "pulse",
-        "art": ["#f97316", "#7c3aed"],
-        "premium": True,
-    },
-    {
-        "id": "color-tones",
-        "title": "Color Tones",
-        "subtitle": "White, pink, blue and brown beds",
-        "filter": {"genres": ["Binaural"], "moodsAny": ["night", "calm", "deep", "bright"]},
-        "icon": "prism",
-        "art": ["#d946ef", "#0ea5e9"],
-        "premium": True,
-    },
 ]
 
 
@@ -148,60 +112,13 @@ def write_m4a(data: np.ndarray, wav_path: Path, out_path: Path) -> dict:
     }
 
 
-def catalogue_entry(track: tuple, file_info: dict) -> dict:
-    track_id, title, kind, carrier, beat, energy, moods, subtitle = track
-    label = "Binaural beats" if kind == "binaural" else "Isochronic tone"
-    return {
-        "id": track_id,
-        "title": title,
-        "artist": "Pure Focus",
-        "composer": None,
-        "energy": energy,
-        "moods": moods + ["binaural"],
-        "licence": "CC0 1.0",
-        "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-        "credit": f"Original {label.lower()} generated for Pure Focus Frequency Lab · CC0 1.0",
-        "sourceUrl": None,
-        "pageUrl": "https://purefocus.me/frequency-lab.html",
-        "isrc": None,
-        "genre": "Binaural",
-        "file": f"Binaural/{track_id}.m4a",
-        "format": "m4a",
-        "transcode": {
-            "from": "generated WAV",
-            "cmd": "scripts/generate_frequency_audio.py (numpy synthesis → afconvert AAC-LC 80k stereo)",
-        },
-        "encoding": "AAC-LC 80k stereo",
-        "bytes": file_info["bytes"],
-        "lufs": None,
-        "lra": None,
-        "truePeakDb": None,
-        "gainDb": 0,
-        "limited": False,
-        "inSec": 0,
-        "outSec": DURATION,
-        "headFadeSec": 0,
-        "tailFadeSec": 0,
-        "durationSec": DURATION,
-        "sampleRate": SAMPLE_RATE,
-        "channels": 2,
-        "bitrateKbps": AAC_BITRATE // 1000,
-        "bpm": beat or None,
-        "sha256": file_info["sha256"],
-        "subtitle": subtitle,
-        "carrierHz": carrier or None,
-        "beatHz": beat or None,
-        "toneKind": kind,
-    }
-
-
 def main() -> None:
     if not shutil.which("afconvert"):
         raise SystemExit("afconvert is required (install Xcode command line tools)")
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     doc = json.loads(CATALOGUE.read_text(encoding="utf-8"))
 
-    new_entries = []
+    tunes = {t["id"]: t for t in doc["tunes"]}
     with tempfile.TemporaryDirectory(prefix="pf-frequency-") as tmp:
         wav_path = Path(tmp) / "bed.wav"
         for track in TRACKS:
@@ -209,40 +126,18 @@ def main() -> None:
             data = render(track)
             info = write_m4a(data, wav_path, out_path)
             wav_path.unlink(missing_ok=True)  # keep the temp directory small
-            new_entries.append(catalogue_entry(track, info))
+            tunes[track[0]].update({
+                "bytes": info["bytes"], "sha256": info["sha256"], "durationSec": DURATION, "outSec": DURATION,
+                "carrierHz": track[3], "beatHz": track[4],
+                # Integer cycles, so any whole number of seconds loops without a seam.
+                "loopStartSec": 1, "loopSec": DURATION - 2,
+            })
             print(f"{track[0]:24s} {info['bytes'] / 1024:7.1f} KB  {out_path.name}")
 
-    # Keep the catalogue deterministic on repeated runs.
-    soundscapes = [t for t in doc.get("tracks", []) if t.get("toneKind") == "color"]
-    doc["tracks"] = [t for t in doc.get("tracks", []) if t.get("genre") != "Binaural"] + new_entries + soundscapes
-    genres = [g for g in doc.get("genres", []) if g.get("id") != "Binaural"]
-    genres.append({
-        "id": "Binaural",
-        "title": "Binaural Focus Lab",
-        "crossfadeSec": 6,
-        "trimDb": -1.5,
-        "art": ["#8b5cf6", "#22d3ee"],
-        "symbol": "waveform.path.ecg",
-        "icon": "binaural",
-        "premium": True,
-    })
-    doc["genres"] = genres
-
-    stations = doc.get("stations", [])
-    for station in stations:
-        meta = STATION_META.get(station.get("id"))
-        if meta:
-            station.update(meta)
-    doc["stations"] = [s for s in stations if s.get("id") not in {n["id"] for n in NEW_STATIONS}] + NEW_STATIONS
-
-    doc["version"] = 3
-    doc["generated"] = "2026-11-29"
-    total = sum(int(t.get("bytes") or 0) for t in doc["tracks"])
-    doc.setdefault("budget", {})["maxBytes"] = 280_000_000
-    doc["budget"]["estimatedBytes"] = total
-    doc["budget"]["actualBytes"] = total
+    total = sum(int(t.get("bytes") or 0) for t in doc["tracks"] + doc["tunes"])
+    doc.setdefault("budget", {})["estimatedBytes"] = doc["budget"]["actualBytes"] = total
     CATALOGUE.write_text(json.dumps(doc, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
-    print(f"\nUpdated {CATALOGUE.relative_to(ROOT)}: {len(doc['tracks'])} tracks, {total / 1_000_000:.1f} MB total")
+    print(f"\nUpdated {CATALOGUE.relative_to(ROOT)}: {len(doc['tunes'])} tunes, {total / 1_000_000:.1f} MB total")
 
 
 if __name__ == "__main__":

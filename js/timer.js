@@ -169,19 +169,10 @@ const Timer = (() => {
     Audio.startTicking();
     if (mode === 'focus') {
       Audio.startAmbience();
-      // An active Focus Tone is the session music — don't start the music library on top of it.
-      if (!focusTuneActive()) Audio.playMusic(null);
+      Audio.playMusic(null);
     }
     loop();
     render();
-  }
-
-  // True when a Focus Tone is the active sound. Focus Tones play through Web Audio and
-  // must keep the focus session's music — starting the music library on top of (or instead
-  // of) an active tune would swap the study sound for a library track.
-  function focusTuneActive() {
-    try { return typeof Tunes !== 'undefined' && Tunes.isPlaying && (Tunes.isPlaying() || (Tunes.isPaused && Tunes.isPaused())); }
-    catch (_) { return false; }
   }
 
   /* pause() — or pause({rewind}): after pausing, move `rewind` seconds of
@@ -770,57 +761,18 @@ const Timer = (() => {
     box.hidden = false;
   }
 
-  function tuneNow() {
-    try { return typeof Tunes !== 'undefined' && Tunes.nowPlaying ? Tunes.nowPlaying() : null; } catch (_) { return null; } }
-  // Effective "sound is on" state for the now-playing button: a Focus Tone counts as
-  // playing/paused even though Audio.isMusicPlaying() only covers the <audio> decks.
-  function playingNow() {
-    const tune = tuneNow();
-    if (tune) return !tune.paused;
-    return !!Audio.isMusicPlaying();
-  }
-  // Paint the now-playing seek bar full (100%) while a Focus Tone is active: tones loop
-  // continuously until the session ends, so there is no track duration to progress through.
-  // The bar is full whether it is playing or paused — it is continuous either way — but the
-  // play/pause state reflects reality.
-  function paintTuneProgress() {
-    const seek = $('#np-seek');
-    if (!seek) return;
-    const playing = !!(Tunes && Tunes.isPlaying && Tunes.isPlaying());
-    $('#np-seek-fill').style.width = '100%';
-    $('#np-seek-thumb').style.left = '100%';
-    seek.setAttribute('aria-valuenow', '100');
-    seek.setAttribute('aria-valuetext', playing
-      ? 'Continuous — plays until the session ends'
-      : 'Paused — continuous until the session resumes');
-    $('#np-elapsed').textContent = '0:00';
-    $('#np-duration').textContent = '0:00';
-    $('#np-play').setAttribute('aria-pressed', String(playing));
-    document.body.classList.toggle('music-playing', playing);
-  }
   function renderNowPlaying() {
     const bar = $('#now-playing');
     const track = Audio.currentTrack();
-    const tune = tuneNow();
-    if (!track && !tune) {
+    if (!track) {
       bar.hidden = true;
       document.body.classList.remove('music-playing');
       $('#np-play').setAttribute('aria-pressed', 'false');
       return;
     }
     bar.hidden = false;
-    const playing = Audio.isMusicPlaying() || !!(tune && Tunes.isPlaying());
-    document.body.classList.toggle('music-playing', playing);
-    $('#np-play').setAttribute('aria-pressed', String(playing));
-    if (tune) {
-      $('#np-title').textContent = tune.title;
-      $('#np-meta').textContent = (tune.paused ? `${tune.category} · paused` : `${tune.category} · looping`);
-      paintTuneProgress();
-    } else {
-      $('#np-title').textContent = track.title;
-      $('#np-meta').textContent = track.artist ? `${track.artist} · ${track.genre}` : track.genre;
-      document.body.classList.toggle('music-playing', Audio.isMusicPlaying());
-    }
+    $('#np-title').textContent = track.title;
+    $('#np-meta').textContent = Settings.trackMeta(track);
     renderNowPlayingProgress();
   }
 
@@ -836,26 +788,22 @@ const Timer = (() => {
      poll keeps the bar honest through seeks and tab throttling. */
   function renderNowPlayingProgress(info) {
     const track = Audio.currentTrack();
-    const tune = tuneNow();
-    if (!track && !tune) return;
-    if (tune) { paintTuneProgress(); return; }
+    if (!track) return;
     const elapsed = info ? info.elapsed : Audio.musicElapsed();
     const duration = info ? info.duration : Audio.musicDuration();
-    const progress = duration > 0 ? Math.min(1, elapsed / duration) : 0;
+    const progress = info ? info.progress : Audio.musicProgress();
 
     $('#np-elapsed').textContent = fmtClock(elapsed);
-    $('#np-duration').textContent = fmtClock(duration);
+    $('#np-duration').textContent = track.tune ? 'Loops' : fmtClock(duration);
 
     const seek = $('#np-seek');
     const pct = progress * 100;
     $('#np-seek-fill').style.width = `${pct}%`;
     $('#np-seek-thumb').style.left = `${pct}%`;
     seek.setAttribute('aria-valuenow', String(Math.round(pct)));
-    seek.setAttribute('aria-valuetext', `${fmtClock(elapsed)} of ${fmtClock(duration)}`);
-    document.body.classList.toggle('music-playing', Audio.isMusicPlaying() || !!(tune && Tunes.isPlaying()));
-    // A Focus Tone plays through Web Audio, so Audio.isMusicPlaying() is false even while
-    // it is on — drive the button from the effective state so it never sticks on pause.
-    $('#np-play').setAttribute('aria-pressed', String(playingNow()));
+    seek.setAttribute('aria-valuetext', track.tune ? `Looping, played for ${fmtClock(elapsed)}` : `${fmtClock(elapsed)} of ${fmtClock(duration)}`);
+    document.body.classList.toggle('music-playing', Audio.isMusicPlaying());
+    $('#np-play').setAttribute('aria-pressed', String(Audio.isMusicPlaying()));
   }
 
   function refreshNowPlaying() { renderNowPlaying(); }
