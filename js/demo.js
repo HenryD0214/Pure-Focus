@@ -31,18 +31,21 @@ const Demo = (() => {
   const SCENES = new Set(['', 'rainy-window', 'misty-forest', 'fireplace']);
   const PARTS = { track: TRACKS, tune: TUNES, scene: SCENES };
 
+  /* What the sign-up window says, by what the person reached for: title, lead, button, and the
+     screenshot beside it (assets/screens/app-<pic>-<scheme>.webp). Say what they get and why it is
+     worth having, never what the demo lacks. All of it must be true of a free account, not Pro. */
   const TOPICS = {
-    account: ['Keep your focus going.', 'A free account saves your tasks and sessions and brings them to every device.'],
-    reports: ['See your focus report.', 'Your sessions are already counted. Sign up free to see your days, streak and type of work.'],
-    settings: ['Make it yours.', 'Alarms, sounds, the look of the app and more come with a free account.'],
-    music: ['Get more music.', 'The demo has one track in each genre. A free account has 28.'],
-    tunes: ['Get every Focus Tone.', 'A free account opens all the beats, pulses and soundscapes, and lets you make your own.'],
-    scenes: ['Open every scene.', 'A free account includes all the backgrounds.'],
-    guard: ['Stay on task.', 'Focus Guard checks in when you drift away. It comes with a free account.'],
-    rewards: ['Make your focus count.', 'Streaks, levels, daily quests and friends come with a free account.'],
-    calendar: ['Connect your calendars.', 'Bring in Google, Canvas and other calendars with a free account.'],
-    session: ['Keep this session.', 'Sign up free and the focus time you just finished comes with you.'],
-    pro: ['Start with a free account.', 'Focus Pro is tied to your account, so sign up free first.'],
+    account: ['Make every session count.', 'Build a streak, level up and pick up where you left off on any device.', 'Create my free account', 'streak'],
+    reports: ['See what your focus adds up to.', 'Watch your hours grow day by day, and see which work gets your time.', 'Show me my report', 'reports'],
+    settings: ['Make it feel like yours.', 'Choose your sounds and alarm, go light or dark, and set up the app the way you like to work.', 'Set up my space', 'timer'],
+    music: ['Find the sound that keeps you going.', 'Get more lo-fi, jazz, piano and ambient music, picked to stay in the background while you work.', 'Unlock more music', 'timer'],
+    tunes: ['Find your focus sound.', 'Play every beat, pulse and soundscape, or mix a tone that is all your own.', 'Unlock every sound', 'timer'],
+    scenes: ['Work somewhere beautiful.', 'Study under the northern lights, by the sea or above the clouds. Every scene is yours, free.', 'Unlock every scene', 'timer'],
+    guard: ['Catch yourself before you drift.', 'Focus Guard gives you a gentle nudge when your attention wanders, so one quick check doesn’t become twenty minutes.', 'Turn on Focus Guard', 'timer'],
+    rewards: ['Turn studying into a streak.', 'Earn XP, finish daily quests, level up and see how you compare with friends.', 'Start my streak', 'streak'],
+    calendar: ['See your whole week in one place.', 'Bring in Canvas, Google and your other calendars, and plan focus time around your classes.', 'Connect my calendar', 'calendar'],
+    session: ['Don’t let that session go to waste.', 'Save it to your account, start your streak and watch your focus time grow.', 'Save my session', 'streak'],
+    pro: ['Your best focus starts here.', 'Create your free account first. You can add Focus Pro to it whenever you’re ready.', 'Create my free account', 'reports'],
   };
 
   const LOCK = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="10" rx="2.6" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M8.4 10V7.6a3.6 3.6 0 0 1 7.2 0V10" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>';
@@ -53,8 +56,8 @@ const Demo = (() => {
 
   function ask(topic) {
     if (!active) return;
-    const [title, lead] = TOPICS[topic] || TOPICS.account;
-    if (typeof AuthGate !== 'undefined' && AuthGate.ask) AuthGate.ask(title, lead);
+    const [title, lead, cta, pic] = TOPICS[topic] || TOPICS.account;
+    if (typeof AuthGate !== 'undefined' && AuthGate.ask) AuthGate.ask({ title, lead, cta, pic });
   }
 
   function el(tag, cls, text) {
@@ -63,8 +66,8 @@ const Demo = (() => {
     if (text != null) n.textContent = text;
     return n;
   }
-  function signUpButton(topic, cls) {
-    const b = el('button', cls || 'btn btn-primary', 'Sign up free');
+  function signUpButton(topic, cls, label) {
+    const b = el('button', cls || 'btn btn-primary', label || TOPICS[topic][2]);
     b.type = 'button';
     b.addEventListener('click', (e) => { e.stopPropagation(); ask(topic); });
     return b;
@@ -75,19 +78,37 @@ const Demo = (() => {
   const added = [];
   function add(node, place) { place(node); added.push(node); return node; }
 
+  const focusSessions = () => Store.sessions().filter((s) => s.mode === 'focus');
+  const minutesOf = (list) => Math.round(list.reduce((n, s) => n + s.minutes, 0));
+  const span = (min) => (min >= 60 ? `${Math.floor(min / 60)} h${min % 60 ? ` ${min % 60} min` : ''}` : `${min} min`);
+
+  // The sidebar card talks about what they have already done, once there is something to keep.
+  let sideText = null;
+  function syncSide() {
+    if (!active || !sideText) return;
+    const min = minutesOf(focusSessions());
+    const tasks = Store.tasks().length;
+    const [title, text] = min > 0
+      ? [`${span(min)} focused. Keep it!`, 'So far it’s saved only in this browser. Create a free account and start your streak.']
+      : tasks > 0
+        ? ['Nice, you’ve got a plan', 'So far it’s saved only in this browser. Create a free account and take it anywhere.']
+        : ['Your focus, all in one place', 'Get every scene, more music, streaks and your calendars. It’s free.'];
+    sideText.title.textContent = title;
+    sideText.text.textContent = text;
+  }
   function sideCard() {
     const goal = document.getElementById('side-goal-root');
     if (!goal) return;
     const c = el('div', 'demo-side');
-    c.append(el('strong', '', 'You’re using the demo'),
-      el('p', '', 'Your tasks are saved in this browser only. A free account keeps them everywhere.'),
-      signUpButton('account', 'btn btn-primary btn-sm'));
+    sideText = { title: el('strong'), text: el('p') };
+    c.append(sideText.title, sideText.text, signUpButton('account', 'btn btn-primary btn-sm', 'Create free account'));
     add(c, (n) => goal.before(n));
+    syncSide();
   }
 
   // The sidebar is a drawer on small screens, so the reminder needs its own place there.
   function topPill() {
-    const b = signUpButton('account', 'btn btn-primary btn-sm demo-pill');
+    const b = signUpButton('account', 'btn btn-primary btn-sm demo-pill', 'Create free account');
     add(b, (n) => document.body.append(n));
   }
 
@@ -96,7 +117,7 @@ const Demo = (() => {
   function sessionDone() {
     if (!active) return;
     closeDone();
-    const list = Store.sessions().filter((s) => s.mode === 'focus');
+    const list = focusSessions();
     const last = list.reduce((a, b) => (!a || new Date(b.end) > new Date(a.end) ? b : a), null);
     const min = last ? Math.max(1, Math.round(last.minutes)) : 0;
     const c = el('section', 'demo-done');
@@ -107,9 +128,11 @@ const Demo = (() => {
       closeDone();
       if (!Timer.isRunning() && Timer.mode() !== 'focus') Timer.start();
     });
-    c.append(el('h2', '', min ? `${min} ${min === 1 ? 'minute' : 'minutes'} done` : 'Session done'),
-      el('p', '', 'Sign up free to keep this session, start a streak and see your focus report.'),
-      signUpButton('session'), later);
+    c.append(el('h2', '', min ? `Nice work! ${min} ${min === 1 ? 'minute' : 'minutes'} focused.` : 'Nice work!'),
+      el('p', '', list.length > 1
+        ? `You’re on a roll: ${list.length} sessions so far. Save them all and watch your progress build.`
+        : 'Save it, start your first streak and earn XP for the work you just did.'),
+      signUpButton('session'), el('span', 'demo-fine', 'Free. No card needed.'), later);
     // Over the ring only: the session's rating and check-in stay in reach below it.
     (document.querySelector('#view-focus .timer-card') || document.body).append(c);
     doneCard = c;
@@ -126,10 +149,11 @@ const Demo = (() => {
     const ic = el('span', 'pf-lock-ic');
     ic.innerHTML = LOCK;
     const text = el('p', '', desc);
-    card.append(ic, el('h2', '', title), text, signUpButton(topic));
+    const head = el('h2', '', title);
+    card.append(ic, head, text, signUpButton(topic), el('span', 'demo-fine', 'Free. No card needed.'));
     layer.append(card);
     host.append(layer);
-    return { text, undo() {
+    return { head, text, undo() {
       layer.remove();
       host.classList.remove('demo-host');
       nodes.forEach((n) => { n.classList.remove('demo-blur'); n.inert = false; });
@@ -137,30 +161,29 @@ const Demo = (() => {
   }
 
   const undo = [];
-  let reportText = null;
+  let report = null;
   function syncReport() {
-    if (!active || !reportText) return;
+    if (!active || !report) return;
     const weekAgo = Date.now() - 7 * 864e5;
-    const min = Math.round(Store.sessions().filter((s) => s.mode === 'focus' && new Date(s.end) > weekAgo)
-      .reduce((n, s) => n + s.minutes, 0));
-    const time = min >= 60 ? `${Math.floor(min / 60)} h${min % 60 ? ` ${min % 60} min` : ''}` : `${min} min`;
-    reportText.textContent = min
-      ? `You focused for ${time} in the last 7 days. Sign up free to see your days, streak and type of work.`
-      : 'Finish a focus session and it is counted here. Sign up free to see your days, streak and type of work.';
+    const min = minutesOf(focusSessions().filter((s) => new Date(s.end) > weekAgo));
+    report.head.textContent = min ? `You focused for ${span(min)} this week` : 'See your focus add up';
+    report.text.textContent = min
+      ? 'Your report is ready. See your days, your streak and where your time went.'
+      : 'Every session builds your report: your days, your streak and where your time goes.';
   }
 
   function lockPages() {
     const reports = document.getElementById('view-reports');
     if (reports) {
-      const l = lock(reports, Array.from(reports.children), 'reports', 'Your focus report', '');
-      l.undo && undo.push(l.undo);
-      reportText = l.text;
+      const l = lock(reports, Array.from(reports.children), 'reports', '', '');
+      undo.push(l.undo);
+      report = l;
       syncReport();
     }
     const groups = Array.from(document.querySelectorAll('#view-settings .settings-group:not([data-group="timer"])'));
     const first = groups.find((g) => !g.hidden);
     if (first) {
-      undo.push(lock(first, Array.from(first.children), 'settings', 'Make it yours', 'Sounds, the look of the app, Focus Guard and calendar connections come with a free account.').undo);
+      undo.push(lock(first, Array.from(first.children), 'settings', 'Make it feel like yours', 'Pick your sounds and alarm, go light or dark, connect your calendars and let Focus Guard keep you on track.').undo);
       groups.filter((g) => g !== first).forEach((g) => {
         g.classList.add('demo-blur'); g.inert = true;
         undo.push(() => { g.classList.remove('demo-blur'); g.inert = false; });
@@ -196,7 +219,7 @@ const Demo = (() => {
     lockPages();
     document.addEventListener('click', onClick, true);
     Store.on('focus:completed', sessionDone);
-    Store.on('change', syncReport);
+    Store.on('change', () => { syncReport(); syncSide(); });
     Timer.on('start', closeDone);
   }
 
@@ -208,7 +231,7 @@ const Demo = (() => {
     closeDone();
     added.forEach((n) => n.remove());
     undo.forEach((fn) => fn());
-    reportText = null;
+    report = null; sideText = null;
     for (const fn of Array.from(listeners)) { try { fn(); } catch (err) { console.error('Demo listener failed', err); } }
   }
 

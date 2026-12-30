@@ -20,8 +20,8 @@ var back=/[?&](code|error|error_code|token_hash)=/.test(location.search)||/(acce
 if(!known){r.classList.add('pf-demo');if(back)r.dataset.authReturn='1';return;}
 r.classList.add('auth-locked');
 try{var m=window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)');r.dataset.theme=(m&&m.matches)?'light':'dark';}catch(e){}})(document.documentElement);</script>
-<link rel="stylesheet" href="css/auth-gate.css?v=12300100">
-<link rel="stylesheet" href="css/demo.css?v=12300100">
+<link rel="stylesheet" href="css/auth-gate.css?v=12310100">
+<link rel="stylesheet" href="css/demo.css?v=12310100">
 <link rel="stylesheet" href="css/pro-modal.css?v=10318000">
 <link rel="stylesheet" href="css/themes.css?v=10211152">
 <link rel="stylesheet" href="styles.css?v=11041002">
@@ -111,6 +111,17 @@ try{var m=window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)');
           <button class="auth-switch" id="auth-switch" type="button">Create an account</button>
         </p>
       </div>
+
+      <aside class="auth-perks" id="auth-perks" aria-label="What you get with a free account" hidden>
+        <img class="auth-pic" id="auth-pic" alt="" decoding="async">
+        <ul>
+          <li>Streaks, XP and daily quests that make you want to come back</li>
+          <li>Every scene, every focus sound and more music</li>
+          <li>Reports that show your hard work adding up</li>
+          <li>Your calendars, tasks and sessions on every device</li>
+        </ul>
+        <p>Free for as long as you like. No ads. No card needed.</p>
+      </aside>
 
       <p class="auth-note">
         <svg viewBox="0 0 20 20" aria-hidden="true">
@@ -903,7 +914,7 @@ try{var m=window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)');
 <script src="js/premium-gate.js?v=10318000"></script>
 <script src="js/themes.js?v=10211152"></script>
 <script src="js/profile.js?v=10211152"></script>
-<script src="js/demo.js?v=12300100"></script>
+<script src="js/demo.js?v=12310100"></script>
 <script src="js/store.js?v=11051003"></script>
 <script src="js/engagement.js?v=11041001"></script>
 <script src="js/calendar-migrate.js?v=10211152"></script>
@@ -920,10 +931,10 @@ try{var m=window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)');
 <script src="js/settings.js?v=12300003"></script>
 <script src="js/canvas-api.js?v=12301000"></script>
 <script src="js/ics.js?v=10302145"></script>
-<script src="js/scenes.js?v=12301100"></script>
+<script src="js/scenes.js?v=12310100"></script>
 <script src="js/tune-art.js?v=12300005"></script>
-<script src="js/player.js?v=12301200"></script>
-<script src="js/tunes.js?v=12301200"></script>
+<script src="js/player.js?v=12310100"></script>
+<script src="js/tunes.js?v=12310100"></script>
 <script src="js/rewards.js?v=10302145"></script>
 <script src="js/friends.js?v=12300100"></script>
 <script src="js/cloud-ui.js?v=12300100"></script>
@@ -944,7 +955,7 @@ try{var m=window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)');
 <script src="js/declutter.js?v=10271700"></script>
 <script src="js/shell.js?v=10310900"></script>
 <script src="js/pro-modal.js?v=10318000"></script>
-<script src="js/auth-gate.js?v=12300100"></script>
+<script src="js/auth-gate.js?v=12310100"></script>
 <script src="js/app.js?v=12300100"></script>
 </body>
 </html>
