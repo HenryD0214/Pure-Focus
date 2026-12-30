@@ -195,9 +195,11 @@ const Audio = (() => {
 
   function applyPlanFilter() {
     if (!allTracks.length) { catalogue = []; return; }
-    const locked = typeof Plan !== 'undefined' && !Plan.loading && !Plan.isPremium;
+    const locked = (typeof Demo !== 'undefined' && Demo.on()) || (typeof Plan !== 'undefined' && !Plan.loading && !Plan.isPremium);
+    // The demo (js/demo.js) has one of the free tracks per genre.
+    const free = FREE_TRACKS.filter((id) => typeof Demo === 'undefined' || Demo.allows('track', id));
     catalogue = locked
-      ? allTracks.filter((t) => FREE_TRACKS.includes(t.id)).map(freeTrack)
+      ? allTracks.filter((t) => free.includes(t.id)).map(freeTrack)
       : allTracks.slice();
   }
 
@@ -1165,6 +1167,7 @@ const Audio = (() => {
   function playTune(id, fadeSec) {
     const t = tuneById(id);
     if (!t) return;
+    if (typeof Demo !== 'undefined' && !Demo.allows('tune', t.id)) { Demo.ask('tunes'); return; }
     M.tuneFade = fadeSec > 0 ? fadeSec : 0;
     setSource(`tune:${t.id}`);
     M.tuneFade = 0;
@@ -2364,6 +2367,7 @@ const Audio = (() => {
   if (typeof Plan !== 'undefined' && Plan.onChange) {
     Plan.onChange(() => { if (!loaded) return; applyPlanFilter(); emit('music', musicPayload()); });
   }
+  if (typeof Demo !== 'undefined') Demo.onChange(() => { if (loaded) { applyPlanFilter(); emit('music', musicPayload()); } });
 
   return {
     // v2 (v2-sound §5.7)

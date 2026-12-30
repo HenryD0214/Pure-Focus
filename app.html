@@ -11,12 +11,17 @@
 addEventListener('error',function(e){var t=e.target;if(!t||t.tagName!=='SCRIPT'||!t.src||t.src.indexOf(location.origin)!==0)return;try{var n=Date.now(),l=+sessionStorage.getItem('pf.reloadedForScript')||0;if(n-l<30000)return;sessionStorage.setItem('pf.reloadedForScript',String(n));location.reload();}catch(_){}},true);</script>
 <script>/* Early paint (v2-themes §8.1.3): theme + scheme before the CSS paints. Settings.applyTheme() corrects it on init. */
 try{var d=JSON.parse(localStorage.getItem('purefocus.v1')||'{}').settings||{};var r=document.documentElement;r.dataset.pfTheme=d.themeID||'ember';var s=d.colorScheme||'system';if(s==='system')s=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';r.dataset.theme=s;r.dataset.schemePref=s;r.dataset.view='focus';var t=localStorage.getItem('purefocus.ui.sceneTone'),hv=(location.hash||'').slice(1);if(t)r.dataset.sceneTone=t;if(s==='light'&&t==='dark'&&(!hv||hv==='focus')){r.dataset.theme='dark';r.classList.add('scene-adapt');}if(localStorage.getItem('purefocus.ui.sidebar')==='collapsed')r.classList.add('sb-collapsed');if(localStorage.getItem('purefocus.ui.tasksPanel')==='collapsed')r.classList.add('tasks-collapsed');}catch(e){document.documentElement.dataset.pfTheme='ember';}</script>
-<script>/* Accounts are required: keep the app hidden until the gate has checked for a session.
-   The sign-in screen always follows the OS scheme; AuthGate restores the saved
-   theme once a session is confirmed. */
-document.documentElement.classList.add('auth-locked');
-try{var m=window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)');document.documentElement.dataset.theme=(m&&m.matches)?'light':'dark';}catch(e){}</script>
-<link rel="stylesheet" href="css/auth-gate.css?v=10311800">
+<script>/* A browser that has never held an account opens the demo (js/demo.js): html.pf-demo, with the
+   sign-in window over it on the way back from Google or an email link (data-auth-return).
+   Otherwise keep the app hidden until the gate has checked for a session: html.auth-locked. The sign-in screen then follows the OS
+   scheme; AuthGate restores the saved theme once a session is confirmed. */
+(function(r){var known=true;try{var p=JSON.parse(localStorage.getItem('purefocus.profiles')||'[]');known=!!localStorage.getItem('purefocus.auth')||(Array.isArray(p)&&p.some(function(x){return x&&x.cloud;}));}catch(e){known=false;}
+var back=/[?&](code|error|error_code|token_hash)=/.test(location.search)||/(access_token|error_code|error_description)=/.test(location.hash);
+if(!known){r.classList.add('pf-demo');if(back)r.dataset.authReturn='1';return;}
+r.classList.add('auth-locked');
+try{var m=window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)');r.dataset.theme=(m&&m.matches)?'light':'dark';}catch(e){}})(document.documentElement);</script>
+<link rel="stylesheet" href="css/auth-gate.css?v=12300100">
+<link rel="stylesheet" href="css/demo.css?v=12300100">
 <link rel="stylesheet" href="css/pro-modal.css?v=10318000">
 <link rel="stylesheet" href="css/themes.css?v=10211152">
 <link rel="stylesheet" href="styles.css?v=11041002">
@@ -37,11 +42,14 @@ try{var m=window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)');
 </head>
 <body data-palette="#3987e5,#d95926,#199e70,#c98500,#d55181,#008300,#9085e9,#e66767">
 
-<!-- ─────────────────────────  SIGN-IN GATE (required account, js/auth-gate.js)  ─────────────────────────
+<!-- ─────────────────────────  SIGN-IN GATE (js/auth-gate.js; optional in the demo, js/demo.js)  ─────────────────────────
      A modal <dialog> in the top layer. The app is inert and hidden until a session exists. -->
 <dialog id="auth-gate" aria-labelledby="auth-title" aria-describedby="auth-lead">
   <div class="auth-shell">
     <div class="auth-card">
+      <button class="auth-close" id="auth-close" type="button" aria-label="Close and keep using the demo" hidden>
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      </button>
       <div class="auth-brand">
         <svg viewBox="0 0 32 32" aria-hidden="true">
           <circle cx="16" cy="16" r="11" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"
@@ -895,12 +903,13 @@ try{var m=window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)');
 <script src="js/premium-gate.js?v=10318000"></script>
 <script src="js/themes.js?v=10211152"></script>
 <script src="js/profile.js?v=10211152"></script>
+<script src="js/demo.js?v=12300100"></script>
 <script src="js/store.js?v=11051003"></script>
 <script src="js/engagement.js?v=11041001"></script>
 <script src="js/calendar-migrate.js?v=10211152"></script>
 <script src="js/csv.js?v=10302145"></script>
 <script src="js/soundcore.js?v=10211152"></script>
-<script src="js/audio.js?v=12300006"></script>
+<script src="js/audio.js?v=12301200"></script>
 <script src="js/charts.js?v=12300003"></script>
 <script src="js/cloudref.js?v=11051001"></script>
 <script src="js/cloud.js?v=10316000"></script>
@@ -911,18 +920,18 @@ try{var m=window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)');
 <script src="js/settings.js?v=12300003"></script>
 <script src="js/canvas-api.js?v=12301000"></script>
 <script src="js/ics.js?v=10302145"></script>
-<script src="js/scenes.js?v=11051001"></script>
+<script src="js/scenes.js?v=12301100"></script>
 <script src="js/tune-art.js?v=12300005"></script>
-<script src="js/player.js?v=12300006"></script>
-<script src="js/tunes.js?v=12300006"></script>
+<script src="js/player.js?v=12301200"></script>
+<script src="js/tunes.js?v=12301200"></script>
 <script src="js/rewards.js?v=10302145"></script>
-<script src="js/friends.js?v=10211152"></script>
-<script src="js/cloud-ui.js?v=10251600"></script>
+<script src="js/friends.js?v=12300100"></script>
+<script src="js/cloud-ui.js?v=12300100"></script>
 <script src="js/insights-core.js?v=12300003"></script>
 <script src="js/insights.js?v=12300003"></script>
 <script src="js/guard-rules.js?v=10211152"></script>
 <script src="js/guard.js?v=11051001"></script>
-<script src="js/feeds.js?v=12301000"></script>
+<script src="js/feeds.js?v=12301100"></script>
 <script src="js/assignments.js?v=12301000"></script>
 <script src="js/calendar-core.js?v=10211152"></script>
 <script src="js/google.js?v=11041001"></script>
@@ -935,7 +944,7 @@ try{var m=window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)');
 <script src="js/declutter.js?v=10271700"></script>
 <script src="js/shell.js?v=10310900"></script>
 <script src="js/pro-modal.js?v=10318000"></script>
-<script src="js/auth-gate.js?v=10312001"></script>
-<script src="js/app.js?v=10312500"></script>
+<script src="js/auth-gate.js?v=12300100"></script>
+<script src="js/app.js?v=12300100"></script>
 </body>
 </html>

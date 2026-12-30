@@ -145,6 +145,7 @@ const CoachMarks = (() => {
 
   function tryShow(spec) {
     if (shownThisLaunch || current || focusRunning()) return false;
+    if (typeof Demo !== 'undefined' && Demo.on()) return false;   // the demo has its own reminders
     if (seen().includes(spec.id)) return false;
     if (popupOpen()) { retryLater(); return false; }
     return show(spec);
@@ -404,6 +405,8 @@ const App = (() => {
     startModule('Courses', () => (typeof Courses !== 'undefined' ? Courses : null));
     startModule('Coach', () => (typeof Coach !== 'undefined' ? Coach : null));
     startModule('CalendarTasks', () => (typeof CalendarTasks !== 'undefined' ? CalendarTasks : null));
+
+    startModule('Demo', () => (typeof Demo !== 'undefined' ? Demo : null));
 
     // Load the music catalogue, then build the genre list.
     await Audio.loadCatalogue();

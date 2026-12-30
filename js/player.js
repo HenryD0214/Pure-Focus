@@ -527,6 +527,14 @@ const Player = (() => {
     const menu = el('div', 'pf-menu', { role: 'menu', hidden: true, 'aria-label': 'Music source' });
 
     root.append(head, seek, transport, stationsRow, foot, menu);
+    if (typeof Demo !== 'undefined' && Demo.on()) {
+      const more = el('div', 'demo-more');
+      const b = el('button', 'btn btn-primary btn-sm', { type: 'button', text: 'Sign up free' });
+      b.addEventListener('click', () => Demo.ask('music'));
+      more.append(el('span', '', { text: 'One track per genre in the demo. A free account has 28.' }), b);
+      root.append(more);
+      Demo.onChange(() => more.remove());
+    }
     host.appendChild(root);
 
     const c = { root, art, eq, titles, like, track, sfill, thumb, bubble, tEl, tRem, srcBtn, srcLabel, prev, pp, next, vr, stationsRow,

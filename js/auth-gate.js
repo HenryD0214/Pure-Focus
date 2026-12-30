@@ -25,12 +25,14 @@ const AuthGate = (() => {
     status: $('auth-status'),
     switchCopy: $('auth-switch-copy'),
     switch: $('auth-switch'),
+    close: $('auth-close'),
   };
 
   let mode = 'signin';
   let busy = false;
   let readyShown = false;
   let setupNoticed = false;
+  const demo = () => typeof Demo !== 'undefined' && Demo.on();
 
   const params = new URLSearchParams(location.search);
   const oauthFailed = params.has('error') || params.has('error_code');
@@ -51,6 +53,24 @@ const AuthGate = (() => {
     // The gate followed the OS scheme; repaint the saved appearance now.
     try { if (typeof Settings !== 'undefined' && Settings.applyTheme) Settings.applyTheme(); } catch (_) {}
   }
+
+  /* The demo's way in (js/demo.js): the same window, but it can be closed. */
+  function ask(title, lead) {
+    if (!demo()) return;
+    if (els.checking.hidden) {
+      setMode('signup');
+      els.title.textContent = title;
+      els.lead.textContent = lead;
+    } else {
+      asked = [title, lead];
+      if (initDone && els.retry.hidden) check();
+    }
+    els.close.hidden = false;
+    if (!gate.open) { try { gate.showModal(); } catch (_) { gate.setAttribute('open', ''); } }
+    if (els.checking.hidden && !busy) { try { els.email.focus({ preventScroll: true }); } catch (_) {} }
+  }
+  let asked = null;
+  let initDone = false;
 
   function setStatus(message, kind) {
     els.status.textContent = message || '';
@@ -103,6 +123,11 @@ const AuthGate = (() => {
     readyShown = true;
     els.checking.hidden = true;
     els.ready.hidden = false;
+    if (demo()) {
+      setMode('signup');
+      if (asked) { [els.title.textContent, els.lead.textContent] = asked; asked = null; }
+      if (!gate.open) return;
+    }
     if (oauthFailed) setStatus(oauthCancelled ? 'Google sign-in was cancelled.' : 'Google sign-in didn’t finish. Try again.', 'error');
     if (window.matchMedia && window.matchMedia('(min-width: 760px)').matches) {
       try { els.email.focus({ preventScroll: true }); } catch (_) {}
@@ -112,6 +137,8 @@ const AuthGate = (() => {
   function signedIn() {
     readyShown = false;
     setBusy(false);
+    els.close.hidden = true;
+    if (typeof Demo !== 'undefined') Demo.end();
     unlock();
     setTimeout(noticeSetup, 1500);
   }
@@ -120,7 +147,7 @@ const AuthGate = (() => {
     readyShown = false;
     setBusy(false);
     setMode('signin');
-    lock();
+    if (!demo()) lock();
     els.checking.hidden = true;
     els.checking.classList.remove('is-error');
     els.retry.hidden = true;
@@ -230,7 +257,8 @@ const AuthGate = (() => {
     }
   }
 
-  gate.addEventListener('cancel', (e) => e.preventDefault());
+  gate.addEventListener('cancel', (e) => { if (!demo() || busy) e.preventDefault(); });
+  els.close.addEventListener('click', () => { if (demo()) gate.close(); });
   gate.addEventListener('close', () => {
     if (document.documentElement.classList.contains('auth-locked')) {
       setTimeout(() => { try { gate.showModal(); } catch (_) {} }, 0);
@@ -243,7 +271,9 @@ const AuthGate = (() => {
   els.forgot.addEventListener('click', forgot);
   els.switch.addEventListener('click', () => setMode(mode === 'signup' ? 'signin' : 'signup'));
 
-  lock();
+  if (!demo()) lock();
+  // Back from Google or an email link with nothing else stored: finish signing in over the demo.
+  else if (document.documentElement.dataset.authReturn) ask('Create your account.', 'One account keeps your timer, tasks and sessions together, on every device.');
 
   (async function init() {
     if (typeof Cloud === 'undefined') {
@@ -256,7 +286,11 @@ const AuthGate = (() => {
     try {
       await Promise.race([Cloud.init(), new Promise((resolve) => setTimeout(resolve, 15000))]);
     } catch (_) {}
+    initDone = true;
+    check();
+  })();
 
+  function check() {
     if (Cloud.isSignedIn()) { signedIn(); return; }
     if (!Cloud.isConfigured()) {
       fatal('Sign-in isn’t set up on this site yet.');
@@ -276,7 +310,8 @@ const AuthGate = (() => {
       return;
     }
     showReady();
-  })();
+  }
 
-  return { show: lock, hide: unlock };
+  // Focus Pro's own sign-in button opens the gate too: in the demo that must stay closable.
+  return { show: () => { if (demo()) Demo.ask('pro'); else lock(); }, hide: unlock, ask };
 })();

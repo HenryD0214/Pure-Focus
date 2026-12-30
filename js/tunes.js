@@ -74,7 +74,11 @@ const Tunes = (() => {
   const isOn = (id) => { const t = Audio.currentTrack(); return !!t && t.id === id && Audio.isMusicPlaying(); };
   const customOn = () => { const t = Audio.currentTrack(); return !!t && !!t.custom && Audio.isMusicPlaying(); };
 
+  // In the demo (js/demo.js) the parts that work come first.
+  const demoFirst = (kind, list) => (typeof Demo === 'undefined' ? list : list.filter((x) => Demo.allows(kind, x.id)).concat(list.filter((x) => !Demo.allows(kind, x.id))));
+
   function toggleTune(t) {
+    if (typeof Demo !== 'undefined' && !Demo.allows('tune', t.id)) { Demo.ask('tunes'); return; }
     if (isOn(t.id)) { if (!Audio.justWoke()) Audio.pauseMusic(); return; }
     Audio.playTune(t.id);
     close();
@@ -156,7 +160,7 @@ const Tunes = (() => {
 
     renderSettings(content);
     if (category === 'custom') renderCustom(content);
-    else renderCards(content, presetsFor(category));
+    else renderCards(content, demoFirst('tune', presetsFor(category)));
     syncUI();
   }
 
@@ -185,6 +189,10 @@ const Tunes = (() => {
       action.appendChild(playIcon);
 
       card.append(art, body, action);
+      if (typeof Demo !== 'undefined' && !Demo.allows('tune', t.id)) {
+        card.classList.add('demo-locked');
+        card.append(el('span', 'demo-badge', { text: 'Free account' }));
+      }
       card.addEventListener('click', () => toggleTune(t));
       list.appendChild(card);
     }
@@ -369,6 +377,7 @@ const Tunes = (() => {
     parent.appendChild(backdrop);
     parent.appendChild(panel);
 
+    if (typeof Demo !== 'undefined') Demo.onChange(() => { if (panelOpen) renderBody(); });
     let count = -1;
     Store.on('music', () => {
       if (!panelOpen) return;

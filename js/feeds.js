@@ -871,6 +871,7 @@ const Feeds = (() => {
 
   function openAddSheet(opts = {}) {
     if (typeof document === 'undefined') return;
+    if (typeof Demo !== 'undefined' && Demo.on()) { Demo.ask('calendar'); return; }
     closeAddSheet();
     const back = el('div', { class: 'pfa-back', onclick: () => closeAddSheet() });
     const root = el('div', { class: 'pfa-sheet', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'pfa-title' });

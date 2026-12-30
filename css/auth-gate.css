@@ -57,6 +57,7 @@ html.auth-locked body > *:not(#auth-gate) { visibility: hidden !important; }
 
 .auth-card {
   width: min(432px, 100%);
+  position: relative;
   padding: clamp(26px, 5vw, 40px);
   border-radius: 28px;
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.085), rgba(255, 255, 255, 0.04));
