@@ -1,9 +1,9 @@
 /* landing.css: the homepage only, loaded after home.css and site.css.
    Photo sections (hero, scenes, final) are dark in both light and dark mode. */
 
-.landing { --page: #fffdfb; }
-:root:not([data-theme="light"]) .landing { --page: #0e0c0b; }
-.landing { background: var(--page); }
+.landing { --page: color-mix(in srgb, var(--accent) 2.5%, white); }
+:root:not([data-theme="light"]) .landing { --page: color-mix(in srgb, var(--accent) 3%, #0a0a0a); }
+.landing { background: var(--page); --lift: color-mix(in srgb, var(--focus-tint) 35%, black); /* shadows */ }
 
 /* ── type ── */
 .landing h1 { font-size: clamp(44px, 6.4vw, 84px); line-height: 1; letter-spacing: -.038em; }
@@ -11,12 +11,12 @@
 .landing .lead { font-size: clamp(18px, 1.5vw, 21px); line-height: 1.55; }
 
 /* ── hero: the scene at full strength, white text on it ── */
-.landing .hero { min-height: min(100svh, 940px); padding: 140px 0 90px; background: #0d0a09; color: #fff; }
+.landing .hero { min-height: min(100svh, 940px); padding: 140px 0 90px; background: var(--ink); color: #fff; }
 .landing .hero .hero-media { opacity: 1; }
 .landing .hero .hero-scrim {
   background:
-    linear-gradient(90deg, rgba(10, 7, 6, .78) 0%, rgba(10, 7, 6, .52) 46%, rgba(10, 7, 6, .12) 100%),
-    linear-gradient(180deg, rgba(10, 7, 6, .4) 0%, transparent 30%, transparent 70%, rgba(10, 7, 6, .55) 100%);
+    linear-gradient(90deg, color-mix(in srgb, var(--ink) 78%, transparent) 0%, color-mix(in srgb, var(--ink) 52%, transparent) 46%, color-mix(in srgb, var(--ink) 12%, transparent) 100%),
+    linear-gradient(180deg, color-mix(in srgb, var(--ink) 40%, transparent) 0%, transparent 30%, transparent 70%, color-mix(in srgb, var(--ink) 55%, transparent) 100%);
 }
 .landing .hero h1 { color: #fff; max-width: 9.4em; }
 .landing .hero .hero-lead { color: rgba(255, 255, 255, .86); max-width: 27em; }
@@ -36,19 +36,19 @@
 .l-window, .l-tasks, .l-card { margin: 0; }
 .l-window img, .l-card img { width: 100%; height: auto; display: block; }
 .l-app { padding-bottom: clamp(60px, 7vw, 100px); }
-.l-window { max-width: 1120px; margin: 0 auto; border-radius: 20px; overflow: hidden; border: 1px solid var(--hairline-strong); box-shadow: 0 50px 100px -50px rgba(70, 30, 15, .45); }
+.l-window { max-width: 1120px; margin: 0 auto; border-radius: 20px; overflow: hidden; border: 1px solid var(--hairline-strong); box-shadow: 0 50px 100px -50px color-mix(in srgb, var(--lift) 45%, transparent); }
 
 .l-school { background: color-mix(in srgb, var(--focus-tint) 7%, var(--page)); }
 .l-works { margin-top: 28px; padding-top: 22px; border-top: 1px solid var(--hairline-strong); color: var(--text-secondary); font-size: 17px; }
 .l-works b { display: block; color: var(--text-primary); }
-.l-tasks { justify-self: center; width: 100%; max-width: 430px; border-radius: 26px; overflow: hidden; box-shadow: 0 40px 80px -36px rgba(90, 35, 15, .5); }
+.l-tasks { justify-self: center; width: 100%; max-width: 430px; border-radius: 26px; overflow: hidden; box-shadow: 0 40px 80px -36px color-mix(in srgb, var(--lift) 50%, transparent); }
 .l-tasks img { width: 100%; height: auto; display: block; }
 
 /* ── scenes: one big photo, the picker changes it ── */
-.l-place { position: relative; isolation: isolate; overflow: hidden; min-height: min(100svh, 900px); display: flex; flex-direction: column; justify-content: space-between; background: #0d0b12; color: #fff; }
+.l-place { position: relative; isolation: isolate; overflow: hidden; min-height: min(100svh, 900px); display: flex; flex-direction: column; justify-content: space-between; background: var(--ink); color: #fff; }
 .l-place-bg { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; transition: opacity .35s ease; }
 .l-place-bg.is-out { opacity: 0; }
-.l-place::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgba(8, 6, 10, .62) 0%, rgba(8, 6, 10, .28) 50%, rgba(8, 6, 10, .74) 100%); }
+.l-place::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, color-mix(in srgb, var(--ink) 62%, transparent) 0%, color-mix(in srgb, var(--ink) 28%, transparent) 50%, color-mix(in srgb, var(--ink) 74%, transparent) 100%); }
 .l-place-in { padding-top: clamp(100px, 8vw, 116px); text-align: center; }
 .l-place-in p { margin: 22px auto 0; max-width: 34em; font-size: clamp(18px, 1.5vw, 21px); line-height: 1.55; color: rgba(255, 255, 255, .88); }
 .l-clock { margin-top: clamp(28px, 3.4vw, 48px); text-align: center; font-variant-numeric: tabular-nums; }
@@ -66,14 +66,15 @@
 .landing .scene-title { font-size: 15px; }
 
 /* ── insights ── */
-.l-finger { max-width: 980px; margin: 0 auto; text-align: center; padding: clamp(40px, 6vw, 76px) clamp(24px, 5vw, 72px); border-radius: 32px; background: #1d1310; color: #fff; }
+.l-finger { max-width: 980px; margin: 0 auto; text-align: center; padding: clamp(40px, 6vw, 76px) clamp(24px, 5vw, 72px); border-radius: 32px; background: var(--deep); color: #fff; }
 .l-finger-big { font-size: clamp(30px, 4.5vw, 56px); line-height: 1.18; letter-spacing: -.03em; font-weight: 800; text-wrap: balance; }
-.l-finger-big em { font-style: normal; color: #ff8d68; }
+.l-finger-big em { font-style: normal; color: var(--glow); }
+.l-finger-big em:last-child { white-space: nowrap; }
 .l-finger-note { margin-top: 24px; font-size: 15px; color: rgba(255, 255, 255, .66); }
 .l-after { margin: 36px auto 0; max-width: 34em; text-align: center; font-size: 18px; color: var(--text-secondary); }
 
 .l-streak { padding-top: 0; }
-.l-card { border-radius: 24px; overflow: hidden; border: 1px solid var(--hairline-strong); box-shadow: 0 40px 80px -44px rgba(90, 35, 15, .45); }
+.l-card { border-radius: 24px; overflow: hidden; border: 1px solid var(--hairline-strong); box-shadow: 0 40px 80px -44px color-mix(in srgb, var(--lift) 45%, transparent); }
 
 /* ── tiles ── */
 .l-yours { background: color-mix(in srgb, var(--focus-tint) 7%, var(--page)); transition: background .5s; }
@@ -88,12 +89,12 @@
 .landing .swatch-name { font-weight: 800; color: var(--text-primary); margin-top: 16px; }
 
 /* ── frequency lab and guides ── */
-.l-lab { position: relative; isolation: isolate; overflow: hidden; display: block; padding: clamp(40px, 5.5vw, 76px) clamp(26px, 5vw, 72px) clamp(150px, 15vw, 210px); border-radius: 32px; background: #1d1310; color: #fff; text-decoration: none; }
+.l-lab { position: relative; isolation: isolate; overflow: hidden; display: block; padding: clamp(40px, 5.5vw, 76px) clamp(26px, 5vw, 72px) clamp(150px, 15vw, 210px); border-radius: 32px; background: var(--deep); color: #fff; text-decoration: none; }
 .l-lab-copy { max-width: 640px; }
 .landing .l-lab h2 { font-size: clamp(32px, 4.4vw, 54px); }
 .l-lab p { margin: 20px 0 30px; font-size: clamp(17px, 1.4vw, 20px); line-height: 1.55; color: rgba(255, 255, 255, .84); }
 .l-lab-wave { position: absolute; z-index: -1; left: 0; right: 0; bottom: 22px; width: 100%; height: clamp(90px, 10vw, 140px); }
-.l-lab-wave path { fill: none; stroke: #ff8d68; stroke-width: 3; vector-effect: non-scaling-stroke; }
+.l-lab-wave path { fill: none; stroke: var(--glow); stroke-width: 3; vector-effect: non-scaling-stroke; }
 .l-lab-wave path + path { stroke: rgba(255, 255, 255, .45); }
 .l-learn-head { margin: clamp(56px, 6vw, 84px) 0 26px; }
 .landing .l-learn-head h2 { font-size: clamp(28px, 3.2vw, 40px); }
@@ -112,9 +113,9 @@
 .landing .faq-list { max-width: 800px; margin: 0 auto; }
 
 /* ── final ── */
-.l-final { position: relative; isolation: isolate; overflow: hidden; padding: clamp(110px, 14vw, 200px) 0; text-align: center; color: #fff; background: #140c08; }
+.l-final { position: relative; isolation: isolate; overflow: hidden; padding: clamp(110px, 14vw, 200px) 0; text-align: center; color: #fff; background: var(--ink); }
 .l-final img { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; }
-.l-final::after { content: ""; position: absolute; inset: 0; z-index: -1; background: rgba(12, 7, 5, .62); }
+.l-final::after { content: ""; position: absolute; inset: 0; z-index: -1; background: color-mix(in srgb, var(--ink) 62%, transparent); }
 .l-final h2 { max-width: 13em; margin: 0 auto 36px; }
 .l-final p { margin-top: 20px; color: rgba(255, 255, 255, .8); font-size: 15px; }
 
@@ -123,7 +124,7 @@
   .l-streak .l-copy { order: -1; }
   .l-grid, .l-guide-list { grid-template-columns: 1fr 1fr; }
   .landing .hero { min-height: 0; padding: 130px 0 70px; }
-  .landing .hero .hero-scrim { background: rgba(10, 7, 6, .6); }
+  .landing .hero .hero-scrim { background: color-mix(in srgb, var(--ink) 60%, transparent); }
 }
 @media (max-width: 640px) {
   .landing .cta-row .btn { width: 100%; justify-content: center; }
@@ -138,6 +139,6 @@
 }
 
 /* the picker sits on a photo, so it looks the same in light and dark mode */
-:root:root .landing .scene-btn { border: 2px solid rgba(255, 255, 255, .25); background: #14100f; }
+:root:root .landing .scene-btn { border: 2px solid rgba(255, 255, 255, .25); background: var(--ink); }
 :root:root .landing .scene-btn[aria-pressed="true"] { border-color: #fff; box-shadow: 0 0 0 3px rgba(255, 255, 255, .35); }
 .landing p { text-wrap: pretty; }
