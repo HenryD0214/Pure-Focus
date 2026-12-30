@@ -39,6 +39,8 @@ you ship changed files so browsers don't serve stale copies.
 ```
 index.html        the marketing homepage
 home.css/home.js  homepage styles and behaviour
+site.css          public page layer over home.css (homepage, guides, science)
+guides.js         small tools and tabs on the guide pages; mirrors app rules (XP, due dates, PUREFOCUS: events)
 app.html          the app shell: top bar, four views, task sheet, toast stack
 styles.css        tokens, the glass/aurora visual language, core components
 css/

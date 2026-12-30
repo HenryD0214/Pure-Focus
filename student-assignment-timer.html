@@ -15,8 +15,8 @@
 </script>
 
 <!-- Title, description, indexing -->
-<title>Assignment Timer for Blackbaud, Outlook, Apple | Pure Focus</title>
-<meta name="description" content="Import school assignments from Blackbaud, Outlook or Apple Calendar into Pure Focus as tasks with subtasks and Pomodoro estimates.">
+<title>Assignment Timer for Blackbaud, Outlook and Apple Calendar | Pure Focus</title>
+<meta name="description" content="Find your school calendar link in Blackbaud, Outlook or Apple Calendar, bring homework into Pure Focus, and work out how many focus sessions an assignment needs.">
 <link rel="canonical" href="https://purefocus.me/student-assignment-timer.html">
 <meta name="robots" content="index, follow, max-image-preview:large">
 <meta name="google-site-verification" content="ejVJGEmU9W2wMa5ySn_UHkmbHn4Gif2k2d47VwXTcLs" />
@@ -30,8 +30,9 @@
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="Pure Focus">
 <meta property="og:url" content="https://purefocus.me/student-assignment-timer.html">
-<meta property="og:title" content="Student Assignment Timer | Pure Focus">
-<meta property="og:description" content="Blackbaud, Outlook and Apple Calendar homework, turned into today's tasks with subtasks and Pomodoro estimates.">
+<meta property="og:title" content="Assignment Timer for Blackbaud, Outlook and Apple Calendar | Pure Focus">
+<meta property="og:description" content="Find your school calendar link in Blackbaud, Outlook or Apple Calendar, bring homework into Pure Focus, and work out how many focus sessions an assignment needs.">
+<meta property="og:image" content="https://purefocus.me/assets/og-image.png">
 <meta name="twitter:card" content="summary_large_image">
 
 <!-- Icons (real files so Google can find them) -->
@@ -49,7 +50,8 @@ try{var d=JSON.parse(localStorage.getItem('purefocus.v1')||'{}').settings||{};do
 try{var mq=window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)');document.documentElement.dataset.theme=(mq&&mq.matches)?'light':'dark';}catch(e){document.documentElement.dataset.theme='dark';}</script>
 
 <link rel="stylesheet" href="css/themes.css?v=10302145">
-<link rel="stylesheet" href="home.css?v=11051009">
+<link rel="stylesheet" href="home.css?v=11291000">
+<link rel="stylesheet" href="site.css?v=12300201">
 
 <!-- Structured data -->
 <script type="application/ld+json">
@@ -58,32 +60,45 @@ try{var mq=window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)')
   "@graph": [
     {
       "@type": "Article",
-      "headline": "Assignment Timer for School Calendars",
-      "description": "How school assignments from Blackbaud, Apple Calendar and Outlook become tasks with subtasks and Pomodoro estimates in Pure Focus.",
+      "headline": "From school calendar to finished homework",
+      "description": "Find your school calendar link in Blackbaud, Outlook or Apple Calendar, bring homework into Pure Focus, and work out how many focus sessions an assignment needs.",
       "url": "https://purefocus.me/student-assignment-timer.html",
       "datePublished": "2026-11-28",
-      "author": { "@type": "Organization", "name": "Pure Focus" },
-      "publisher": { "@type": "Organization", "name": "Pure Focus", "url": "https://purefocus.me/" }
+      "dateModified": "2026-12-30",
+      "author": {
+        "@type": "Organization",
+        "name": "Pure Focus"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "Pure Focus",
+        "url": "https://purefocus.me/"
+      }
     },
     {
-      "@type": "WebSite",
-      "name": "Pure Focus",
-      "url": "https://purefocus.me/"
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Pure Focus",
+          "item": "https://purefocus.me/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Blackbaud, Outlook and Apple",
+          "item": "https://purefocus.me/student-assignment-timer.html"
+        }
+      ]
     }
   ]
 }
 </script>
 </head>
-<body>
+<body class="guide">
 <a class="skip-link" href="#main">Skip to content</a>
 
-<div class="aurora" aria-hidden="true">
-  <span class="blob blob-1"></span>
-  <span class="blob blob-2"></span>
-  <span class="blob blob-3"></span>
-</div>
-
-<!-- ─────────────────────────  NAV  ───────────────────────── -->
 <header class="nav" id="nav">
   <div class="container nav-inner">
     <a class="brand" href="https://purefocus.me/" title="Pure Focus home" aria-label="Pure Focus home">
@@ -95,234 +110,174 @@ try{var mq=window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)')
       </svg>
       <span class="brand-name">Pure Focus</span>
     </a>
-    <nav class="nav-links" aria-label="Student page sections">
-      <a href="#sources">Sources</a>
-      <a href="#subtasks">Subtasks</a>
-      <a href="#week">Your week</a>
-      <a href="#steps">Get started</a>
-      <a href="#faq">FAQ</a>
+    <nav class="nav-links" aria-label="Main">
+      <a href="/#insights">Insights</a>
+      <a href="/#schedule">Calendar</a>
+      <a href="/#pricing">Pricing</a>
+      <a href="/#guides">Guides</a>
+      <a href="science.html">Science</a>
     </nav>
-    <a class="btn btn-primary btn-sm nav-cta" href="https://purefocus.me/app.html" data-returning="Continue to your timer">Open the app</a>
+    <a class="btn btn-primary btn-sm nav-cta" href="https://purefocus.me/app.html">Open the app</a>
   </div>
 </header>
 
 <main id="main">
-
-  <section class="hero hero-science" id="top" aria-labelledby="hero-title">
-    <span class="hero-halo" aria-hidden="true"></span>
-    <div class="container hero-grid">
-      <div class="hero-copy">
-        <p class="eyebrow"><span class="spark" aria-hidden="true"></span>Student assignment guide</p>
-        <h1 id="hero-title">Assignment timer for school calendars</h1>
-        <p class="lead hero-lead">Import assignments from Blackbaud, Apple Calendar or Outlook into Pure Focus. Each item can become a task with subtasks and a Pomodoro estimate, so a big assignment turns into clear next sessions.</p>
+  <div class="g-head">
+    <div class="container g-head-grid">
+      <div>
+        <p class="crumbs"><a href="https://purefocus.me/">Home</a> / <a href="/#guides">Guides</a> / Blackbaud, Outlook and Apple</p>
+        <h1>From school calendar to finished homework</h1>
+        <p class="lead">If your school publishes a calendar, Pure Focus can read it. Here is where to find the link in Blackbaud, Outlook and Apple Calendar, and how to break a big assignment into sessions.</p>
         <div class="cta-row">
-          <a class="btn btn-primary btn-lg" href="#find-link">
-            Find your calendar link
-            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11m-4.5-4.5L15 10l-4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          </a>
-          <a class="btn btn-glass btn-lg" href="https://purefocus.me/app.html">Import an assignment</a>
+          <a class="btn btn-primary btn-lg" href="https://purefocus.me/app.html#calendar">Add your school calendar</a>
         </div>
-        <div class="chip-row" aria-label="What to expect">
-          <span class="chip">Blackbaud · Apple · Outlook</span>
-          <span class="chip">Subtasks for big work</span>
-          <span class="chip">.ics fallback</span>
-        </div>
-        <p class="fine">Last updated: November 2026</p>
       </div>
-      <figure class="shot hero-shot reveal">
-        <img src="assets/screens/school-assignment-with-subtasks.png" alt="Pure Focus task details for a school assignment with subtasks and a Pomodoro estimate" loading="lazy" width="1200" height="750">
-        <figcaption>A school assignment with subtasks and an estimate</figcaption>
-      </figure>
+      <dl class="facts">
+  <div><dt>Works with</dt><dd>Blackbaud, Outlook, Apple Calendar, or any iCal link</dd></div>
+  <div><dt>No link?</dt><dd>Import an .ics file up to 5 MB</dd></div>
+  <div><dt>Updates</dt><dd>Blackbaud hourly, other links every 2 minutes</dd></div>
+  <div><dt>Your school account</dt><dd>Read only, no password needed</dd></div>
+  <div><dt>Price</dt><dd>Included in the free plan</dd></div>
+</dl>
     </div>
-  </section>
+  </div>
 
-  <section class="section" id="find-link" aria-labelledby="find-link-title">
+  <div class="container g-wrap">
+    <nav class="toc" aria-label="On this page">
+      <b>On this page</b>
+      <ol>
+        <li><a href="#link">Find your link</a></li>
+        <li><a href="#add">Add it</a></li>
+        <li><a href="#plan">Plan an assignment</a></li>
+        <li><a href="#split">Split it up</a></li>
+        <li><a href="#faq">Questions</a></li>
+      </ol>
+    </nav>
+    <article class="prose">
+<section id="link" aria-labelledby="link-t">
+<h2 id="link-t">Find your calendar link</h2>
+<div data-tabs="Calendar">
+<div class="panel" id="blackbaud" data-name="Blackbaud"><h3>Blackbaud (myschoolapp)</h3><ol class="steps-list">
+  <li>In myschoolapp, open <b>Calendar</b>.</li>
+  <li>Click the feed icon at the top right.</li>
+  <li>Choose your calendars, click <b>Subscribe</b> and copy the iCal link.</li>
+</ol><p>No feed icon means your school has turned feeds off. Homework only appears if your school includes it in the feed.</p></div><div class="panel" id="outlook" data-name="Outlook"><h3>Outlook and Microsoft 365</h3><ol class="steps-list">
+  <li>In Outlook on the web, open <b>Settings › Calendar › Shared calendars</b>.</li>
+  <li>Under <b>Publish a calendar</b>, pick the calendar and <b>Can view all details</b>, then click <b>Publish</b>.</li>
+  <li>Copy the <b>ICS</b> link, not the HTML one.</li>
+</ol><p>Classic desktop Outlook cannot publish a calendar, and some school accounts block it.</p></div><div class="panel" id="apple" data-name="Apple Calendar"><h3>Apple Calendar and iCloud</h3><ol class="steps-list">
+  <li>On iCloud.com, open <b>Calendar</b> and click the share icon next to a calendar.</li>
+  <li>Turn on <b>Public Calendar</b>.</li>
+  <li>Copy the link. It starts with <code>webcal://</code>.</li>
+</ol><p>Anyone with a public link can read that calendar. To keep it private, use Calendar on a Mac: <b>File › Export</b>, then import the file.</p></div><div class="panel" id="file" data-name="A file instead"><h3>No link? Use a file</h3><ol class="steps-list">
+  <li>Download or export an <code>.ics</code> file from your school’s site or calendar app.</li>
+  <li>In Pure Focus, open <b>Calendar</b> and click <b>+</b> next to Calendars.</li>
+  <li>Choose <b>Import a .ics file</b>.</li>
+</ol><p>A file is a snapshot. When the calendar changes, import a new copy.</p></div></div><p>Using Canvas or Google? They have their own guides: <a href="canvas-pomodoro-timer.html">Canvas</a> and <a href="google-calendar-pomodoro.html">Google Calendar</a>.</p>
+</section>
+
+<section id="add" aria-labelledby="add-t">
+<h2 id="add-t">Add it to Pure Focus</h2>
+<ol class="steps-list">
+  <li>Open <b>Calendar</b> and click <b>+</b> next to Calendars.</li>
+  <li>Paste the link and click <b>Add calendar</b>.</li>
+  <li>If Pure Focus asks whether these are due dates or events, choose <b>Due dates</b> for homework.</li>
+</ol><p>That last answer matters. Due dates become tasks when they are within two days. Events only fill your calendar. You can switch later: open the calendar’s menu in the sidebar and choose <b>These are due dates</b>.</p>
+</section>
+
+<section id="plan" aria-labelledby="plan-t">
+<h2 id="plan-t">Work out how many sessions it needs</h2>
+<p>Guess the total hours, and the planner turns it into sessions and a start date.</p>
+<div class="tool" id="tool-plan">
+<div class="tool-grid">
+<div>
+<label class="field"><span>How long will it take? <output data-out="hours">4 h</output></span><input type="range" name="hours" min="0.5" max="12" step="0.5" value="4"></label>
+<label class="field"><span>Focus length <output data-out="len">25 min</output></span><input type="range" name="len" min="15" max="60" step="5" value="25"></label>
+<label class="field"><span>Sessions you can do in a day <output data-out="per">4</output></span><input type="range" name="per" min="1" max="10" value="4"></label>
+</div>
+<div class="result" aria-live="polite">
+<p class="big" data-out="n">10 sessions</p><p data-out="days">Start at least 3 days before it is due.</p>
+<dl class="rows"><div><dt>A full day, breaks included</dt><dd data-out="day">1 h 55 min</dd></div><div><dt>Of that, breaks</dt><dd data-out="brk">15 min</dd></div><div><dt>In Pure Focus</dt><dd data-out="est">Set the task to 10</dd></div></dl>
+</div>
+</div>
+</div>
+<p>Breaks here are the defaults: 5 minutes after each session and 15 after every fourth.</p>
+</section>
+
+<section id="split" aria-labelledby="split-t">
+<h2 id="split-t">Split a big assignment into parts</h2>
+<p>Open a task and add subtasks. The task holds the number of sessions for the whole assignment, and the subtasks are a checklist for the parts.</p><div class="two-shots"><figure class="app-shot">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/screens/app-tasks-dark.webp">
+    <img src="assets/screens/app-tasks-light.webp" width="730" height="1010" alt="Today’s Tasks in Pure Focus with a lab report at two of four sessions and one of three subtasks done" loading="lazy" decoding="async">
+  </picture>
+  <figcaption>Two of four sessions done, one of three parts finished.</figcaption>
+</figure><figure class="app-shot">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/screens/app-task-details-dark.webp">
+    <img src="assets/screens/app-task-details-light.webp" width="920" height="1440" alt="The details window for a lab report task, listing its subtasks" loading="lazy" decoding="async">
+  </picture>
+  <figcaption>Subtasks live in the task’s details.</figcaption>
+</figure></div><p>Name each part so you know when it is finished. “Graph the osmosis data” is easier to start than “work on lab”.</p>
+</section>
+
+<section id="faq" aria-labelledby="faq-t">
+<h2 id="faq-t">Questions</h2>
+<div class="faq-list">
+<details class="qa"><summary>My school blocks calendar links. What now?</summary><p>Ask the tech office whether feeds can be turned on. In the meantime, import an .ics file if you can get one, or type the assignment into Today’s Tasks with a due date.</p></details>
+<details class="qa"><summary>Will the same assignment show up twice?</summary><p>Pure Focus matches events by their ID, so refreshing a calendar does not make copies. If you typed a task yourself and the same one arrives from school, delete either one.</p></details>
+<details class="qa"><summary>Can teachers or my school see my focus time?</summary><p>No. Pure Focus only reads the calendar. Nothing is sent back to your school.</p></details>
+<details class="qa"><summary>Do I need to add the link on every device?</summary><p>Yes, once in each browser. Links are private, so they are not synced. Your tasks and sessions are.</p></details>
+</div>
+</section>
+
+<section aria-labelledby="next-t">
+<h2 id="next-t">More guides</h2>
+<ul class="next">
+<li><a href="pomodoro-timer-calendar-sync.html">Calendar sync</a><span>Which calendars connect, and what each one brings in.</span></li>
+<li><a href="canvas-pomodoro-timer.html">Canvas</a><span>Get every assignment and due date in with one link.</span></li>
+<li><a href="google-calendar-pomodoro.html">Google Calendar</a><span>Turn a time block into a task by adding one word.</span></li>
+<li><a href="gamification.html">XP, streaks and quests</a><span>Every rule and number, plus how to switch it all off.</span></li>
+<li><a href="science.html">The science of focus</a><span>What research says about sound, scenery and breaks.</span></li>
+</ul>
+</section>
+    </article>
+  </div>
+
+  <div class="g-end">
     <div class="container">
-      <header class="section-head reveal">
-        <p class="eyebrow">01 · Find the link</p>
-        <h2 id="find-link-title">Where do I find my school calendar link?</h2>
-        <p class="lead">Each platform publishes a calendar in a slightly different place. Use the steps for the system your school uses.</p>
-      </header>
-
-      <div class="reveal" style="display:grid;gap:28px;">
-        <section id="blackbaud" class="glass" style="padding:28px;border-radius:20px;">
-          <h3 style="margin:0 0 12px;font-size:24px;">Blackbaud</h3>
-          <ol class="checks" style="list-style:none;padding:0;margin:0;display:grid;gap:12px;">
-            <li style="color:var(--text-secondary);"><b>1.</b> In myschoolapp, open <b>Calendar</b>.</li>
-            <li style="color:var(--text-secondary);"><b>2.</b> Click the feed icon at the top right.</li>
-            <li style="color:var(--text-secondary);"><b>3.</b> Choose the calendars you want, then click <b>Subscribe</b>.</li>
-            <li style="color:var(--text-secondary);"><b>4.</b> Copy the iCal link Blackbaud shows.</li>
-          </ol>
-          <figure class="shot" style="margin-top:20px;">
-            <img src="assets/screens/blackbaud-feed-icon.png" alt="Blackbaud myschoolapp Calendar with the feed icon at the top right" loading="lazy" width="1200" height="750">
-            <figcaption>The Blackbaud feed icon opens the calendar subscription options.</figcaption>
-          </figure>
-        </section>
-
-        <section id="apple" class="glass" style="padding:28px;border-radius:20px;">
-          <h3 style="margin:0 0 12px;font-size:24px;">Apple Calendar / iCloud</h3>
-          <ol class="checks" style="list-style:none;padding:0;margin:0;display:grid;gap:12px;">
-            <li style="color:var(--text-secondary);"><b>1.</b> On iCloud.com or in Calendar on iPhone/Mac, open the calendar's share settings.</li>
-            <li style="color:var(--text-secondary);"><b>2.</b> Turn on <b>Public Calendar</b>.</li>
-            <li style="color:var(--text-secondary);"><b>3.</b> Copy the link that starts with <code>webcal://</code>.</li>
-            <li style="color:var(--text-secondary);"><b>4.</b> If you are on a Mac and prefer a file, use <b>Calendar › File › Export</b>.</li>
-          </ol>
-          <figure class="shot" style="margin-top:20px;">
-            <img src="assets/screens/apple-calendar-public-link.png" alt="Apple Calendar sharing settings showing a public calendar link" loading="lazy" width="1200" height="750">
-            <figcaption>Apple Calendar can share a public link or export an .ics file from a Mac.</figcaption>
-          </figure>
-        </section>
-
-        <section id="outlook" class="glass" style="padding:28px;border-radius:20px;">
-          <h3 style="margin:0 0 12px;font-size:24px;">Outlook / Microsoft 365</h3>
-          <ol class="checks" style="list-style:none;padding:0;margin:0;display:grid;gap:12px;">
-            <li style="color:var(--text-secondary);"><b>1.</b> In Outlook on the web, open <b>Settings › Calendar › Shared calendars</b>.</li>
-            <li style="color:var(--text-secondary);"><b>2.</b> Under <b>Publish a calendar</b>, pick the calendar and choose <b>Can view all details</b>.</li>
-            <li style="color:var(--text-secondary);"><b>3.</b> Click <b>Publish</b>.</li>
-            <li style="color:var(--text-secondary);"><b>4.</b> Copy the ICS link.</li>
-          </ol>
-          <figure class="shot" style="margin-top:20px;">
-            <img src="assets/screens/outlook-publish-calendar.png" alt="Outlook web Shared calendars settings with Publish a calendar and an ICS link" loading="lazy" width="1200" height="750">
-            <figcaption>Outlook on the web can publish an ICS link for a selected calendar.</figcaption>
-          </figure>
-        </section>
-      </div>
+      <div><h2>Start on the next thing due</h2><p>Free to start. No ads. Works in your browser.</p></div>
+      <a class="btn btn-primary btn-lg" href="https://purefocus.me/app.html#calendar">Add your school calendar</a>
     </div>
-  </section>
-
-  <section class="section" id="add" aria-labelledby="add-title">
-    <div class="container split">
-      <div class="split-copy reveal">
-        <p class="eyebrow">02 · Add it</p>
-        <h2 id="add-title">How do I add the link to Pure Focus?</h2>
-        <p class="lead">Once you have a link or file, the import takes a few clicks.</p>
-        <ol class="steps" data-stagger style="grid-template-columns:1fr;gap:14px;">
-          <li class="step glass reveal"><span class="step-num">01</span><h3>Open Calendar</h3><p>In Pure Focus, go to <b>Calendar</b>.</p></li>
-          <li class="step glass reveal"><span class="step-num">02</span><h3>Click Add a calendar</h3><p>Paste the iCal, ICS or webcal link, or choose <b>Import a .ics file</b>.</p></li>
-          <li class="step glass reveal"><span class="step-num">03</span><h3>Name the source</h3><p>Give it a name like <code>School portal</code> so you know where it came from.</p></li>
-          <li class="step glass reveal"><span class="step-num">04</span><h3>Review Today's Tasks</h3><p>Due work arrives as tasks. You can add subtasks and adjust estimates.</p></li>
-        </ol>
-      </div>
-      <div class="glass reveal" style="padding:28px;">
-        <h3 style="margin-top:0;">If you only have a file</h3>
-        <p class="body">The <code>.ics</code> file fallback works when a school blocks publishing or when you only have a one-time export. Choose <b>Import a .ics file</b> in the add sheet and select the file. The events in that file are imported into Pure Focus.</p>
-        <div class="limit-box"><b>Limit:</b> a file import is a snapshot. If the school updates the calendar later, import a newer file or switch to a live link when one is available.</div>
-        <p class="body" style="margin-top:18px;">After you add a source, Pure Focus keeps its name and color in your calendar list. Canvas and Blackbaud feeds are checked about once an hour. A calendar you edit yourself is checked every couple of minutes while the tab is open.</p>
-      </div>
-    </div>
-  </section>
-
-  <section class="section" id="subtasks" aria-labelledby="subtasks-title">
-    <div class="container">
-      <header class="section-head reveal">
-        <p class="eyebrow">03 · Big assignments</p>
-        <h2 id="subtasks-title">How do big assignments become subtasks?</h2>
-        <p class="lead">Break a large task into smaller pieces, while keeping the time estimate on the parent task.</p>
-      </header>
-      <div class="split">
-        <div class="split-copy reveal">
-          <p class="body">After an assignment is imported, open its details and add subtasks for the pieces you need to finish. The parent task holds the Pomodoro estimate for the whole assignment. Subtasks are checkboxes for progress; they do not carry separate Pomodoro estimates.</p>
-          <div class="worked">
-            <h3>Physics problem set example</h3>
-            <dl>
-              <div><dt>Parent task</dt><dd>Physics problem set 6 · due Thu, Nov 5 · estimate 3 sessions</dd></div>
-              <div><dt>Subtask 1</dt><dd>Problems 1-4</dd></div>
-              <div><dt>Subtask 2</dt><dd>Problems 5-8</dd></div>
-              <div><dt>Subtask 3</dt><dd>Check answers and submit</dd></div>
-            </dl>
-          </div>
-        </div>
-        <figure class="shot reveal">
-          <img src="assets/screens/assignment-with-subtasks.png" alt="Pure Focus task details showing a physics problem set with three subtasks and a three-session estimate" loading="lazy" width="1200" height="750">
-          <figcaption>The parent task keeps the estimate; subtasks track the pieces of work.</figcaption>
-        </figure>
-      </div>
-    </div>
-  </section>
-
-  <section class="section" id="blocked" aria-labelledby="blocked-title">
-    <div class="container split split-rev">
-      <figure class="shot reveal">
-        <img src="assets/screens/school-calendar-fallback.png" alt="Pure Focus Add a calendar sheet with an ICS file import option when a school calendar cannot be published" loading="lazy" width="1200" height="750">
-        <figcaption>When publishing is blocked, use a file import or add the task manually</figcaption>
-      </figure>
-      <div class="split-copy reveal">
-        <p class="eyebrow">04 · Fallback</p>
-        <h2 id="blocked-title">My school blocks publishing a calendar</h2>
-        <p class="lead">Some schools disable feeds or public links. You still have options.</p>
-        <p class="body">Ask your school's tech office whether calendar feeds or ICS publishing can be enabled. If that is not possible, export or download an <code>.ics</code> file when the portal offers one and import it into Pure Focus. For one-off assignments, you can also create the task directly in Today's Tasks and add subtasks there.</p>
-        <div class="limit-box"><b>Limit:</b> Pure Focus can only import what the school makes available. A blocked feed is a source limitation, not something the app can bypass.</div>
-      </div>
-    </div>
-  </section>
-
-  <section class="section" id="faq" aria-labelledby="faq-title">
-    <div class="container faq">
-      <header class="section-head faq-head reveal">
-        <p class="eyebrow">FAQ</p>
-        <h2 id="faq-title">Student assignment questions</h2>
-        <p class="lead">Short answers for the common setup cases.</p>
-      </header>
-      <div class="faq-list" data-stagger>
-        <details class="qa reveal">
-          <summary>Which school calendars work with Pure Focus?</summary>
-          <p>Any source that provides an iCal, ICS or webcal link can be added. This guide covers Blackbaud, Apple Calendar and Outlook because students commonly ask about them.</p>
-        </details>
-        <details class="qa reveal">
-          <summary>Do subtasks get their own Pomodoro estimates?</summary>
-          <p>No. The parent task holds the Pomodoro estimate for the assignment. Subtasks help you track the pieces of work inside that assignment.</p>
-        </details>
-        <details class="qa reveal">
-          <summary>Can I use a public Apple Calendar link safely?</summary>
-          <p>A public calendar link can be read by anyone who has it. Treat it like a password and only share it where needed. If you want a private snapshot, export an <code>.ics</code> file instead.</p>
-        </details>
-        <details class="qa reveal">
-          <summary>What if my Outlook account cannot publish calendars?</summary>
-          <p>Some work or school accounts disable publishing. Use an <code>.ics</code> export if available, or add the assignment manually in Pure Focus.</p>
-        </details>
-        <details class="qa reveal">
-          <summary>Will importing the same assignment twice create duplicates?</summary>
-          <p>Pure Focus uses assignment identifiers and deduplication rules to avoid duplicate imports where it can match the same item. If you see a duplicate from a manual copy, you can remove or edit the extra task.</p>
-        </details>
-      </div>
-    </div>
-  </section>
-
-  <section class="section final" aria-labelledby="final-title">
-    <div class="container final-inner reveal">
-      <h2 id="final-title">Turn school work into clear sessions</h2>
-      <p class="lead">Import one assignment, break it into subtasks, and start with the first session.</p>
-      <a class="btn btn-primary btn-lg" href="https://purefocus.me/app.html" data-returning="Continue to your timer">Import an assignment</a>
-    </div>
-  </section>
-
+  </div>
 </main>
 
-<!-- ─────────────────────────  FOOTER  ───────────────────────── -->
 <footer class="footer">
   <div class="container footer-grid">
     <div class="footer-brand">
-      <a class="brand" href="#top">
+      <a class="brand" href="https://purefocus.me/">
         <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
-          <circle cx="16" cy="16" r="11" fill="none" stroke="currentColor" stroke-opacity=".28" stroke-width="3.5"/>
-          <circle cx="16" cy="16" r="11" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="52 17.2" transform="rotate(-90 16 16)"/>
-          <circle cx="5" cy="15.8" r="2.7" fill="#fff"/>
-          <circle cx="16" cy="16" r="2.3" fill="currentColor"/>
-        </svg>
+        <circle cx="16" cy="16" r="11" fill="none" stroke="currentColor" stroke-opacity=".28" stroke-width="3.5"/>
+        <circle cx="16" cy="16" r="11" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="52 17.2" transform="rotate(-90 16 16)"/>
+        <circle cx="5" cy="15.8" r="2.7" fill="#fff"/>
+        <circle cx="16" cy="16" r="2.3" fill="currentColor"/>
+      </svg>
         <span class="brand-name">Pure Focus</span>
       </a>
-      <p>A Pomodoro timer for the web and macOS.</p>
+      <p>A focus timer that shows you how you work best.</p>
       <p class="copy">© 2026 Pure Focus</p>
     </div>
     <nav class="footer-links" aria-label="Footer">
       <h3>Explore</h3>
       <a href="https://purefocus.me/app.html">Open the app</a>
-      <a href="https://purefocus.me/">Home</a>
-      <a href="pomodoro-timer-calendar-sync.html">Calendar sync hub</a>
-      <a href="canvas-pomodoro-timer.html">Canvas timer</a>
-      <a href="google-calendar-pomodoro.html">Google Calendar timer</a>
-      <a href="gamification.html">Gamification</a>
+      <a href="/#pricing">Pricing</a>
+      <a href="pomodoro-timer-calendar-sync.html">Calendar sync</a>
+      <a href="canvas-pomodoro-timer.html">Canvas</a>
+      <a href="google-calendar-pomodoro.html">Google Calendar</a>
+      <a href="student-assignment-timer.html">Blackbaud, Outlook and Apple</a>
+      <a href="gamification.html">XP, streaks and quests</a>
       <a href="science.html">The science</a>
+      <a href="frequency-lab.html">Frequency Lab</a>
     </nav>
     <div class="footer-credits">
       <h3>Credits</h3>
@@ -334,6 +289,7 @@ try{var mq=window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)')
 </footer>
 
 <script src="js/config.js?v=10311900"></script>
-<script src="home.js?v=11051003" defer></script>
+<script src="home.js?v=12300201" defer></script>
+<script src="guides.js?v=12300201" defer></script>
 </body>
 </html>

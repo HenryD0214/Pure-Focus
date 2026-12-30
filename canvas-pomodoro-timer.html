@@ -16,7 +16,7 @@
 
 <!-- Title, description, indexing -->
 <title>Pomodoro Timer for Canvas Assignments | Pure Focus</title>
-<meta name="description" content="Paste your Canvas calendar feed into Pure Focus and get assignments as tasks with session estimates. Steps, an example week, and fixes.">
+<meta name="description" content="Paste your Canvas Calendar Feed into Pure Focus and assignments arrive with due dates, course names and links. See the steps, what is imported and how to fix feed problems.">
 <link rel="canonical" href="https://purefocus.me/canvas-pomodoro-timer.html">
 <meta name="robots" content="index, follow, max-image-preview:large">
 <meta name="google-site-verification" content="ejVJGEmU9W2wMa5ySn_UHkmbHn4Gif2k2d47VwXTcLs" />
@@ -31,7 +31,8 @@
 <meta property="og:site_name" content="Pure Focus">
 <meta property="og:url" content="https://purefocus.me/canvas-pomodoro-timer.html">
 <meta property="og:title" content="Pomodoro Timer for Canvas Assignments | Pure Focus">
-<meta property="og:description" content="Paste your Canvas calendar feed into Pure Focus and get assignments as tasks with session estimates.">
+<meta property="og:description" content="Paste your Canvas Calendar Feed into Pure Focus and assignments arrive with due dates, course names and links. See the steps, what is imported and how to fix feed problems.">
+<meta property="og:image" content="https://purefocus.me/assets/og-image.png">
 <meta name="twitter:card" content="summary_large_image">
 
 <!-- Icons (real files so Google can find them) -->
@@ -49,7 +50,8 @@ try{var d=JSON.parse(localStorage.getItem('purefocus.v1')||'{}').settings||{};do
 try{var mq=window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)');document.documentElement.dataset.theme=(mq&&mq.matches)?'light':'dark';}catch(e){document.documentElement.dataset.theme='dark';}</script>
 
 <link rel="stylesheet" href="css/themes.css?v=10302145">
-<link rel="stylesheet" href="home.css?v=11051009">
+<link rel="stylesheet" href="home.css?v=11291000">
+<link rel="stylesheet" href="site.css?v=12300201">
 
 <!-- Structured data -->
 <script type="application/ld+json">
@@ -58,32 +60,45 @@ try{var mq=window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)')
   "@graph": [
     {
       "@type": "Article",
-      "headline": "Pomodoro Timer for Canvas Assignments",
-      "description": "Paste your Canvas calendar feed into Pure Focus and get assignments as tasks with session estimates. Steps, an example week, and fixes.",
+      "headline": "Your Canvas assignments, in a focus timer",
+      "description": "Paste your Canvas Calendar Feed into Pure Focus and assignments arrive with due dates, course names and links. See the steps, what is imported and how to fix feed problems.",
       "url": "https://purefocus.me/canvas-pomodoro-timer.html",
       "datePublished": "2026-11-28",
-      "author": { "@type": "Organization", "name": "Pure Focus" },
-      "publisher": { "@type": "Organization", "name": "Pure Focus", "url": "https://purefocus.me/" }
+      "dateModified": "2026-12-30",
+      "author": {
+        "@type": "Organization",
+        "name": "Pure Focus"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "Pure Focus",
+        "url": "https://purefocus.me/"
+      }
     },
     {
-      "@type": "WebSite",
-      "name": "Pure Focus",
-      "url": "https://purefocus.me/"
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Pure Focus",
+          "item": "https://purefocus.me/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Canvas",
+          "item": "https://purefocus.me/canvas-pomodoro-timer.html"
+        }
+      ]
     }
   ]
 }
 </script>
 </head>
-<body>
+<body class="guide">
 <a class="skip-link" href="#main">Skip to content</a>
 
-<div class="aurora" aria-hidden="true">
-  <span class="blob blob-1"></span>
-  <span class="blob blob-2"></span>
-  <span class="blob blob-3"></span>
-</div>
-
-<!-- ─────────────────────────  NAV  ───────────────────────── -->
 <header class="nav" id="nav">
   <div class="container nav-inner">
     <a class="brand" href="https://purefocus.me/" title="Pure Focus home" aria-label="Pure Focus home">
@@ -95,255 +110,168 @@ try{var mq=window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)')
       </svg>
       <span class="brand-name">Pure Focus</span>
     </a>
-        <nav class="nav-links" aria-label="Canvas page sections">
-      <a href="#feed-link">Feed link</a>
-      <a href="#add">Add it</a>
-      <a href="#estimates">Estimates</a>
-      <a href="#sample-week">Sample week</a>
-      <a href="#faq">FAQ</a>
+    <nav class="nav-links" aria-label="Main">
+      <a href="/#insights">Insights</a>
+      <a href="/#schedule">Calendar</a>
+      <a href="/#pricing">Pricing</a>
+      <a href="/#guides">Guides</a>
+      <a href="science.html">Science</a>
     </nav>
-    <a class="btn btn-primary btn-sm nav-cta" href="https://purefocus.me/app.html" data-returning="Continue to your timer">Open the app</a>
+    <a class="btn btn-primary btn-sm nav-cta" href="https://purefocus.me/app.html">Open the app</a>
   </div>
 </header>
 
 <main id="main">
-
-  <section class="hero hero-science" id="top" aria-labelledby="hero-title">
-    <span class="hero-halo" aria-hidden="true"></span>
-    <div class="container hero-grid">
-      <div class="hero-copy">
-        <p class="eyebrow"><span class="spark" aria-hidden="true"></span>Canvas guide</p>
-        <h1 id="hero-title">Pomodoro timer for Canvas</h1>
-        <p class="lead hero-lead">Paste your Canvas Calendar Feed once. Assignments arrive in Pure Focus with a due date, a course tag, a link back to Canvas, and a session estimate. This page shows the exact steps, a sample week, and the fixes for the common feed problems.</p>
+  <div class="g-head">
+    <div class="container g-head-grid">
+      <div>
+        <p class="crumbs"><a href="https://purefocus.me/">Home</a> / <a href="/#guides">Guides</a> / Canvas</p>
+        <h1>Your Canvas assignments, in a focus timer</h1>
+        <p class="lead">Paste one link from Canvas. Every assignment with a due date lands on your Pure Focus calendar, and the ones due soon become tasks you can start a timer on.</p>
         <div class="cta-row">
-          <a class="btn btn-primary btn-lg" href="#feed-link">
-            Find your feed link
-            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11m-4.5-4.5L15 10l-4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          </a>
-          <a class="btn btn-glass btn-lg" href="https://purefocus.me/app.html">Add your Canvas feed</a>
+          <a class="btn btn-primary btn-lg" href="https://purefocus.me/app.html#calendar">Connect Canvas</a>
         </div>
-        <div class="chip-row" aria-label="What to expect">
-          <span class="chip">One feed for your courses</span>
-          <span class="chip">Estimates from 1 to 12 sessions</span>
-          <span class="chip">Read-only calendar import</span>
-        </div>
-        <p class="fine">Last updated: November 2026</p>
       </div>
-
-      <figure class="shot hero-shot reveal">
-        <img src="assets/screens/canvas-assignments-in-today.png" alt="Pure Focus Today's Tasks list showing Canvas assignments with course tags and Pomodoro estimates" loading="lazy" width="1200" height="750">
-        <figcaption>Canvas assignments in Today's Tasks</figcaption>
-      </figure>
+      <dl class="facts">
+  <div><dt>You need</dt><dd>Your Canvas Calendar Feed link</dd></div>
+  <div><dt>You get</dt><dd>Assignments, due dates, course names, descriptions and class events</dd></div>
+  <div><dt>Updates</dt><dd>About once an hour while Pure Focus is open</dd></div>
+  <div><dt>Your Canvas</dt><dd>Read only. Nothing is ever submitted or changed</dd></div>
+  <div><dt>Price</dt><dd>Included in the free plan</dd></div>
+</dl>
     </div>
-  </section>
+  </div>
 
-  <section class="section" id="feed-link" aria-labelledby="feed-link-title">
-    <div class="container split">
-      <div class="split-copy reveal">
-        <p class="eyebrow">01 · Find the link</p>
-        <h2 id="feed-link-title">How do I find my Canvas calendar feed link?</h2>
-        <p class="lead">Canvas publishes one feed that can cover your courses. You copy it once.</p>
-        <ol class="checks" style="list-style:none;padding:0;margin:28px 0 0;display:grid;gap:14px;">
-          <li style="padding-left:0;color:var(--text-secondary);font-size:15.5px;"><b>1.</b> In Canvas, open <b>Calendar</b>.</li>
-          <li style="padding-left:0;color:var(--text-secondary);font-size:15.5px;"><b>2.</b> In the right sidebar, click <b>Calendar Feed</b>.</li>
-          <li style="padding-left:0;color:var(--text-secondary);font-size:15.5px;"><b>3.</b> Copy the link Canvas shows.</li>
-        </ol>
-        <p class="body" style="margin-top:18px;">The feed normally includes your courses and can cover assignments from 30 days back to a year ahead. If your school has turned feeds off, the <b>Calendar Feed</b> button will not appear; see <a href="#troubleshooting">the troubleshooting section</a>.</p>
-      </div>
-      <figure class="shot reveal">
-        <img src="assets/screens/canvas-calendar-feed-link.png" alt="Canvas Calendar page with the Calendar Feed button in the right sidebar" loading="lazy" width="1200" height="750">
-        <figcaption>The Calendar Feed button in the Canvas sidebar gives you the link to copy.</figcaption>
-      </figure>
-    </div>
-  </section>
+  <div class="container g-wrap">
+    <nav class="toc" aria-label="On this page">
+      <b>On this page</b>
+      <ol>
+        <li><a href="#connect">Connect Canvas</a></li>
+        <li><a href="#arrives">What arrives</a></li>
+        <li><a href="#when">When it becomes a task</a></li>
+        <li><a href="#plan">Plan the work</a></li>
+        <li><a href="#fix">Fix a feed</a></li>
+        <li><a href="#faq">Questions</a></li>
+      </ol>
+    </nav>
+    <article class="prose">
+<section id="connect" aria-labelledby="connect-t">
+<h2 id="connect-t">Connect Canvas in about a minute</h2>
+<ol class="steps-list">
+  <li>In Canvas, open <b>Calendar</b>.</li>
+  <li>In the right sidebar, click <b>Calendar Feed</b> and copy the link it shows.</li>
+  <li>In Pure Focus, open <b>Calendar</b>, then click <b>+</b> next to Calendars.</li>
+  <li>Paste the link and click <b>Add calendar</b>. Pure Focus recognizes that it is Canvas.</li>
+</ol><figure class="app-shot is-small">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/screens/app-add-calendar-dark.webp">
+    <img src="assets/screens/app-add-calendar-light.webp" width="1120" height="1344" alt="The Add a calendar window in Pure Focus, with a box for the calendar link and help for Google, Apple, Outlook, Canvas, Blackbaud and Samsung" loading="lazy" decoding="async">
+  </picture>
+  <figcaption>The Add a calendar window. The same box takes links from any other calendar.</figcaption>
+</figure><p>Canvas uses one feed for all your courses, so you only do this once per browser. The feed covers about 30 days back and up to a year ahead.</p>
+</section>
 
-  <section class="section" id="add" aria-labelledby="add-title">
-    <div class="container split split-rev">
-      <figure class="shot reveal">
-        <img src="assets/screens/pure-focus-add-calendar.png" alt="Pure Focus Add a calendar sheet with a Canvas calendar link pasted into the field" loading="lazy" width="1200" height="750">
-        <figcaption>Paste the Canvas link into the Add a calendar sheet in Pure Focus.</figcaption>
-      </figure>
-      <div class="split-copy reveal">
-        <p class="eyebrow">02 · Add it</p>
-        <h2 id="add-title">How do I add it to Pure Focus?</h2>
-        <p class="lead">The add flow is the same as any other calendar link.</p>
-        <ol class="steps" data-stagger style="grid-template-columns:1fr;gap:14px;">
-          <li class="step glass reveal"><span class="step-num">01</span><h3>Open Calendar</h3><p>In Pure Focus, go to <b>Calendar</b>.</p></li>
-          <li class="step glass reveal"><span class="step-num">02</span><h3>Click Add a calendar</h3><p>Choose the Canvas option or paste the link directly.</p></li>
-          <li class="step glass reveal"><span class="step-num">03</span><h3>Name the calendar</h3><p>Use a name you will recognise, such as <code>Canvas</code>.</p></li>
-          <li class="step glass reveal"><span class="step-num">04</span><h3>Check Today's Tasks</h3><p>Assignments arrive with due dates, course tags and estimates.</p></li>
-        </ol>
-        <p class="body" style="margin-top:18px;">Canvas feeds are checked again about once an hour. If you need a fresh copy right away, open the calendar's menu and choose <b>Refresh now</b>.</p>
-      </div>
-    </div>
-  </section>
+<section id="arrives" aria-labelledby="arrives-t">
+<h2 id="arrives-t">What you get from Canvas</h2>
+<p>Class meetings and other events stay on your calendar. Work with a due date is treated as an assignment, and it keeps everything Canvas put in the feed:</p><div class="table-wrap"><table class="guide-table is-narrow"><thead><tr><th scope="col">From Canvas</th><th scope="col">In Pure Focus</th></tr></thead><tbody>
+<tr><td>Assignment title</td><td>The task name</td></tr>
+<tr><td>Due date and time</td><td>A due label on the task and a marker on the calendar</td></tr>
+<tr><td>Course</td><td>The course name, so work can be grouped by class</td></tr>
+<tr><td>Description</td><td>The task’s notes</td></tr>
+<tr><td>Assignment page</td><td>A link back to Canvas</td></tr>
+</tbody></table></div><figure class="app-shot is-wide" style="--focus-x:40%">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/screens/app-calendar-dark.webp">
+    <img src="assets/screens/app-calendar-light.webp" width="2000" height="1250" alt="The Pure Focus week view with classes, a study block and a list of unscheduled Canvas assignments" loading="lazy" decoding="async">
+  </picture>
+  <figcaption>Classes and assignments together in the week view. Unscheduled work waits in the sidebar until you drag it onto a day.</figcaption>
+</figure>
+</section>
 
-  <section class="section" id="imported" aria-labelledby="imported-title">
+<section id="when" aria-labelledby="when-t">
+<h2 id="when-t">When an assignment becomes a task</h2>
+<p>A whole semester of work would bury your list, so Pure Focus only turns an assignment into a task when it is due within two days. Move the slider to see where it would be.</p><div class="tool" id="tool-due">
+<h3>Where is my assignment?</h3>
+<div class="tool-grid">
+<label class="field"><span>Due <output data-out="days">in 5 days</output></span><input type="range" min="0" max="14" value="5" aria-label="Days until the assignment is due"></label>
+<div class="result" aria-live="polite"><p class="big" data-out="where">Calendar</p><p data-out="why">It is on your calendar on its due date. It becomes a task by itself in 3 days.</p></div>
+</div>
+</div><p>Want to start sooner? Click the assignment on the calendar and choose <b>Add to Today’s Tasks</b>. If you delete a task that came from Canvas, it stays deleted.</p>
+</section>
+
+<section id="plan" aria-labelledby="plan-t">
+<h2 id="plan-t">Plan the work inside it</h2>
+<p>Each imported assignment starts at <b>one session</b>, because Canvas does not say how long the work takes. Click the clock number on the task to set your own estimate, then add subtasks for the parts.</p><figure class="app-shot is-small">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/screens/app-task-details-dark.webp">
+    <img src="assets/screens/app-task-details-light.webp" width="920" height="1440" alt="Task details in Pure Focus for a lab report with four sessions, a due date, a location and three subtasks" loading="lazy" decoding="async">
+  </picture>
+  <figcaption>A lab report set to four sessions, with three subtasks.</figcaption>
+</figure><p>Not sure how many sessions to set? The <a href="student-assignment-timer.html#plan">assignment planner</a> works it out from hours.</p>
+</section>
+
+<section id="fix" aria-labelledby="fix-t">
+<h2 id="fix-t">If the feed is not working</h2>
+<h3>There is no Calendar Feed button</h3><p>Your school has probably turned feeds off. Ask its tech office whether iCal feeds can be enabled. Until then you can type tasks in yourself, or import an <code>.ics</code> file if your school offers one.</p><h3>A new assignment is missing</h3><p>Open the calendar’s menu in the sidebar and choose <b>Refresh now</b>. Canvas also takes time to update its own feed, so very new work can lag. An assignment without a due date is not treated as due work.</p><h3>It works on my laptop but not on my phone</h3><p>Feed links stay in the browser where you added them and are never synced, because anyone with the link can read your calendar. Add the link once on each device. Your tasks do sync through your account.</p>
+</section>
+
+<section id="faq" aria-labelledby="faq-t">
+<h2 id="faq-t">Questions</h2>
+<div class="faq-list">
+<details class="qa"><summary>Do I have to give Pure Focus my Canvas password?</summary><p>No. You paste a calendar link. Pure Focus reads that link and never asks for your Canvas login.</p></details>
+<details class="qa"><summary>Does finishing a task submit my assignment?</summary><p>No. Finishing a task only changes Pure Focus. You still turn work in on Canvas.</p></details>
+<details class="qa"><summary>What happens if a teacher removes an assignment?</summary><p>The task stays on your list with its notes and focus history. It just stops being linked to Canvas.</p></details>
+<details class="qa"><summary>What if I remove the Canvas calendar?</summary><p>Its events and due dates leave Pure Focus. Tasks you already have stay.</p></details>
+</div>
+</section>
+
+<section aria-labelledby="next-t">
+<h2 id="next-t">More guides</h2>
+<ul class="next">
+<li><a href="pomodoro-timer-calendar-sync.html">Calendar sync</a><span>Which calendars connect, and what each one brings in.</span></li>
+<li><a href="google-calendar-pomodoro.html">Google Calendar</a><span>Turn a time block into a task by adding one word.</span></li>
+<li><a href="student-assignment-timer.html">Blackbaud, Outlook and Apple</a><span>Find your school’s calendar link and plan big assignments.</span></li>
+<li><a href="gamification.html">XP, streaks and quests</a><span>Every rule and number, plus how to switch it all off.</span></li>
+<li><a href="science.html">The science of focus</a><span>What research says about sound, scenery and breaks.</span></li>
+</ul>
+</section>
+    </article>
+  </div>
+
+  <div class="g-end">
     <div class="container">
-      <header class="section-head reveal">
-        <p class="eyebrow">03 · What arrives</p>
-        <h2 id="imported-title">What does an imported assignment look like?</h2>
-        <p class="lead">Each imported assignment becomes a task you can schedule, estimate and complete in Pure Focus.</p>
-      </header>
-      <div class="split">
-        <div class="split-copy reveal">
-          <p class="body">The task keeps the assignment title, the due date, the course name, and a link back to the Canvas assignment page. The estimate starts at one session and can be adjusted from the task's estimate chip. Pure Focus also keeps the assignment description as the task note when Canvas includes it.</p>
-          <p class="body">If an assignment disappears from the feed later, the task in Pure Focus is detached instead of deleted. That keeps your notes and any focus history attached to the task.</p>
-          <div class="limit-box"><b>Limit:</b> Pure Focus does not submit work, change grades, or mark anything complete in Canvas. The import only reads the feed.</div>
-        </div>
-        <figure class="shot reveal">
-          <img src="assets/screens/todays-tasks-after-canvas-import.png" alt="Pure Focus Today's Tasks list showing Canvas assignments with course tags and Pomodoro estimates" loading="lazy" width="1200" height="750">
-          <figcaption>Imported Canvas assignments appear in Today's Tasks with course and estimate details.</figcaption>
-        </figure>
-      </div>
+      <div><h2>Get this week’s assignments in</h2><p>Free to start. No ads. Works in your browser.</p></div>
+      <a class="btn btn-primary btn-lg" href="https://purefocus.me/app.html#calendar">Connect Canvas</a>
     </div>
-  </section>
-
-  <section class="section" id="estimates" aria-labelledby="estimates-title">
-    <div class="container">
-      <header class="section-head reveal">
-        <p class="eyebrow">04 · Estimates</p>
-        <h2 id="estimates-title">How are session estimates worked out?</h2>
-        <p class="lead">The estimate is a planning starting point. You can change it on any task.</p>
-      </header>
-      <div class="table-wrap reveal">
-        <table class="guide-table">
-          <thead><tr><th scope="col">Assignment signal</th><th scope="col">Base estimate</th><th scope="col">Notes</th></tr></thead>
-          <tbody>
-            <tr><td>Exam</td><td>4 sessions</td><td>Title contains exam-related words</td></tr>
-            <tr><td>Quiz</td><td>2 sessions</td><td>Short assessment</td></tr>
-            <tr><td>Discussion</td><td>1 session</td><td>Discussion-style assignment</td></tr>
-            <tr><td>Points ≤ 10</td><td>1 session</td><td>Used when no stronger type match applies</td></tr>
-            <tr><td>Points 11–30</td><td>2 sessions</td><td>Used when no stronger type match applies</td></tr>
-            <tr><td>Points 31–100</td><td>3 sessions</td><td>Used when no stronger type match applies</td></tr>
-            <tr><td>Points &gt; 100</td><td>4 sessions</td><td>Used when no stronger type match applies</td></tr>
-            <tr><td>Essay, paper, report, project, lab report, research</td><td>At least 4 sessions</td><td>Raises the base estimate when the title matches</td></tr>
-            <tr><td>Reading, chapter, ch.</td><td>At least 2 sessions</td><td>Raises the base estimate when the title matches</td></tr>
-          </tbody>
-        </table>
-      </div>
-      <p class="body reveal" style="max-width:820px;margin:0 auto;">Every estimate is capped at 12 sessions. After a course has at least three completed assignment samples, Pure Focus can adjust that course with a median actual-to-estimate ratio clamped between 0.5 and 2.5. The adjustment is per course, so a writing-heavy class can learn differently from a problem-set class.</p>
-    </div>
-  </section>
-
-  <section class="section" id="sample-week" aria-labelledby="sample-week-title">
-    <div class="container">
-      <header class="section-head reveal">
-        <p class="eyebrow">05 · Sample week</p>
-        <h2 id="sample-week-title">A sample week: three courses, nine assignments</h2>
-        <p class="lead">This worked example shows how imported assignments can look in one week. Estimates follow the rules above before any per-course learning.</p>
-      </header>
-      <div class="table-wrap reveal">
-        <table class="guide-table">
-          <thead><tr><th scope="col">Course</th><th scope="col">Assignment</th><th scope="col">Due date</th><th scope="col">Estimated sessions</th></tr></thead>
-          <tbody>
-            <tr><td>Biology 101</td><td>Chapter 7 reading</td><td>Mon, Nov 2</td><td>2</td></tr>
-            <tr><td>Biology 101</td><td>Lab report: Cell membranes</td><td>Wed, Nov 4</td><td>4</td></tr>
-            <tr><td>Biology 101</td><td>Quiz 5</td><td>Fri, Nov 6</td><td>2</td></tr>
-            <tr><td>English 201</td><td>Read Ch. 3</td><td>Tue, Nov 3</td><td>2</td></tr>
-            <tr><td>English 201</td><td>Discussion post: Theme</td><td>Thu, Nov 5</td><td>1</td></tr>
-            <tr><td>English 201</td><td>Essay draft: Identity</td><td>Sun, Nov 8</td><td>4</td></tr>
-            <tr><td>History 110</td><td>Primary source worksheet (10 pts)</td><td>Mon, Nov 2</td><td>1</td></tr>
-            <tr><td>History 110</td><td>Research proposal</td><td>Thu, Nov 5</td><td>4</td></tr>
-            <tr><td>History 110</td><td>Midterm exam</td><td>Fri, Nov 6</td><td>4</td></tr>
-          </tbody>
-        </table>
-      </div>
-      <p class="body reveal" style="max-width:820px;margin:0 auto;">The week adds up to 24 planned sessions. You do not need to schedule all of them at once; Pure Focus keeps the due date and estimate on the task until you finish or change it.</p>
-    </div>
-  </section>
-
-  <section class="section" id="troubleshooting" aria-labelledby="troubleshooting-title">
-    <div class="container faq">
-      <header class="section-head faq-head reveal">
-        <p class="eyebrow">06 · Troubleshooting</p>
-        <h2 id="troubleshooting-title">My Canvas feed isn't working</h2>
-        <p class="lead">Most problems come from a disabled feed, an old cached copy, or event types that should stay as calendar events.</p>
-      </header>
-      <div class="faq-list" data-stagger>
-        <details class="qa reveal">
-          <summary>The feed is disabled by my school</summary>
-          <p>If you do not see <b>Calendar Feed</b> in the Canvas Calendar sidebar, your school may have turned calendar feeds off. Ask your school's tech office whether iCal feeds can be enabled. Until then, you can add assignments manually or import another calendar that includes them.</p>
-        </details>
-        <details class="qa reveal">
-          <summary>The feed shows old data</summary>
-          <p>Canvas feeds are checked about once an hour. Open the calendar menu in Pure Focus and choose <b>Refresh now</b> to ask for a fresh copy. If the feed text has not changed at Canvas, the list will stay the same until Canvas updates it.</p>
-        </details>
-        <details class="qa reveal">
-          <summary>Class meetings are cluttering the list</summary>
-          <p>Ordinary scheduled events stay on the calendar. Due work becomes assignments. If a feed is being treated as events instead of due dates, open the calendar's options and use <b>These are due dates</b> so the items behave like due work.</p>
-        </details>
-      </div>
-    </div>
-  </section>
-
-  <section class="section" id="faq" aria-labelledby="faq-title">
-    <div class="container faq">
-      <header class="section-head faq-head reveal">
-        <p class="eyebrow">FAQ</p>
-        <h2 id="faq-title">Canvas questions</h2>
-        <p class="lead">Short answers before you connect the feed.</p>
-      </header>
-      <div class="faq-list" data-stagger>
-        <details class="qa reveal">
-          <summary>Do I need to sign in to Canvas inside Pure Focus?</summary>
-          <p>No. You paste the Calendar Feed link. Pure Focus reads the feed; it does not ask for your Canvas password.</p>
-        </details>
-        <details class="qa reveal">
-          <summary>Will finishing a task in Pure Focus submit my Canvas assignment?</summary>
-          <p>No. Completing a task or focus session only changes your Pure Focus task. You still submit work in Canvas.</p>
-        </details>
-        <details class="qa reveal">
-          <summary>Where is the Canvas feed link stored?</summary>
-          <p>The link is stored in this browser. Pure Focus shows it masked in the interface and leaves it out of exports. Anyone with the feed link can read that calendar, so treat it like a password.</p>
-        </details>
-        <details class="qa reveal">
-          <summary>Can I change the estimate?</summary>
-          <p>Yes. Click the estimate chip on the task and pick the number of sessions you want. Your choice stays until you change it again.</p>
-        </details>
-        <details class="qa reveal">
-          <summary>What happens if I remove the Canvas feed?</summary>
-          <p>Removing the feed stops future imports from that source. Tasks you already created stay in your list, so your history is not erased.</p>
-        </details>
-      </div>
-    </div>
-  </section>
-
-  <section class="section final" aria-labelledby="final-title">
-    <div class="container final-inner reveal">
-      <h2 id="final-title">Bring your Canvas assignments into focus</h2>
-      <p class="lead">Copy the feed once, then let each due date become a clear next session.</p>
-      <a class="btn btn-primary btn-lg" href="https://purefocus.me/app.html" data-returning="Continue to your timer">Add your Canvas feed</a>
-    </div>
-  </section>
-
+  </div>
 </main>
 
-<!-- ─────────────────────────  FOOTER  ───────────────────────── -->
 <footer class="footer">
   <div class="container footer-grid">
     <div class="footer-brand">
-      <a class="brand" href="#top">
+      <a class="brand" href="https://purefocus.me/">
         <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
-          <circle cx="16" cy="16" r="11" fill="none" stroke="currentColor" stroke-opacity=".28" stroke-width="3.5"/>
-          <circle cx="16" cy="16" r="11" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="52 17.2" transform="rotate(-90 16 16)"/>
-          <circle cx="5" cy="15.8" r="2.7" fill="#fff"/>
-          <circle cx="16" cy="16" r="2.3" fill="currentColor"/>
-        </svg>
+        <circle cx="16" cy="16" r="11" fill="none" stroke="currentColor" stroke-opacity=".28" stroke-width="3.5"/>
+        <circle cx="16" cy="16" r="11" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="52 17.2" transform="rotate(-90 16 16)"/>
+        <circle cx="5" cy="15.8" r="2.7" fill="#fff"/>
+        <circle cx="16" cy="16" r="2.3" fill="currentColor"/>
+      </svg>
         <span class="brand-name">Pure Focus</span>
       </a>
-      <p>A Pomodoro timer for the web and macOS.</p>
+      <p>A focus timer that shows you how you work best.</p>
       <p class="copy">© 2026 Pure Focus</p>
     </div>
     <nav class="footer-links" aria-label="Footer">
       <h3>Explore</h3>
       <a href="https://purefocus.me/app.html">Open the app</a>
-      <a href="https://purefocus.me/">Home</a>
-      <a href="pomodoro-timer-calendar-sync.html">Calendar sync hub</a>
-      <a href="google-calendar-pomodoro.html">Google Calendar timer</a>
-      <a href="student-assignment-timer.html">Student assignment timer</a>
-      <a href="gamification.html">Gamification</a>
+      <a href="/#pricing">Pricing</a>
+      <a href="pomodoro-timer-calendar-sync.html">Calendar sync</a>
+      <a href="canvas-pomodoro-timer.html">Canvas</a>
+      <a href="google-calendar-pomodoro.html">Google Calendar</a>
+      <a href="student-assignment-timer.html">Blackbaud, Outlook and Apple</a>
+      <a href="gamification.html">XP, streaks and quests</a>
       <a href="science.html">The science</a>
+      <a href="frequency-lab.html">Frequency Lab</a>
     </nav>
     <div class="footer-credits">
       <h3>Credits</h3>
@@ -355,6 +283,7 @@ try{var mq=window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)')
 </footer>
 
 <script src="js/config.js?v=10311900"></script>
-<script src="home.js?v=11051003" defer></script>
+<script src="home.js?v=12300201" defer></script>
+<script src="guides.js?v=12300201" defer></script>
 </body>
 </html>
