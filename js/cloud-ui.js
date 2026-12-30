@@ -392,6 +392,8 @@ const CloudUI = (() => {
   let sheetUpdate = null;      // state C: refreshes the status block in place
 
   function openSheet(state) {
+    // Every "Sign in" in the demo is the sign-up window; a password reset or a merge still needs the sheet.
+    if (typeof Demo !== 'undefined' && Demo.on() && state !== 'reset' && state !== 'merge') { Demo.ask('account'); return; }
     const s = state || Cloud.setupState();
     sheetState = s;
     const titles = { A: 'Sync & friends', A2: 'Sync & friends', B: 'Sign in', C: 'Sync & friends', reset: 'Set a new password', merge: 'Your guest data' };

@@ -72,6 +72,7 @@ const Scenes = (() => {
   let nowChip = null;
   let clipCredit = null;
   const grids = new Set();
+  if (typeof Demo !== 'undefined') Demo.onChange(() => grids.forEach(fillGrid));
   const controlSets = [];
   const creditNodes = new Set();
 
@@ -785,6 +786,7 @@ const Scenes = (() => {
   function set(id) {
     const next = id === null || id === undefined || id === 'none' || id === 'aurora' ? '' : String(id);
     if (next && catalogue && !byId.has(next)) return false;
+    if (typeof Demo !== 'undefined' && !Demo.allows('scene', next)) { Demo.ask('scenes'); return false; }
     const changed = next !== prefs.sceneId;
     prefs.sceneId = next;
     const s = next && byId.get(next);
@@ -826,7 +828,11 @@ const Scenes = (() => {
 
   // ═══════════════════  picker UI  ═══════════════════
 
-  function pickable() { return scenes.filter((s) => !HIDDEN.has(s.id) || s.id === prefs.sceneId); }
+  function pickable() {
+    const list = scenes.filter((s) => !HIDDEN.has(s.id) || s.id === prefs.sceneId);
+    if (typeof Demo === 'undefined' || !Demo.on()) return list;
+    return list.filter((s) => Demo.allows('scene', s.id)).concat(list.filter((s) => !Demo.allows('scene', s.id)));   // what works first
+  }
 
   function buildTile(scene) {
     const id = scene ? scene.id : '';
@@ -863,6 +869,10 @@ const Scenes = (() => {
       warn,
       el('span', 'scene-tile-title', { text: scene ? scene.title : 'No video' }),
     );
+    if (typeof Demo !== 'undefined' && !Demo.allows('scene', id)) {
+      tile.classList.add('demo-locked');
+      tile.append(el('span', 'demo-badge', { text: 'Free account' }));
+    }
     tile.addEventListener('click', () => set(id));
     return tile;
   }
