@@ -75,7 +75,7 @@ const Tunes = (() => {
   const customOn = () => { const t = Audio.currentTrack(); return !!t && !!t.custom && Audio.isMusicPlaying(); };
 
   function toggleTune(t) {
-    if (isOn(t.id)) { Audio.pauseMusic(); return; }
+    if (isOn(t.id)) { if (!Audio.justWoke()) Audio.pauseMusic(); return; }
     Audio.playTune(t.id);
     close();
   }
@@ -267,7 +267,7 @@ const Tunes = (() => {
 
     const actions = el('div', 'pf-tune-actions');
     const playBtn = el('button', 'pf-tune-btn pf-tune-btn-primary', { type: 'button', 'data-custom-play': '1' });
-    playBtn.addEventListener('click', () => { if (customOn()) Audio.pauseMusic(); else toggleTune(Audio.customTune(custom)); });
+    playBtn.addEventListener('click', () => { if (customOn()) { if (!Audio.justWoke()) Audio.pauseMusic(); } else toggleTune(Audio.customTune(custom)); });
     const resetBtn = el('button', 'pf-tune-btn', { type: 'button', text: 'Reset' });
     resetBtn.addEventListener('click', () => { custom = { mode: custom.mode, freq: 220, beat: 10, wave: 'sine' }; renderBody(); retune(); });
     actions.append(playBtn, resetBtn);

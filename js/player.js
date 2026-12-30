@@ -572,6 +572,8 @@ const Player = (() => {
     Audio.unlock();
     if (!Audio.source()) Audio.setSource(defaultSource());
     Audio.toggleMusic();
+    // "Sound off" outlives reloads: pressing ▶ means you want to hear it.
+    if (Audio.isMusicPlaying() && !Audio.isEnabled()) App.setSound(true);
   }
 
   function paintRange(r) { r.style.setProperty('--fill', `${r.value}%`); }
