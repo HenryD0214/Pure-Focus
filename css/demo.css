@@ -105,3 +105,35 @@
 .auth-close svg { width: 18px; height: 18px; }
 .demo-locked .pf-tune-body-text { margin-right: 48px; }
 .demo-more .btn { flex: none; white-space: nowrap; }
+
+.demo-fine { font-size: 11.5px; color: var(--text-secondary); }
+
+/* The sign-up window in the demo: what you get, beside the form (below it on small screens). */
+.auth-perks { margin: 26px 0 0; }
+.auth-perks[hidden] { display: none; }
+.auth-pic { display: block; width: 100%; height: auto; border-radius: 16px; border: 1px solid color-mix(in srgb, var(--text-primary) 12%, transparent); }
+.auth-perks ul { display: grid; gap: 11px; margin: 20px 0 0; padding: 0; list-style: none; font-size: 14px; line-height: 1.4; }
+.auth-perks li { position: relative; padding-left: 28px; }
+.auth-perks li::before {
+  content: '';
+  position: absolute;
+  left: 3px;
+  top: 3px;
+  width: 6px;
+  height: 11px;
+  border: solid var(--focus-text);
+  border-width: 0 2.2px 2.2px 0;
+  transform: rotate(42deg);
+}
+.auth-perks p { margin: 18px 0 0; font-size: 12.5px; color: var(--text-secondary); }
+@media (min-width: 900px) {
+  .auth-card:has(> .auth-perks:not([hidden])) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 380px);
+    grid-template-rows: auto 1fr auto;
+    column-gap: 44px;
+    width: min(920px, 100%);
+  }
+  .auth-card:has(> .auth-perks:not([hidden])) > * { grid-column: 2; }
+  .auth-card > .auth-perks:not([hidden]) { grid-column: 1; grid-row: 1 / 4; align-self: center; margin: 0; }
+}

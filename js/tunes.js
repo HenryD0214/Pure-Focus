@@ -191,7 +191,7 @@ const Tunes = (() => {
       card.append(art, body, action);
       if (typeof Demo !== 'undefined' && !Demo.allows('tune', t.id)) {
         card.classList.add('demo-locked');
-        card.append(el('span', 'demo-badge', { text: 'Free account' }));
+        card.append(el('span', 'demo-badge', { text: 'Unlock free' }));
       }
       card.addEventListener('click', () => toggleTune(t));
       list.appendChild(card);

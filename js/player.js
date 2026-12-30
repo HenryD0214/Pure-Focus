@@ -529,9 +529,9 @@ const Player = (() => {
     root.append(head, seek, transport, stationsRow, foot, menu);
     if (typeof Demo !== 'undefined' && Demo.on()) {
       const more = el('div', 'demo-more');
-      const b = el('button', 'btn btn-primary btn-sm', { type: 'button', text: 'Sign up free' });
+      const b = el('button', 'btn btn-primary btn-sm', { type: 'button', text: 'Unlock more music' });
       b.addEventListener('click', () => Demo.ask('music'));
-      more.append(el('span', '', { text: 'One track per genre in the demo. A free account has 28.' }), b);
+      more.append(el('span', '', { text: 'Like what you hear? Get more lo-fi, jazz, piano and ambient music, free.' }), b);
       root.append(more);
       Demo.onChange(() => more.remove());
     }

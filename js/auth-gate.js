@@ -26,6 +26,8 @@ const AuthGate = (() => {
     switchCopy: $('auth-switch-copy'),
     switch: $('auth-switch'),
     close: $('auth-close'),
+    perks: $('auth-perks'),
+    pic: $('auth-pic'),
   };
 
   let mode = 'signin';
@@ -55,14 +57,22 @@ const AuthGate = (() => {
   }
 
   /* The demo's way in (js/demo.js): the same window, but it can be closed. */
-  function ask(title, lead) {
+  function dress(o) {
+    els.title.textContent = o.title;
+    els.lead.textContent = o.lead;
+    if (o.pic) {
+      const scheme = document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
+      els.pic.src = `assets/screens/app-${o.pic}-${scheme}.webp`;
+    }
+    if (o.cta) { cta = o.cta; els.submit.textContent = submitLabel(); }
+  }
+  function ask(o) {
     if (!demo()) return;
     if (els.checking.hidden) {
       setMode('signup');
-      els.title.textContent = title;
-      els.lead.textContent = lead;
+      dress(o);
     } else {
-      asked = [title, lead];
+      asked = o;
       if (initDone && els.retry.hidden) check();
     }
     els.close.hidden = false;
@@ -70,6 +80,7 @@ const AuthGate = (() => {
     if (els.checking.hidden && !busy) { try { els.email.focus({ preventScroll: true }); } catch (_) {} }
   }
   let asked = null;
+  let cta = '';      // the button's words in the demo, matching what was asked for
   let initDone = false;
 
   function setStatus(message, kind) {
@@ -79,7 +90,7 @@ const AuthGate = (() => {
   }
 
   function submitLabel() {
-    return mode === 'signup' ? 'Create account' : 'Sign in';
+    return mode === 'signup' ? ((demo() && cta) || 'Create account') : 'Sign in';
   }
 
   function setBusy(on) {
@@ -112,7 +123,8 @@ const AuthGate = (() => {
     els.password.autocomplete = signup ? 'new-password' : 'current-password';
     els.password.placeholder = signup ? 'At least 8 characters' : 'Your password';
     els.forgot.hidden = signup;
-    els.submit.textContent = signup ? 'Create account' : 'Sign in';
+    els.submit.textContent = submitLabel();
+    els.perks.hidden = !(signup && demo());
     els.switchCopy.textContent = signup ? 'Already have an account?' : 'New to Pure Focus?';
     els.switch.textContent = signup ? 'Sign in' : 'Create an account';
     setStatus('');
@@ -125,7 +137,7 @@ const AuthGate = (() => {
     els.ready.hidden = false;
     if (demo()) {
       setMode('signup');
-      if (asked) { [els.title.textContent, els.lead.textContent] = asked; asked = null; }
+      if (asked) { dress(asked); asked = null; }
       if (!gate.open) return;
     }
     if (oauthFailed) setStatus(oauthCancelled ? 'Google sign-in was cancelled.' : 'Google sign-in didn’t finish. Try again.', 'error');
@@ -273,7 +285,7 @@ const AuthGate = (() => {
 
   if (!demo()) lock();
   // Back from Google or an email link with nothing else stored: finish signing in over the demo.
-  else if (document.documentElement.dataset.authReturn) ask('Create your account.', 'One account keeps your timer, tasks and sessions together, on every device.');
+  else if (document.documentElement.dataset.authReturn) ask({ title: 'Create your account.', lead: 'One account keeps your timer, tasks and sessions together, on every device.', pic: 'streak' });
 
   (async function init() {
     if (typeof Cloud === 'undefined') {

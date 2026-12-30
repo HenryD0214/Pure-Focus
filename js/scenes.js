@@ -871,7 +871,7 @@ const Scenes = (() => {
     );
     if (typeof Demo !== 'undefined' && !Demo.allows('scene', id)) {
       tile.classList.add('demo-locked');
-      tile.append(el('span', 'demo-badge', { text: 'Free account' }));
+      tile.append(el('span', 'demo-badge', { text: 'Unlock free' }));
     }
     tile.addEventListener('click', () => set(id));
     return tile;
