@@ -122,6 +122,7 @@
 
   function refreshMaster() {
     requestDraw();
+    refreshFocusButtons();
     const active = Object.keys(voices).filter((key) => voices[key].playing);
     if (dom.masterLed) dom.masterLed.classList.toggle('is-live', active.length > 0);
     if (!dom.masterStatus) return;
@@ -586,6 +587,7 @@
     const gap = $('#' + key + '-gap');
     if (gap) gap.textContent = key === 'binaural' ? hz + ' Hz difference' : hz + ' pulses per second';
     drawBeatGraph(key);
+    refreshFocusButtons();
 
     if (voice.playing && audioContext) {
       if (key === 'binaural' && voice.oscRight) {
@@ -627,6 +629,27 @@
     });
     const carrier = $('#' + key + '-carrier');
     if (carrier) carrier.addEventListener('input', function () { setCarrier(key, Number(carrier.value)); });
+  });
+
+  /* ---- "Hear it" buttons in the focus section: the binaural generator at that rate ---- */
+  function refreshFocusButtons() {
+    $$('[data-focus-beat]').forEach(function (button) {
+      const on = voices.binaural.playing && voices.binaural.beat === Number(button.dataset.focusBeat);
+      button.setAttribute('aria-pressed', String(on));
+      button.textContent = (on ? 'Stop ' : 'Hear ') + button.dataset.focusBeat + ' Hz';
+    });
+  }
+  $$('[data-focus-beat]').forEach(function (button) {
+    button.addEventListener('click', function () {
+      const hz = Number(button.dataset.focusBeat);
+      if (voices.binaural.playing && voices.binaural.beat === hz) { stopVoice('binaural'); return; }
+      setBeat('binaural', hz);
+      if (!voices.binaural.playing) safeToggle('binaural');
+    });
+  });
+  /* A source number opens the source list before jumping to it. */
+  $$('.ref').forEach(function (link) {
+    link.addEventListener('click', function () { const list = $('.focus-sources'); if (list) list.open = true; });
   });
 
   /* ---- Spectrum band tuning ---- */
