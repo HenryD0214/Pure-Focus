@@ -30,17 +30,17 @@ from generate_soundscapes import (BITRATE_K, CATALOGUE, F, FREQS, LOOP, MUSIC_DI
 
 
 BY, CC0 = "CC BY 4.0", "CC0 1.0"
-FS, BSB = "https://cdn.freesound.org/previews/", "https://bigsoundbank.com/UPLOAD/ogg/"
+FS = "https://cdn.freesound.org/previews/"      # not BigSoundBank: its ai.txt asks scripts not to fetch audio
 # name: (download, title, author, licence, page)
 SOURCES = {
-    "wind": (BSB + "1452.ogg", "Strong wind and trees #3", "Joseph Sardin", CC0, "https://bigsoundbank.com/strong-wind-and-trees-3-s1452.html"),
+    "wind": (FS + "751/751473_801011-hq.mp3", "Soft Wind in the Trees - Leaves rustle", "Borgory", CC0, "https://freesound.org/people/Borgory/sounds/751473/"),
     "leaves": (FS + "169/169031_7037-hq.mp3", "light forest rain", "tim.kahn", BY, "https://freesound.org/people/tim.kahn/sounds/169031/"),
-    "terrace": (BSB + "1019.ogg", "Summer rain on terrace", "Joseph Sardin", CC0, "https://bigsoundbank.com/summer-rain-on-terrace-s1019.html"),
+    "forestrain": (FS + "536/536843_2061858-hq.mp3", "rain in the forest atmo field recording", "Garuda1982", CC0, "https://freesound.org/people/Garuda1982/sounds/536843/"),
     "lake": (FS + "743/743342_13721094-hq.mp3", "Gentle lapping waves - Sand Point Beach 6-20-24", "Ambient-X", BY, "https://freesound.org/people/Ambient-X/sounds/743342/"),
     "garage": (FS + "121/121148_649468-hq.mp3", "Rain and rolling thunder", "juskiddink", BY, "https://freesound.org/people/juskiddink/sounds/121148/"),
     "fireplace": (FS + "414/414482_1738686-hq.mp3", "Fireplace burning", "giddster", CC0, "https://freesound.org/people/giddster/sounds/414482/"),
     "campfire": (FS + "170/170247_739478-hq.mp3", "campfire_01", "matucha", BY, "https://freesound.org/people/matucha/sounds/170247/"),
-    "beach": (BSB + "1446.ogg", "Small waves and beach #1", "Joseph Sardin", CC0, "https://bigsoundbank.com/small-waves-and-beach-1-s1446.html"),
+    "surf": (FS + "658/658051_9034501-hq.mp3", "221030_2228_FR_SurfingWaves", "kevp888", BY, "https://freesound.org/people/kevp888/sounds/658051/"),
     "stream": (FS + "72/72044_634166-hq.mp3", "Mountain Stream 2", "Benboncan", BY, "https://freesound.org/people/Benboncan/sounds/72044/"),
     "birds": (FS + "33/33827_18799-hq.mp3", "morning_in_the_forest_2007_04_15", "reinsamba", BY, "https://freesound.org/people/reinsamba/sounds/33827/"),
     "cafe": (FS + "233/233280_4056007-hq.mp3", "Ambience Coffee Shop 1", "JarredGibb", CC0, "https://freesound.org/people/JarredGibb/sounds/233280/"),
@@ -103,11 +103,11 @@ def rms(x: np.ndarray) -> np.ndarray:
     return x / np.sqrt(np.mean(x ** 2))
 
 
-def wind(src): return limit(level(eq(cut(load(src, "wind"), 0, 5), 60, 6), 3, 0.6), 11)
+def wind(src): return limit(level(eq(cut(load(src, "wind"), 81, 5), 60, 9), 3, 0.6), 11)
 def leaves(src): return limit(eq(cut(load(src, "leaves"), 189, 5), 60, 6), 12)
 def lake(src): return limit(level(eq(cut(load(src, "lake"), 10, 5), 60, 5), 3, 0.3), 12)
-def ocean(src): return limit(level(eq(cut(load(src, "beach"), 66, 6), 45, 4), 3, 0.25), 12)
-def rain(src): return limit(level(eq(cut(load(src, "terrace"), 91, 5), 60, 5), 3, 0.4), 12)
+def ocean(src): return limit(level(eq(cut(load(src, "surf"), 84, 6), 60, 5), 3, 0.25), 12)
+def rain(src): return limit(level(eq(cut(load(src, "forestrain"), 6, 5), 60, 6), 3, 0.4), 12)
 def stream(src): return limit(eq(cut(load(src, "stream"), 8, 4), 80, 5), 12)
 def thunder(src): return limit(level(eq(cut(load(src, "garage"), 183, 4), 35, 3), 3, 0.2), 12)
 def crickets(src): return limit(level(eq(cut(load(src, "crickets"), 60, 5), 60, 4), 3, 0.3), 12)
@@ -132,8 +132,8 @@ SCENES = {
     "color-pink-rain": (leaves, ["leaves"], "Light rain", "Light rain falling on leaves in a quiet forest."),
     "color-blue-glass": (lake, ["lake"], "Lake shore", "Small waves lapping at a lake shore at sunrise."),
     "color-brown-earth": (cabin, ["garage", "fireplace"], "Rain and fireplace", "Rain on a wooden roof with a fire burning inside."),
-    "scape-steady-rain": (rain, ["terrace"], "Rain", "Summer rain falling on a terrace, with no thunder."),
-    "scape-ocean-tide": (ocean, ["beach"], "Ocean waves", "Small waves rolling in and draining off the sand."),
+    "scape-steady-rain": (rain, ["forestrain"], "Rain", "Steady rain in the woods, with no thunder."),
+    "scape-ocean-tide": (ocean, ["surf"], "Ocean waves", "Surf rolling in on a wide sandy beach."),
     "scape-mountain-stream": (stream, ["stream"], "Running water", "Clear running water that covers nearby chatter."),
     "scape-distant-thunder": (thunder, ["garage"], "Rain and thunder", "Rain on a wooden roof with slow, far-off thunder."),
     "scape-forest-morning": (birds, ["birds", "stream"], "Birds and stream", "Morning birdsong in the woods beside a stream."),
@@ -145,8 +145,7 @@ SCENES = {
 def credit(names: list) -> str:
     def one(n):
         _, title, author, licence, page = SOURCES[n]
-        where = f"freesound.org/s/{page.split('/')[-2]}" if "freesound" in page else "bigsoundbank.com"
-        return f'"{title}" {author} ({where}, {licence})'
+        return f'"{title}" {author} (freesound.org/s/{page.split("/")[-2]}, {licence})'
     text = " and ".join(one(n) for n in names) + " · edited into a loop"
     if any(SOURCES[n][3] == BY for n in names):
         text += " · Licensed under Creative Commons: By Attribution 4.0 License · http://creativecommons.org/licenses/by/4.0/"
