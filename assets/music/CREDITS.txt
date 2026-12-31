@@ -62,12 +62,12 @@ Released under CC0 1.0: https://creativecommons.org/publicdomain/zero/1.0/
 
 ── Soundscapes (field recordings) ───────────────────────────────────────
 Edited into seamless loops with scripts/import_soundscapes.py: one take, gentle equalising and levelling.
-Clear Air: "Strong wind and trees #3" Joseph Sardin (bigsoundbank.com, CC0 1.0) · edited into a loop
+Clear Air: "Soft Wind in the Trees - Leaves rustle" Borgory (freesound.org/s/751473, CC0 1.0) · edited into a loop
 Soft Rain: "light forest rain" tim.kahn (freesound.org/s/169031, CC BY 4.0) · edited into a loop · Licensed under Creative Commons: By Attribution 4.0 License · http://creativecommons.org/licenses/by/4.0/
 Bright Mist: "Gentle lapping waves - Sand Point Beach 6-20-24" Ambient-X (freesound.org/s/743342, CC BY 4.0) · edited into a loop · Licensed under Creative Commons: By Attribution 4.0 License · http://creativecommons.org/licenses/by/4.0/
 Cozy Cabin: "Rain and rolling thunder" juskiddink (freesound.org/s/121148, CC BY 4.0) and "Fireplace burning" giddster (freesound.org/s/414482, CC0 1.0) · edited into a loop · Licensed under Creative Commons: By Attribution 4.0 License · http://creativecommons.org/licenses/by/4.0/
-Steady Rain: "Summer rain on terrace" Joseph Sardin (bigsoundbank.com, CC0 1.0) · edited into a loop
-Ocean Tide: "Small waves and beach #1" Joseph Sardin (bigsoundbank.com, CC0 1.0) · edited into a loop
+Steady Rain: "rain in the forest atmo field recording" Garuda1982 (freesound.org/s/536843, CC0 1.0) · edited into a loop
+Ocean Tide: "221030_2228_FR_SurfingWaves" kevp888 (freesound.org/s/658051, CC BY 4.0) · edited into a loop · Licensed under Creative Commons: By Attribution 4.0 License · http://creativecommons.org/licenses/by/4.0/
 Mountain Stream: "Mountain Stream 2" Benboncan (freesound.org/s/72044, CC BY 4.0) · edited into a loop · Licensed under Creative Commons: By Attribution 4.0 License · http://creativecommons.org/licenses/by/4.0/
 Distant Thunder: "Rain and rolling thunder" juskiddink (freesound.org/s/121148, CC BY 4.0) · edited into a loop · Licensed under Creative Commons: By Attribution 4.0 License · http://creativecommons.org/licenses/by/4.0/
 Forest Morning: "morning_in_the_forest_2007_04_15" reinsamba (freesound.org/s/33827, CC BY 4.0) and "Mountain Stream 2" Benboncan (freesound.org/s/72044, CC BY 4.0) · edited into a loop · Licensed under Creative Commons: By Attribution 4.0 License · http://creativecommons.org/licenses/by/4.0/

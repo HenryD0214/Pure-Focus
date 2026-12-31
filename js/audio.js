@@ -63,7 +63,7 @@ const Audio = (() => {
     { id: 'Synthwave', title: 'Synthwave', crossfadeSec: 2.5, trimDb: -2.0, art: ['#FF4D9D', '#4C1D95'], symbol: 'sun.horizon.fill' },
     { id: 'Deep', title: 'Deep Focus', crossfadeSec: 6, trimDb: 1.0, art: ['#1E3A8A', '#020617'], symbol: 'water.waves' },
   ];
-  const AMB_GAIN_DB = { rain: -1.8, brown: -7.3, ocean: -1.9, forest: -1.9, cafe: -1.9, white: -15.3 };
+  const AMB_GAIN_DB = { rain: -1.8, brown: -7.3, ocean: -1.8, forest: -1.9, cafe: -1.9, white: -15.3 };
   const ALARM_GAIN_DB = { bell: 0.0, bowl: 2.6, chime: -1.4, digital: 1.4, marimba: -0.9, soft: 4.7 };
 
   let enabled = true;
