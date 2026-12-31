@@ -137,7 +137,8 @@ const Store = (() => {
     // ── sound v2 (v2-sound §8) ──
     musicNormalize: true,
     musicCrossfade: 'auto',   // 'auto' | 'off'
-    customFocus: [],          // custom focus mixes, newest first: [{id, created, vols: {token: 0…1}, pos?: {token: [x, y, turning?]}, name?, gone?}] (js/audio.js)
+    customFocus: [],          // custom focus mixes, newest first: [{id, created, vols: {token: 0…1}, pos?: {token: [x, y, turning?]}, fx?: {token: preset}, name?, gone?}] (js/audio.js)
+    soundPresets: {},         // the preset chosen for a soundscape: {tuneId: presetId} (js/audio.js)
     audioV2Migrated: true,    // new installs; existing stores load it as false (W5's 'audio-v2' migration)
     // ── focus guard (v2-guard §2.1; web keys) ──
     guardEnabled: false,
@@ -208,7 +209,7 @@ const Store = (() => {
       sessions: [],
       activeTaskID: null,
       customCategories: [],
-      settings: { ...DEFAULT_SETTINGS, guardList: [], insightsHidden: [], customFocus: [] },
+      settings: { ...DEFAULT_SETTINGS, guardList: [], insightsHidden: [], customFocus: [], soundPresets: {} },
       blocks: [],
       calendar: normalizeCalendar(null),
       courses: [],
@@ -281,6 +282,11 @@ const Store = (() => {
     return out;
   }
 
+  function normalizePresets(map, most) {
+    const ok = (v) => typeof v === 'string' && /^[a-z0-9.-]{1,80}$/.test(v);
+    return Object.fromEntries(Object.entries(isObj(map) ? map : {}).filter(([k, v]) => ok(k) && ok(v)).slice(0, most));
+  }
+
   function normalizeCustomFocus(list) {
     const out = new Map();
     for (const r of Array.isArray(list) ? list : []) {
@@ -289,6 +295,8 @@ const Store = (() => {
       for (const [k, v] of Object.entries(isObj(r.vols) ? r.vols : {}).slice(0, 12)) if (Number.isFinite(v)) vols[k] = Math.min(1, Math.max(0, v));
       const created = Number.isFinite(Date.parse(r.created)) ? r.created : null;
       const rec = { id: r.id, created, vols };
+      const fx = normalizePresets(r.fx, 12);
+      if (Object.keys(fx).length) rec.fx = fx;
       const pos = {};
       for (const [k, v] of Object.entries(isObj(r.pos) ? r.pos : {}).slice(0, 12)) {
         if (Array.isArray(v) && Number.isFinite(v[0]) && Number.isFinite(v[1])) pos[k] = v.slice(0, 3).map((n) => Math.min(1, Math.max(-1, Number(n) || 0)));
@@ -304,6 +312,7 @@ const Store = (() => {
 
   const SETTING_CLAMPS = {
     customFocus: normalizeCustomFocus,
+    soundPresets: (v) => normalizePresets(v, 200),
     alarmVolume: (v) => unit(v, DEFAULT_SETTINGS.alarmVolume),
     ambienceVolume: (v) => unit(v, DEFAULT_SETTINGS.ambienceVolume),
     musicVolume: (v) => unit(v, DEFAULT_SETTINGS.musicVolume),
@@ -1160,6 +1169,7 @@ const Store = (() => {
     for (const k of syncedSettingKeys()) {
       // A device that has never held a custom tune must not send its empty list over another device's.
       if (k === 'customFocus' && !state.settings[k].length) continue;
+      if (k === 'soundPresets' && !Object.keys(state.settings[k]).length) continue;
       push('setting', k, { key: k, value: state.settings[k] });
     }
     const prefs = {};

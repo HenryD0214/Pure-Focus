@@ -80,7 +80,7 @@ const Tunes = (() => {
   const CATEGORIES = [
     { id: 'focus', label: 'Focus beats', hint: 'Binaural beats for different focus modes. Headphones recommended.' },
     { id: 'pulse', label: 'Pulse tones', hint: 'Isochronic pulses with a steady rhythm.' },
-    { id: 'ambient', label: 'Soundscapes', hint: 'Real recordings of nature and cozy places, for masking distractions.' },
+    { id: 'ambient', label: 'Soundscapes', hint: 'Real recordings of nature and cozy places, each with its own presets.' },
     { id: 'custom', label: 'Custom focus', hint: 'Mix your own from music, soundscapes, beats and pulses.' },
     { id: 'mine', label: 'My custom focus beats', hint: 'The ones you made.' },
   ];
@@ -90,6 +90,8 @@ const Tunes = (() => {
   let panel = null;
   let panelOpen = false;
   let category = 'focus';
+  let place = '';           // id of the soundscape category that is open; '' shows them all
+  let opened = '';          // id of the soundscape whose presets are showing
   let naming = '';          // id of the custom tune whose name is being typed
   let sample = null;        // {id, prev, was, timer}: the custom tune being sampled
   let space = null;         // {t, back}: the custom tune in the spatial mixer, and the tab it was opened from
@@ -108,6 +110,8 @@ const Tunes = (() => {
     close();
   }
 
+  const presetName = (t) => { const p = (t.presets || []).find((x) => x.id === Audio.presetOf(t.id)); return p ? `, ${p.title}` : ''; };
+
   // ---------- UI ----------
   function syncUI() {
     if (!panel || !panelOpen) return;
@@ -117,7 +121,7 @@ const Tunes = (() => {
     const now = panel.querySelector('.pf-tune-now');
     if (!tune) now.textContent = 'Pick a sound · loops continuously';
     else if (status.state === 'loading') now.textContent = 'Loading…';
-    else now.textContent = `${tune.name || tune.title} · ${Audio.isMusicPlaying() ? 'looping' : 'paused'}`;
+    else now.textContent = `${tune.name || tune.title}${presetName(tune)} · ${Audio.isMusicPlaying() ? 'looping' : 'paused'}`;
     now.classList.toggle('is-full', !!(tune && tune.custom));
     const err = panel.querySelector('.pf-tune-error');
     if (err) { err.hidden = !(tune && status.state === 'error'); err.textContent = status.message; }
@@ -130,6 +134,13 @@ const Tunes = (() => {
       const playIcon = card.querySelector('.pf-tune-playicon');
       playIcon.textContent = '';
       playIcon.appendChild(icon(on ? 'pause' : 'play'));
+    });
+    panel.querySelectorAll('.pf-preset-box').forEach((box) => {
+      const on = Audio.presetOf(box.dataset.id);
+      box.querySelectorAll('.pf-preset').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.preset === on)));
+    });
+    panel.querySelectorAll('.pf-scape-tile').forEach((b) => {
+      b.classList.toggle('is-playing', !!tune && Audio.isMusicPlaying() && Audio.soundscapes().some((c) => c.id === b.dataset.place && c.playlists.some((p) => p.tunes.some((t) => t.id === tune.id))));
     });
     const pauseBtn = panel.querySelector('[data-tune-pause]');
     pauseBtn.disabled = !(tune && Audio.isMusicPlaying());
@@ -154,7 +165,7 @@ const Tunes = (() => {
       const b = el('button', 'pf-tune-tab', { type: 'button', role: 'tab', 'aria-selected': String(c.id === category) });
       b.classList.toggle('is-active', c.id === category);
       b.append(el('span', 'pf-tune-tab-label', { text: c.label }));
-      b.addEventListener('click', () => { category = c.id; undo = null; naming = ''; leaveSpace(); renderBody(); });
+      b.addEventListener('click', () => { category = c.id; place = ''; undo = null; naming = ''; leaveSpace(); renderBody(); });
       tabs.appendChild(b);
     }
   }
@@ -179,14 +190,15 @@ const Tunes = (() => {
   function renderBody() {
     renderTabs();
     const content = panel.querySelector('.pf-tune-content');
-    const scroll = content.dataset.category === category ? content.scrollTop : 0;
-    content.dataset.category = category;
+    const scroll = content.dataset.category === category + place ? content.scrollTop : 0;
+    content.dataset.category = category + place;
     content.textContent = '';
     const bar = panel.querySelector('.pf-mix-bar');
     bar.textContent = '';
     bar.hidden = category !== 'custom' && !space;
     Mixer.unmount();
     SpatialMixer.unmount();
+    panel.classList.toggle('is-scapes', category === 'ambient' && !space);
     panel.classList.toggle('is-mixer', category === 'custom' || !!space);
     panel.classList.toggle('is-space', !!space);
     const err = el('div', 'pf-tune-error');
@@ -205,6 +217,7 @@ const Tunes = (() => {
     renderSettings(content);
     if (category === 'custom') Mixer.mount(content, bar, { el, icon, onSaved, openSpace: (t) => openSpace(t, 'custom') });
     else if (category === 'mine') renderMine(content);
+    else if (category === 'ambient') renderScapes(content);
     else renderCards(content, demoFirst('tune', presetsFor(category)));
     content.scrollTop = scroll;
     syncUI();
@@ -239,10 +252,92 @@ const Tunes = (() => {
         card.classList.add('demo-locked');
         card.append(el('span', 'demo-badge', { text: 'Unlock free' }));
       }
-      card.addEventListener('click', () => toggleTune(t));
+      card.addEventListener('click', () => (t.toneKind === 'color' ? toggleScape(t) : toggleTune(t)));
       list.appendChild(card);
+      if (t.toneKind === 'color' && t.id === opened) list.appendChild(presetBox(t));
     }
     content.appendChild(list);
+  }
+
+  // ---------- Soundscapes: categories, their playlists, and the presets of each sound ----------
+
+  const shownScapes = () => Audio.soundscapes().map((c) => Object.assign({}, c, {
+    playlists: c.playlists.map((p) => Object.assign({}, p, { tunes: demoFirst('tune', p.tunes.filter((t) => !Audio.isHidden(t.id))) })).filter((p) => p.tunes.length),
+  })).filter((c) => c.playlists.length);
+  const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+
+  // The dialog stays open, so that the presets are there to try. Pressing the sound again pauses it.
+  function toggleScape(t) {
+    if (typeof Demo !== 'undefined' && !Demo.allows('tune', t.id)) { Demo.ask('tunes'); return; }
+    if (isOn(t.id)) { if (!Audio.justWoke()) Audio.pauseMusic(); } else Audio.playTune(t.id);
+    if (opened !== t.id) { opened = t.id; renderBody(); focusOn(`.pf-tune-card[data-id="${t.id}"]`); } else syncUI();
+  }
+
+  function focusOn(sel) { const n = panel.querySelector(sel); if (n) n.focus({ preventScroll: true }); }
+
+  function presetBox(t) {
+    const box = el('div', 'pf-preset-box', { role: 'group', 'aria-label': `How ${t.title} sounds`, 'data-id': t.id });
+    box.style.setProperty('--tune-accent', t.color);
+    const row = el('div', 'pf-presets');
+    for (const p of [NATURAL].concat(t.presets || [])) {
+      const b = el('button', 'pf-preset', { type: 'button', 'data-preset': p.id });
+      b.append(el('strong', '', { text: p.title }), el('span', '', { text: p.note }));
+      b.addEventListener('click', () => {
+        Audio.setPreset(t.id, p.id);
+        if (!isOn(t.id)) Audio.playTune(t.id);
+        syncUI();
+      });
+      row.append(b);
+    }
+    box.append(row);
+    return box;
+  }
+  const NATURAL = { id: '', title: 'Natural', note: 'The recording as it is' };
+
+  function renderScapes(content) {
+    const all = shownScapes();
+    const cur = all.find((c) => c.id === place);
+    if (!cur) {
+      place = '';
+      const grid = el('div', 'pf-scape-grid');
+      for (const c of all) {
+        const tunes = c.playlists.flatMap((p) => p.tunes);
+        const b = el('button', 'pf-scape-tile', { type: 'button', 'data-place': c.id });
+        const pics = el('span', 'pf-scape-pics', { 'aria-hidden': 'true' });
+        for (const t of tunes.slice(0, 3)) {
+          const art = el('span', 'pf-mix-art');
+          art.style.background = t.bg; art.style.color = t.fg;
+          art.append(TuneArt.draw(t.icon) || icon('wave'));
+          pics.append(art);
+        }
+        b.append(pics, el('strong', '', { text: c.title }), el('span', 'pf-scape-sub', { text: c.subtitle }),
+          el('span', 'pf-scape-count', { text: `${plural(tunes.length, 'sound')} · ${plural(c.playlists.length, 'playlist')}` }));
+        b.addEventListener('click', () => {
+          place = c.id;
+          const on = Audio.currentTrack();
+          opened = on && tunes.some((t) => t.id === on.id) ? on.id : '';
+          renderBody();
+          focusOn('.pf-scape-back');
+        });
+        grid.append(b);
+      }
+      content.append(el('p', 'pf-tune-custom-intro pf-scape-intro', { text: 'Real recordings. Pick a place, then choose how each sound reaches you.' }), grid);
+      return;
+    }
+    const head = el('div', 'pf-scape-head');
+    const back = el('button', 'pf-scape-back', { type: 'button', 'aria-label': 'All soundscapes', title: 'All soundscapes' });
+    back.append(icon('back'));
+    back.addEventListener('click', () => { const from = place; place = ''; renderBody(); focusOn(`.pf-scape-tile[data-place="${from}"]`); });
+    const words = el('div', '');
+    words.append(el('h3', '', { text: cur.title }), el('p', '', { text: cur.subtitle }));
+    head.append(back, words);
+    content.append(head);
+    for (const p of cur.playlists) {
+      const sec = el('section', 'pf-scape-list', { 'aria-label': p.title });
+      sec.append(el('h4', '', { text: p.title }));
+      renderCards(sec, p.tunes);
+      content.append(sec);
+    }
   }
 
   // ---------- My custom focus beats ----------
@@ -450,6 +545,10 @@ const Tunes = (() => {
     lastFocus = document.activeElement;
     const track = Audio.currentTrack();
     if (track && track.custom) Mixer.load(track);
+    if (track && track.toneKind === 'color') {
+      const c = Audio.soundscapes().find((x) => x.playlists.some((p) => p.tunes.some((t) => t.id === track.id)));
+      if (c) { category = 'ambient'; place = c.id; opened = track.id; }
+    }
     undo = null;
     panelOpen = true;
     backdrop.hidden = false;

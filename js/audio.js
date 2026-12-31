@@ -126,6 +126,7 @@ const Audio = (() => {
         stations: Array.isArray(doc.stations) ? doc.stations : [],
         ambience: Array.isArray(doc.ambience) ? doc.ambience : [],
         alarms: Array.isArray(doc.alarms) ? doc.alarms : [],
+        soundscapes: Array.isArray(doc.soundscapes) ? doc.soundscapes : [],
       };
       catalogue = doc.tracks.filter((t) => t && t.id && t.file && t.genre).map((t) => Object.assign({}, t, {
         duration: Number(t.durationSec) || 0,
@@ -283,7 +284,7 @@ const Audio = (() => {
     }
     if (x.type === 'scape') {
       const t = tuneList.find((n) => n.toneKind === 'color' && lc(n.id) === lc(x.id));
-      return t ? { type: 'scape', key: `scape:${t.id}`, id: t.id, token: `s.${lc(t.id)}`, title: t.title, track: t } : null;
+      return t ? { type: 'scape', key: `scape:${t.id}`, id: t.id, fx: typeof x.fx === 'string' ? x.fx : null, token: `s.${lc(t.id)}`, title: t.title, track: t } : null;
     }
     if (x.type === 'music') {
       if (String(x.id).startsWith('genre:')) {
@@ -298,6 +299,33 @@ const Audio = (() => {
       return t ? { type: 'music', key: 'music', id: t.id, token: `m.${lc(t.id)}`, title: t.title } : null;
     }
     return null;
+  }
+
+  // ── soundscape presets: a tune's `presets` in music.json, [{id, title, note, fx}] (js/sound-fx.js) ──
+  /* No preset ('') is the recording as it is. The choice for a soundscape on its own is kept in the
+     `soundPresets` setting; in a mix it belongs to the layer, like its volume, as `fx`. Neither
+     changes the tune's id or title, so it stays one category in Reports. */
+  function presetOn(t, id) { return (t && Array.isArray(t.presets) && t.presets.find((p) => p.id === id)) || null; }
+  function presetOf(id) { const t = tuneById(id), p = presetOn(t, (settings().soundPresets || {})[t && t.id]); return p ? p.id : ''; }
+  function setPreset(id, preset) {
+    const t = tuneById(id);
+    if (!t || !t.presets) return;
+    const all = Object.assign({}, settings().soundPresets);
+    const p = presetOn(t, preset);
+    all[t.id] = p ? p.id : 'natural';           // kept, so that going back to it reaches your other devices
+    Store.setSetting('soundPresets', all);
+    if (voice && voice.track.id === t.id && voice.gen) voice.gen.setFx(p);
+    emit('music', musicPayload());
+  }
+  // The soundscapes by category and playlist: [{id, title, subtitle, playlists: [{id, title, tunes}]}].
+  function soundscapes() {
+    const scapes = tuneList.filter((t) => t.toneKind === 'color');
+    const left = new Set(scapes);
+    const out = (catalogueMeta.soundscapes || []).map((c) => Object.assign({}, c, {
+      playlists: c.playlists.map((p) => Object.assign({}, p, { tunes: p.tunes.map((id) => scapes.find((t) => t.id === id)).filter((t) => t && left.delete(t)) })).filter((p) => p.tunes.length),
+    })).filter((c) => c.playlists.length);
+    if (left.size) out.push({ id: 'more', title: 'More', subtitle: 'Other soundscapes', playlists: [{ id: 'more', title: 'More soundscapes', tunes: Array.from(left) }] });
+    return out;
   }
 
   function customTune(spec) {
@@ -319,6 +347,8 @@ const Audio = (() => {
     const vols = mixVolumes(id);
     // A tone on its own has nothing to sit under, so it starts at full level.
     for (const l of layers) if (l.vol == null) l.vol = Number.isFinite(vols[l.token]) ? clamp01(vols[l.token]) : solo ? 1 : LAYER_VOL[l.type];
+    const fxs = mixPresets(id);
+    for (const l of layers) if (l.type === 'scape' && !presetOn(l.track, l.fx)) l.fx = l.fx == null && presetOn(l.track, fxs[l.token]) ? fxs[l.token] : '';
     const places = mixPlaces(id);
     for (const l of layers) if (!l.pos) l.pos = Spatial.clean(places[l.token]);
     const title = CUSTOM_PREFIX + layers.map((l) => l.title).join(' + ');
@@ -375,7 +405,7 @@ const Audio = (() => {
     return customTune({ layers });
   }
 
-  // ── saved custom tunes: the `customFocus` setting, [{id, created, vols, pos?, name?, gone?}], newest first ──
+  // ── saved custom tunes: the `customFocus` setting, [{id, created, vols, pos?, fx?, name?, gone?}], newest first ──
   /* `name` is what the person calls it. It is only for show: the title, which says what the tune is made
      of, stays its key in the saved history. */
 
@@ -386,7 +416,9 @@ const Audio = (() => {
   const volsOf = (t) => Object.fromEntries(t.layers.map((l) => [l.token, Math.round(l.vol * 100) / 100]));
   // Only what isn't at the centre; undefined when everything is.
   const placesOf = (t) => { const out = t.layers.filter((l) => !Spatial.isCentre(l.pos)).map((l) => [l.token, l.pos.slice(0, l.pos[2] ? 3 : 2)]); return out.length ? Object.fromEntries(out) : undefined; };
-  const draftOf = (t) => ({ id: t.id, vols: volsOf(t), pos: placesOf(t) });
+  // Soundscape presets that aren't Natural, by token.
+  const fxOf = (t) => { const out = t.layers.filter((l) => l.fx).map((l) => [l.token, l.fx]); return out.length ? Object.fromEntries(out) : undefined; };
+  const draftOf = (t) => ({ id: t.id, vols: volsOf(t), pos: placesOf(t), fx: fxOf(t) });
 
   // Layer volumes of a tune, by token: as last set on this device, else as saved.
   function mixVolumes(id) {
@@ -398,11 +430,15 @@ const Audio = (() => {
     const r = P.mix && P.mix.id === id ? P.mix : savedRec(id);
     return (r && r.pos) || {};
   }
+  function mixPresets(id) {
+    const r = P.mix && P.mix.id === id ? P.mix : savedRec(id);
+    return (r && r.fx) || {};
+  }
 
   function saveCustom(t, created) {
     if (!t || !t.custom) return;
     const old = savedRec(t.id);
-    const rec = { id: t.id, created: (old && !old.gone && old.created) || created || new Date().toISOString(), vols: volsOf(t), pos: placesOf(t) };
+    const rec = { id: t.id, created: (old && !old.gone && old.created) || created || new Date().toISOString(), vols: volsOf(t), pos: placesOf(t), fx: fxOf(t) };
     if (old && old.name) rec.name = old.name;
     if (isHidden(t.id)) hide(t.id, false);
     Store.setSetting('customFocus', [rec].concat(savedList().filter((r) => r !== old)));
@@ -424,7 +460,7 @@ const Audio = (() => {
     const liked = isLiked(t.id);
     autoSaved.add(t.title);
     P.liked = P.liked.filter((x) => lc(x) !== lc(t.id));
-    Store.setSetting('customFocus', [{ id: t.id, created: t.created || new Date().toISOString(), vols: volsOf(t), pos: placesOf(t), name: nameOf(t.id), gone: true }].concat(savedList().filter((r) => r !== before)));
+    Store.setSetting('customFocus', [{ id: t.id, created: t.created || new Date().toISOString(), vols: volsOf(t), pos: placesOf(t), fx: fxOf(t), name: nameOf(t.id), gone: true }].concat(savedList().filter((r) => r !== before)));
     emit('music', musicPayload());
     return { id: t.id, before, liked };
   }
@@ -602,7 +638,7 @@ const Audio = (() => {
         }
         if (Array.isArray(raw.liked)) out.liked = raw.liked.filter((x) => typeof x === 'string');
         if (Array.isArray(raw.hidden)) out.hidden = raw.hidden.filter((x) => typeof x === 'string');
-        if (raw.mix && typeof raw.mix.id === 'string' && raw.mix.vols && typeof raw.mix.vols === 'object') out.mix = { id: raw.mix.id, vols: raw.mix.vols, pos: raw.mix.pos && typeof raw.mix.pos === 'object' ? raw.mix.pos : undefined };
+        if (raw.mix && typeof raw.mix.id === 'string' && raw.mix.vols && typeof raw.mix.vols === 'object') out.mix = { id: raw.mix.id, vols: raw.mix.vols, pos: raw.mix.pos && typeof raw.mix.pos === 'object' ? raw.mix.pos : undefined, fx: raw.mix.fx && typeof raw.mix.fx === 'object' ? raw.mix.fx : undefined };
         if (Number.isFinite(raw.counter)) out.counter = Math.max(0, Math.floor(raw.counter));
         if (raw.volByGenre && typeof raw.volByGenre === 'object') {
           for (const [k, v] of Object.entries(raw.volByGenre)) if (Number.isFinite(v)) out.volByGenre[k] = clamp01(v);
@@ -1310,11 +1346,11 @@ const Audio = (() => {
     decodeTune(track.src, 2).then((buf) => {
       if (token !== voiceToken) return;
       if (!buf) { tuneFailed(navigator.onLine === false ? 'You’re offline — this tune couldn’t load.' : 'This tune couldn’t load.'); return; }
-      sound(track, loopSource(track, buf));
+      sound(track, loopSource(track, buf, presetOn(track, presetOf(track.id))));
     });
 
     function sound(t, gen) {
-      const v = { track: t, norm: gain(deckGainLin(t)), fade: gain(0) };
+      const v = { track: t, norm: gain(deckGainLin(t)), fade: gain(0), gen };
       gen.out.connect(v.norm);
       v.norm.connect(v.fade);
       v.fade.connect(G.musicSum);
@@ -1335,7 +1371,9 @@ const Audio = (() => {
     return decode(url);
   }
 
-  function loopSource(track, buf) {
+  /* A looping recording, heard through a preset. setFx(preset) crossfades to another one
+     while the recording plays on. */
+  function loopSource(track, buf, preset) {
     const src = ctx.createBufferSource();
     src.buffer = buf;
     src.loop = true;
@@ -1343,7 +1381,24 @@ const Audio = (() => {
       src.loopStart = track.loopStartSec;      // the audio repeats exactly every loopSec: no seam
       src.loopEnd = track.loopStartSec + track.loopSec;
     }
-    return { out: src, start: () => src.start(0, src.loopStart), stop: () => src.stop() };
+    const out = gain(1);
+    let cur = null;
+    const drop = (c) => { c.fx.stop(); try { src.disconnect(c.fx.input); } catch (_) {} try { c.fx.output.disconnect(); c.fade.disconnect(); } catch (_) {} };
+    function setFx(p, sec) {
+      const id = p ? p.id : '';
+      if (cur && cur.id === id) return;
+      const old = cur;
+      cur = { id, fx: SoundFx.build(ctx, p && p.fx), fade: gain(old ? 0 : 1) };
+      src.connect(cur.fx.input);
+      cur.fx.output.connect(cur.fade);
+      cur.fade.connect(out);
+      if (!old) return;
+      rampParam(cur.fade.gain, 1, sec, 'sine');
+      rampParam(old.fade.gain, 0, sec, 'sine');
+      setTimeout(() => drop(old), sec * 1000 + 60);
+    }
+    setFx(preset, 0);
+    return { out, start: () => src.start(0, src.loopStart), stop: () => { src.stop(); cur.fx.stop(); }, setFx: (p) => setFx(p, 0.35), fxId: () => cur.id };
   }
 
   // Peak levels that sit at the library's −16 LUFS; the brighter waves carry more energy.
@@ -1425,6 +1480,7 @@ const Audio = (() => {
         Object.assign(old, n);
         if (went) placeLayer(old);
         if (moved && old.gen && old.gen.set) old.gen.set(old);
+        if (old.gen && old.gen.setFx) old.gen.setFx(presetOn(old.track, old.fx));
         setLayerLevel(old);
         if (old.type === 'music' && old.deck && old.deck.el.paused) playEl(old.deck);
         continue;
@@ -1436,7 +1492,7 @@ const Audio = (() => {
       else if (l.type === 'scape') {
         decodeTune(l.track.src, Math.max(2, scapes)).then((buf) => {
           if (!live()) return;
-          if (buf) soundLayer(v, l, loopSource(l.track, buf), sec); else layerFailed(v, l);
+          if (buf) soundLayer(v, l, loopSource(l.track, buf, presetOn(l.track, l.fx)), sec); else layerFailed(v, l);
         });
       } else soundLayer(v, l, oscillators(l), sec);
     }
@@ -1668,6 +1724,9 @@ const Audio = (() => {
   // Set one layer's place around the listener, likewise.
   function setMixPlace(spec, key, place) { setMixLayer(spec, key, { pos: Spatial.clean(place) }); }
 
+  // Set a soundscape layer's preset, likewise.
+  function setMixPreset(spec, key, fx) { setMixLayer(spec, key, { fx }); }
+
   let mixSave = null;                             // the change waiting to be written
   function setMixLayer(spec, key, change) {
     const t = spec && spec.custom ? spec : customTune(spec);
@@ -1680,7 +1739,7 @@ const Audio = (() => {
       const cur = M.track.layers.find((x) => x.key === key);
       if (cur) Object.assign(cur, change);
       const on = voice && voice.mix && voice.mix.get(key);
-      if (on) { Object.assign(on, change); if (change.pos) placeLayer(on); else setLayerLevel(on); }
+      if (on) { Object.assign(on, change); if (change.pos) placeLayer(on); else if ('fx' in change) { if (on.gen && on.gen.setFx) on.gen.setFx(presetOn(on.track, on.fx)); } else setLayerLevel(on); }
     }
     mixSave = P.mix;
     clearTimeout(M.mixSave);
@@ -1693,13 +1752,13 @@ const Audio = (() => {
     mixSave = null;
     savePlayerState();
     const r = savedRec(m.id);
-    if (r && !r.gone) Store.setSetting('customFocus', savedList().map((x) => (x === r ? Object.assign({}, r, { vols: m.vols, pos: m.pos }) : x)));
+    if (r && !r.gone) Store.setSetting('customFocus', savedList().map((x) => (x === r ? Object.assign({}, r, { vols: m.vols, pos: m.pos, fx: m.fx }) : x)));
   }
-  // Volumes and places set on another device arrive with the synced settings.
+  // Volumes, places and presets set on another device arrive with the synced settings.
   function adoptMix() {
     const r = P.mix && !mixSave ? savedRec(P.mix.id) : null;
-    if (!r || r.gone || JSON.stringify([r.vols, r.pos]) === JSON.stringify([P.mix.vols, P.mix.pos])) return;
-    P.mix = { id: P.mix.id, vols: r.vols, pos: r.pos };
+    if (!r || r.gone || JSON.stringify([r.vols, r.pos, r.fx]) === JSON.stringify([P.mix.vols, P.mix.pos, P.mix.fx])) return;
+    P.mix = { id: P.mix.id, vols: r.vols, pos: r.pos, fx: r.fx };
     const t = M.track && M.track.id === P.mix.id ? customTuneById(P.mix.id) : null;
     if (!t) return;
     M.track.layers = t.layers;
@@ -2994,7 +3053,7 @@ const Audio = (() => {
     setMusicVolume, setAmbienceVolume,
     setEnabled, isEnabled,
     // extras for the player UI
-    tunes: () => tuneList, customTune, customTunes, playTune, playCustom, setMixVolume, setMixPlace, mixPlace, musicPlaceState, mixState, saveCustom, renameCustom, madeOf, removeCustom, restoreCustom,
+    tunes: () => tuneList, soundscapes, presetOf, setPreset, customTune, customTunes, playTune, playCustom, setMixVolume, setMixPlace, setMixPreset, mixPlace, musicPlaceState, mixState, saveCustom, renameCustom, madeOf, removeCustom, restoreCustom,
     isSavedCustom: (id) => { const r = savedRec(id); return !!r && !r.gone; }, lastMix: () => (P.mix ? customTuneById(P.mix.id) : null), isTuneKey, musicTitle,
     libraryCount: (genre) => allTracks.filter((t) => t.genre === genre).length,
     genreInfo, stationInfo, sourceInfo, clearHistory, stopPreview,
@@ -3010,8 +3069,8 @@ const Audio = (() => {
       decks: decks.map((d) => ({ track: d.track && d.track.id, paused: d.el.paused, t: d.el.currentTime, fade: d.fade ? d.fade.gain.value : d.pf, vol: d.el.volume, norm: d.normLin })),
       musicVol: G ? G.musicVol.gain.value : null, duck: G ? G.musicDuck.gain.value : null, master: G ? G.master.gain.value : null,
       bed: bed ? { id: bed.id, k: bed.k, nodes: bed.nodes.length } : null, log: Array.from(sessionLog.entries()),
-      mix: voice && voice.mix ? Array.from(voice.mix.values(), (l) => ({ key: l.key, state: l.state, gain: l.gain ? l.gain.gain.value : null, deck: l.deck ? l.deck.i : null, pos: placeNow(l), twin: l.twin ? l.twin.state : null })) : null,
-      voice: voice ? { id: voice.track.id, fade: voice.fade.gain.value, norm: voice.norm.gain.value } : null,
+      mix: voice && voice.mix ? Array.from(voice.mix.values(), (l) => ({ key: l.key, state: l.state, fx: l.gen && l.gen.fxId ? l.gen.fxId() : null, gain: l.gain ? l.gain.gain.value : null, deck: l.deck ? l.deck.i : null, pos: placeNow(l), twin: l.twin ? l.twin.state : null })) : null,
+      voice: voice ? { id: voice.track.id, fade: voice.fade.gain.value, norm: voice.norm.gain.value, fx: voice.gen && voice.gen.fxId ? voice.gen.fxId() : null } : null,
       rms: lastRmsReport, rmsDb: G ? rmsDb() : null, player: JSON.parse(JSON.stringify(P)),
     }),
   };

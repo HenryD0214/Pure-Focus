@@ -1159,3 +1159,34 @@ html.pf-dock-on #player-pill-root { display: none !important; }
   .pf-sp-right { overflow: visible; padding: 4px 0 14px; }
 }
 @media (prefers-reduced-motion: reduce) { .pf-mix-strip, .pf-mix-play.is-loading { animation: none; } .pf-sp-dot, .pf-sp-dot .pf-mix-art { transition: none; } }
+
+/* ── Soundscapes: categories, playlists and presets (js/tunes.js) ─── */
+.pf-tune-panel.is-scapes { width: min(680px, calc(100vw - 24px)); height: min(88dvh, 720px); max-height: none; }
+.pf-scape-intro { margin-bottom: 10px; }
+.pf-scape-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.pf-scape-tile { display: grid; align-content: start; gap: 3px; padding: 11px; border: 1px solid rgba(127,127,127,.14); border-radius: 14px; background: rgba(127,127,127,.06); color: inherit; text-align: left; cursor: pointer; transition: background .15s ease; }
+.pf-scape-tile:hover { background: rgba(127,127,127,.14); }
+.pf-scape-tile.is-playing { border-color: var(--accent, #8b7cf6); }
+.pf-scape-pics { display: flex; margin-bottom: 7px; }
+.pf-scape-pics .pf-mix-art { width: 40px; height: 40px; border-radius: 12px; box-shadow: 0 0 0 2px var(--pf-pic-edge, #1c1c1f); }
+:root[data-theme="light"] .pf-scape-pics .pf-mix-art { --pf-pic-edge: #fff; }
+.pf-scape-pics .pf-mix-art + .pf-mix-art { margin-left: -10px; }
+.pf-scape-tile strong { font-size: 13px; font-weight: 650; line-height: 1.25; }
+.pf-scape-sub, .pf-scape-count { font-size: 11.5px; line-height: 1.35; color: var(--text-secondary, rgba(255,255,255,.7)); }
+.pf-scape-head { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; }
+.pf-scape-head h3 { margin: 0; font-size: 15px; font-weight: 700; line-height: 1.25; }
+.pf-scape-head p { margin: 1px 0 0; font-size: 12px; line-height: 1.35; color: var(--text-secondary, rgba(255,255,255,.7)); }
+.pf-scape-back { width: 36px; height: 36px; flex: 0 0 auto; display: grid; place-items: center; border: 0; border-radius: 10px; background: rgba(127,127,127,.13); color: inherit; cursor: pointer; }
+.pf-scape-back:hover { background: rgba(127,127,127,.24); }
+.pf-scape-list h4 { margin: 14px 0 7px; font-size: 12px; font-weight: 700; }
+.pf-preset-box { margin: -2px 0 6px; animation: pf-tune-fade .2s ease-out; }
+.pf-presets { display: grid; grid-template-columns: repeat(auto-fit, minmax(116px, 1fr)); gap: 6px; }
+.pf-preset { display: grid; align-content: start; gap: 2px; padding: 9px 11px; border: 1px solid rgba(127,127,127,.16); border-radius: 11px; background: rgba(127,127,127,.07); color: inherit; text-align: left; cursor: pointer; }
+.pf-preset:hover { background: rgba(127,127,127,.15); }
+.pf-preset strong { font-size: 12.5px; font-weight: 600; line-height: 1.25; }
+.pf-preset span { font-size: 11.5px; line-height: 1.35; color: var(--text-secondary, rgba(255,255,255,.7)); }
+.pf-preset[aria-pressed="true"] { border-color: var(--tune-accent); background: color-mix(in srgb, var(--tune-accent) 20%, transparent); box-shadow: inset 0 0 0 1px var(--tune-accent); }
+.pf-mix-preset select { grid-column: 2 / -1; min-width: 0; min-height: 30px; padding: 4px 8px; border: 1px solid rgba(127,127,127,.28); border-radius: 8px; background: rgba(127,127,127,.12); color: var(--text-primary, inherit); font: inherit; font-size: 12px; font-weight: 600; }
+.pf-mix-preset option { color: #111; background: #fff; }
+@media (max-width: 560px) { .pf-presets { grid-template-columns: 1fr 1fr; } .pf-preset:first-child { grid-column: 1 / -1; } }
+@media (prefers-reduced-motion: reduce) { .pf-preset-box { animation: none; } }
