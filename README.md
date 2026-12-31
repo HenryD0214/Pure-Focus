@@ -55,6 +55,8 @@ js/
   audio.js        alarms, ticking, ambience, the music library and tunes (one engine, one session log)
   tunes.js        the Tune Library dialog: presets and My custom focus beats
   mixer.js        its Custom focus tab: mix music, soundscapes, beats and pulses
+  spatial.js      where a custom focus sound sits around you: angle, distance, behind (the audio nodes)
+  spatial-ui.js   the spatial mixer: drag each sound of a custom focus beat around you
   charts.js       hand-rolled SVG chart primitives (columns, hbars, line, table)
   tasks.js        the today's-tasks list, the edit sheet, drag reordering
   timer.js        the Pomodoro engine, the ring, the rating prompt

@@ -59,6 +59,18 @@ const Tunes = (() => {
       add('path', { d: 'M4 20l1-4L16 5l3 3L8 19l-4 1z' });
     } else if (name === 'trash') {
       add('path', { d: 'M5 7h14M10 7V4.5h4V7M7 7l1 12.5h8L17 7M10.5 10.5v6M13.5 10.5v6' });
+    } else if (name === 'around') {
+      add('circle', { cx: '12', cy: '12', r: '8.5', 'stroke-dasharray': '3.4 3.27' });
+      add('circle', { cx: '12', cy: '12', r: '2.6', fill: 'currentColor', stroke: 'none' });
+      add('circle', { cx: '18', cy: '6', r: '2.6', fill: 'currentColor', stroke: 'none' });
+    } else if (name === 'back') {
+      add('path', { d: 'M15 5l-7 7 7 7' });
+    } else if (name === 'centre') {
+      add('circle', { cx: '12', cy: '12', r: '2.6', fill: 'currentColor', stroke: 'none' });
+      add('path', { d: 'M12 2.5v4M12 17.5v4M2.5 12h4M17.5 12h4' });
+      add('circle', { cx: '12', cy: '12', r: '6.5' });
+    } else if (name === 'turn') {
+      add('path', { d: 'M19.5 12a7.5 7.5 0 1 1-2.4-5.5M17.5 3v4h-4' });
     } else if (name === 'close') {
       add('path', { d: 'M6 6l12 12M18 6 6 18' });
     }
@@ -80,6 +92,7 @@ const Tunes = (() => {
   let category = 'focus';
   let naming = '';          // id of the custom tune whose name is being typed
   let sample = null;        // {id, prev, was, timer}: the custom tune being sampled
+  let space = null;         // {t, back}: the custom tune in the spatial mixer, and the tab it was opened from
   let undo = null;          // {text, run}: the custom tune just deleted
 
   const presetsFor = (cat) => Audio.tunes().filter((t) => t.toneKind === KIND[cat] && !Audio.isHidden(t.id));
@@ -120,8 +133,9 @@ const Tunes = (() => {
     });
     const pauseBtn = panel.querySelector('[data-tune-pause]');
     pauseBtn.disabled = !(tune && Audio.isMusicPlaying());
-    if (category === 'custom') Mixer.sync();
-    if (sample && !isOn(sample.id)) endSample(true);
+    if (space) SpatialMixer.sync();
+    else if (category === 'custom') Mixer.sync();
+    if (sample && !sample.held && !isOn(sample.id)) endSample(true);
     panel.querySelectorAll('.pf-mine').forEach((row) => {
       const on = isOn(row.dataset.id);
       row.classList.toggle('is-playing', on);
@@ -140,7 +154,7 @@ const Tunes = (() => {
       const b = el('button', 'pf-tune-tab', { type: 'button', role: 'tab', 'aria-selected': String(c.id === category) });
       b.classList.toggle('is-active', c.id === category);
       b.append(el('span', 'pf-tune-tab-label', { text: c.label }));
-      b.addEventListener('click', () => { category = c.id; undo = null; naming = ''; endSample(); renderBody(); });
+      b.addEventListener('click', () => { category = c.id; undo = null; naming = ''; leaveSpace(); renderBody(); });
       tabs.appendChild(b);
     }
   }
@@ -170,15 +184,26 @@ const Tunes = (() => {
     content.textContent = '';
     const bar = panel.querySelector('.pf-mix-bar');
     bar.textContent = '';
-    bar.hidden = category !== 'custom';
+    bar.hidden = category !== 'custom' && !space;
     Mixer.unmount();
-    panel.classList.toggle('is-mixer', category === 'custom');
+    SpatialMixer.unmount();
+    panel.classList.toggle('is-mixer', category === 'custom' || !!space);
+    panel.classList.toggle('is-space', !!space);
     const err = el('div', 'pf-tune-error');
     err.hidden = true;
     content.appendChild(err);
 
+    if (space) {
+      SpatialMixer.mount(content, bar, { el, icon, tune: space.t, play: playSpace,
+        // A beat known only from its focus history is saved with its first change.
+        keep: space.back === 'mine' ? () => Audio.saveCustom(space.t, space.t.created) : null,
+        saves: space.back === 'mine' ? 'Every change is saved as you make it.' : Audio.isSavedCustom(space.t.id) ? 'Every change is saved as you make it.' : 'Press Done, then Save, to keep it.',
+        done: () => { const s = space; leaveSpace(); if (s.back === 'custom') Mixer.load(s.t); renderBody(); focusBack(s.t.id); } });
+      syncUI();
+      return;
+    }
     renderSettings(content);
-    if (category === 'custom') Mixer.mount(content, bar, { el, icon, onSaved });
+    if (category === 'custom') Mixer.mount(content, bar, { el, icon, onSaved, openSpace: (t) => openSpace(t, 'custom') });
     else if (category === 'mine') renderMine(content);
     else renderCards(content, demoFirst('tune', presetsFor(category)));
     content.scrollTop = scroll;
@@ -267,6 +292,41 @@ const Tunes = (() => {
     syncUI();
   }
 
+  // ---------- the spatial mixer (js/spatial-ui.js) ----------
+
+  /* It takes the dialog's place and plays the tune, so that every move is heard. On the way out,
+     the music that was chosen before comes back, as after a sample. */
+  function openSpace(t, back) {
+    if (sample && sample.id !== t.id) endSample();
+    space = { t, back };
+    naming = '';
+    undo = null;
+    if (sample) clearTimeout(sample.timer);
+    else if (!isOn(t.id)) playSpace();
+    renderBody();
+    try { panel.querySelector('.pf-sp-back').focus({ preventScroll: true }); } catch (_) {}
+  }
+  function playSpace() {
+    const t = space && space.t;
+    if (!t) return;
+    if (isOn(t.id)) { if (!Audio.justWoke()) { if (sample) { sample.held = true; } Audio.pauseMusic(); } return; }
+    if (!sample && space.back === 'mine') sample = { id: t.id, prev: Audio.source(), was: Audio.isMusicPlaying(), timer: 0 };
+    if (sample) sample.held = false;
+    const s = sample;
+    sample = null;                                  // the change of music below is ours
+    Audio.playCustom(t, 0.4);
+    sample = s;
+  }
+  function leaveSpace() {
+    if (space) SpatialMixer.unmount();
+    space = null;
+    endSample();
+  }
+  function focusBack(id) {
+    const row = Array.from(panel.querySelectorAll('.pf-mine')).find((n) => n.dataset.id === id);
+    if (row) { row.scrollIntoView({ block: 'nearest' }); row.querySelector('.pf-mine-space').focus({ preventScroll: true }); }
+  }
+
   // The next focus session plays this tune; a session already running switches to it now.
   function useInSession(t) {
     const sampling = !!sample;
@@ -338,6 +398,7 @@ const Tunes = (() => {
       const meta = el('div', 'pf-tune-meta');
       meta.append(el('span', 'pf-mine-date', { text: dateText(t.created) }));
       if (t.focused > 0) meta.append(el('span', 'pf-tune-chip', { text: `${spanText(t.focused)} focused · in your reports` }));
+      if (t.layers.some((l) => !Spatial.isCentre(l.pos))) meta.append(el('span', 'pf-tune-chip', { text: 'Placed around you' }));
       body.append(meta);
 
       const edit = el('button', 'pf-mine-act', { type: 'button', 'aria-label': `Open ${shown} in the mixer`, title: 'Open in the mixer' });
@@ -358,7 +419,10 @@ const Tunes = (() => {
       hear.addEventListener('click', () => toggleSample(t));
       const use = el('button', 'pf-tune-btn pf-tune-btn-primary', { type: 'button', text: 'Use in focus session' });
       use.addEventListener('click', () => useInSession(t));
-      acts.append(hear, use);
+      const around = el('button', 'pf-tune-btn pf-mine-space', { type: 'button', title: 'Choose where around you each sound comes from' });
+      around.append(icon('around'), document.createTextNode('Spatial mixer'));
+      around.addEventListener('click', () => openSpace(t, 'mine'));
+      acts.append(hear, around, use);
       row.append(head, acts);
       list.appendChild(row);
     }
@@ -378,7 +442,7 @@ const Tunes = (() => {
     if (e.key === 'Escape' && !(e.target.closest && e.target.closest('.pf-mine-input'))) {
       e.preventDefault();
       e.stopPropagation();
-      close();
+      if (space) SpatialMixer.done(); else close();
     }
   }
   function open() {
@@ -398,7 +462,7 @@ const Tunes = (() => {
   }
   function close() {
     if (!panel) return;
-    endSample();
+    leaveSpace();
     naming = '';
     panelOpen = false;
     if (backdrop) backdrop.hidden = true;
@@ -461,7 +525,7 @@ const Tunes = (() => {
     Store.on('music', () => {
       if (!panelOpen) return;
       const n = Audio.tunes().length + Audio.tracks().length;
-      if (count !== n) { count = n; renderBody(); } else syncUI();   // the catalogue arrived, or the plan changed
+      if (count !== n && !space) { count = n; renderBody(); } else syncUI();   // the catalogue arrived, or the plan changed
     });
   }
 

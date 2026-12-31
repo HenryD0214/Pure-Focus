@@ -59,7 +59,7 @@ const Mixer = (() => {
   // Keep the layers in the order, and with the keys, that the audio engine gives them.
   function setLayers(list) {
     const t = list.length ? Audio.customTune({ layers: list }) : null;
-    layers = t ? t.layers.map((l) => ({ type: l.type, key: l.key, id: l.id, genre: l.genre, roll: l.roll, freq: l.freq, beat: l.beat, wave: l.wave, vol: l.vol, title: l.title })) : [];
+    layers = t ? t.layers.map((l) => ({ type: l.type, key: l.key, id: l.id, genre: l.genre, roll: l.roll, freq: l.freq, beat: l.beat, wave: l.wave, vol: l.vol, pos: l.pos, title: l.title })) : [];
   }
 
   function load(t) { if (t && t.layers) { setLayers(t.layers); paused = false; } }
@@ -87,7 +87,7 @@ const Mixer = (() => {
   function toggle(layer, key) {
     const on = find(key);
     if (on && (key !== 'music' || on.id === layer.id)) change(layers.filter((l) => l.key !== key));
-    else change(layers.filter((l) => l.key !== key).concat(Object.assign({ vol: on ? on.vol : NEW_VOL[layer.type] }, layer)));
+    else change(layers.filter((l) => l.key !== key).concat(Object.assign({ vol: on ? on.vol : NEW_VOL[layer.type], pos: on && on.pos }, layer)));
   }
 
   function surprise() {
@@ -136,7 +136,7 @@ const Mixer = (() => {
           const same = !!on && on.freq === p.freq && on.beat === p.beat;
           const b = pickButton('pf-mix-track', same, `${p.title}, ${p.use}, ${p.type}`, () => {
             if (same) change(layers.filter((l) => l.key !== type));
-            else change(layers.filter((l) => l.key !== type).concat({ type, freq: p.freq, beat: p.beat, wave: on ? on.wave : 'sine', vol: on ? on.vol : NEW_VOL[type] }));
+            else change(layers.filter((l) => l.key !== type).concat({ type, freq: p.freq, beat: p.beat, wave: on ? on.wave : 'sine', vol: on ? on.vol : NEW_VOL[type], pos: on && on.pos }));
           });
           const pic = el('span', 'pf-mix-art'); pic.style.background = p.tune ? p.tune.bg : d.bg; pic.append(icon(d.icon));
           const words = el('span', 'pf-mix-track-text');
@@ -228,8 +228,8 @@ const Mixer = (() => {
     timer = setTimeout(() => commit(0.15), 90);
   }
 
-  function artOf(l) {
-    const { el, icon } = ui;
+  function artOf(l, tools) {
+    const { el, icon } = tools || ui;
     const art = el('span', 'pf-mix-art');
     if (TONES[l.type]) { art.style.background = TONES[l.type].bg; art.append(icon(TONES[l.type].icon)); return art; }
     if (l.type === 'scape') {
@@ -249,6 +249,7 @@ const Mixer = (() => {
     const { el, icon } = ui;
     dom.strips.textContent = '';
     dom.clear.hidden = !layers.length;
+    dom.space.hidden = !layers.length;
     if (!layers.length) {
       const empty = el('div', 'pf-mix-empty');
       empty.append(el('strong', '', { text: 'Tap any sound to start' }), el('p', '', { text: 'Layer as many as you like and set how loud each one is. Or begin with one of these:' }));
@@ -343,6 +344,14 @@ const Mixer = (() => {
     ui.onSaved(t);
   }
 
+  // Set where each sound comes from (js/spatial-ui.js), then come back here.
+  function openSpace() {
+    const t = tune();
+    if (!t) return;
+    if (inDemo()) { Demo.ask('tunes'); return; }
+    ui.openSpace(t);
+  }
+
   /* Build the mixer: `content` holds the palette and the mix, `bar` stays in view below them. */
   function mount(content, bar, tools) {
     ui = tools;
@@ -367,7 +376,9 @@ const Mixer = (() => {
     dom.clear.addEventListener('click', () => change([]));
     const dice = el('button', 'pf-mix-link', { type: 'button', text: 'Surprise me' });
     dice.addEventListener('click', surprise);
-    head.append(el('h3', '', { text: 'Your mix' }), dom.clear, dice);
+    dom.space = el('button', 'pf-mix-link', { type: 'button', text: 'Spatial mixer', title: 'Choose where around you each sound comes from' });
+    dom.space.addEventListener('click', openSpace);
+    head.append(el('h3', '', { text: 'Your mix' }), dom.clear, dice, dom.space);
     dom.strips = el('div', 'pf-mix-strips');
     right.append(head, dom.strips);
     const grid = el('div', 'pf-mix');
@@ -390,6 +401,6 @@ const Mixer = (() => {
 
   function unmount() { dom = null; }
 
-  return { mount, unmount, sync, load };
+  return { mount, unmount, sync, load, artOf, nameOf: (l) => (TONES[l.type] ? TONES[l.type].label : l.title) };
 })();
 window.Mixer = Mixer;
