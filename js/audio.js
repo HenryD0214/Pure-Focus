@@ -29,7 +29,7 @@
      setEnabled isEnabled
      unlock stations source setSource upNext like isLiked level duck sessionMusicGenre sessionMusicStats credits playShot
      tunes: tunes() customTune(spec) customTunes() playTune(id, fadeSec) musicTitle(key)
-     custom mixes: playCustom(spec, fadeSec) setMixVolume(spec, key, vol) mixState() saveCustom(tune) renameCustom(tune, name) madeOf(tune) removeCustom(tune) restoreCustom(undo)
+     custom mixes: playCustom(spec, fadeSec) setMixVolume(spec, key, vol) setMixPlace(spec, key, place) mixPlace(key) mixState() saveCustom(tune) renameCustom(tune, name) madeOf(tune) removeCustom(tune) restoreCustom(undo)
      extras: genreInfo(id) sourceInfo(s) clearHistory() stopPreview() isLoading() catalogueVersion()
    Store bus events: 'music' {track, playing, source} · 'music:progress' {elapsed, duration, progress}
      (4 Hz while visible) · 'music:upnext' {track} · 'music:transition' {from, to, overlap} ·
@@ -255,7 +255,8 @@ const Audio = (() => {
   /* A custom tune is a mix of up to one binaural beat, one isochronic pulse, one pure tone, one music
      track (or a station or genre, one song after another) and any soundscapes, each a layer with its own volume (0…1).
      Its id and title name every layer, always in the same order, but not the volumes: the same
-     sounds at other levels are the same tune, and the same category in Reports.
+     sounds at other levels are the same tune, and the same category in Reports. The same goes for
+     `pos`, a layer's place around the listener: [x, y, turning], see js/spatial.js.
        tone layer   {type:'binaural'|'isochronic'|'tone', freq, beat, wave, vol}
        other layers {type:'scape', id: <tune id>, vol} · {type:'music', id: <track id> | 'genre:<id>' | 'station:<id>', vol} */
   const TONES = ['binaural', 'isochronic', 'tone'];
@@ -267,32 +268,34 @@ const Audio = (() => {
 
   // One layer, cleaned up, with its `token` (its part of the id) and `title` (its part of the name); null if unknown.
   function mixLayer(x) {
-    if (!x) return null;
-    const vol = Number.isFinite(x.vol) ? clamp01(x.vol) : null;
+    const l = x ? mixSound(x) : null;
+    return l && Object.assign(l, { vol: Number.isFinite(x.vol) ? clamp01(x.vol) : null, pos: Array.isArray(x.pos) ? Spatial.clean(x.pos) : null });
+  }
+  function mixSound(x) {
     if (TONES.includes(x.type)) {
       const wave = WAVES.includes(x.wave) ? x.wave : 'sine';
       const num = (v, lo, hi, step, d) => (Number.isFinite(Number(v)) ? Math.min(hi, Math.max(lo, Math.round(Number(v) / step) * step)) : d);
       const freq = num(x.freq, 60, 900, 1, 220);
       const beat = x.type === 'tone' ? 0 : num(x.beat, 1, 40, 0.5, 10);
       const shape = wave === 'sine' ? '' : ` (${cap(wave)})`;
-      return { type: x.type, key: x.type, freq, beat, wave, vol, token: `${x.type}-${freq}-${beat}-${wave}`,
+      return { type: x.type, key: x.type, freq, beat, wave, token: `${x.type}-${freq}-${beat}-${wave}`,
         title: x.type === 'tone' ? `${freq}Hz ${cap(wave)}` : `${beat}Hz ${x.type === 'binaural' ? 'Beat' : 'Pulse'} on ${freq}Hz${shape}` };
     }
     if (x.type === 'scape') {
       const t = tuneList.find((n) => n.toneKind === 'color' && lc(n.id) === lc(x.id));
-      return t ? { type: 'scape', key: `scape:${t.id}`, id: t.id, vol, token: `s.${lc(t.id)}`, title: t.title, track: t } : null;
+      return t ? { type: 'scape', key: `scape:${t.id}`, id: t.id, token: `s.${lc(t.id)}`, title: t.title, track: t } : null;
     }
     if (x.type === 'music') {
       if (String(x.id).startsWith('genre:')) {
         const g = allGenres().find((n) => slug(n.id) === slug(String(x.id).slice(6)));
-        return g ? { type: 'music', key: 'music', id: `genre:${g.id}`, genre: g.id, roll: true, vol, token: `g.${slug(g.id)}`, title: g.title } : null;
+        return g ? { type: 'music', key: 'music', id: `genre:${g.id}`, genre: g.id, roll: true, token: `g.${slug(g.id)}`, title: g.title } : null;
       }
       if (String(x.id).startsWith('station:')) {
         const s = catalogueMeta.stations.find((n) => slug(n.id) === slug(String(x.id).slice(8)));
-        return s ? { type: 'music', key: 'music', id: `station:${s.id}`, roll: true, vol, token: `st.${slug(s.id)}`, title: s.title } : null;
+        return s ? { type: 'music', key: 'music', id: `station:${s.id}`, roll: true, token: `st.${slug(s.id)}`, title: s.title } : null;
       }
       const t = allTracks.find((n) => lc(n.id) === lc(x.id));
-      return t ? { type: 'music', key: 'music', id: t.id, vol, token: `m.${lc(t.id)}`, title: t.title } : null;
+      return t ? { type: 'music', key: 'music', id: t.id, token: `m.${lc(t.id)}`, title: t.title } : null;
     }
     return null;
   }
@@ -316,6 +319,8 @@ const Audio = (() => {
     const vols = mixVolumes(id);
     // A tone on its own has nothing to sit under, so it starts at full level.
     for (const l of layers) if (l.vol == null) l.vol = Number.isFinite(vols[l.token]) ? clamp01(vols[l.token]) : solo ? 1 : LAYER_VOL[l.type];
+    const places = mixPlaces(id);
+    for (const l of layers) if (!l.pos) l.pos = Spatial.clean(places[l.token]);
     const title = CUSTOM_PREFIX + layers.map((l) => l.title).join(' + ');
     const scape = layers.find((l) => l.type === 'scape');
     const beats = layers.some((l) => l.type === 'binaural');
@@ -370,7 +375,7 @@ const Audio = (() => {
     return customTune({ layers });
   }
 
-  // ── saved custom tunes: the `customFocus` setting, [{id, created, vols, name?, gone?}], newest first ──
+  // ── saved custom tunes: the `customFocus` setting, [{id, created, vols, pos?, name?, gone?}], newest first ──
   /* `name` is what the person calls it. It is only for show: the title, which says what the tune is made
      of, stays its key in the saved history. */
 
@@ -379,6 +384,9 @@ const Audio = (() => {
   const nameOf = (id) => { const r = savedRec(id); return (r && r.name) || ''; };
   const madeOf = (t) => t.title.slice(CUSTOM_PREFIX.length);
   const volsOf = (t) => Object.fromEntries(t.layers.map((l) => [l.token, Math.round(l.vol * 100) / 100]));
+  // Only what isn't at the centre; undefined when everything is.
+  const placesOf = (t) => { const out = t.layers.filter((l) => !Spatial.isCentre(l.pos)).map((l) => [l.token, l.pos.slice(0, l.pos[2] ? 3 : 2)]); return out.length ? Object.fromEntries(out) : undefined; };
+  const draftOf = (t) => ({ id: t.id, vols: volsOf(t), pos: placesOf(t) });
 
   // Layer volumes of a tune, by token: as last set on this device, else as saved.
   function mixVolumes(id) {
@@ -386,11 +394,15 @@ const Audio = (() => {
     const r = savedRec(id);
     return (r && r.vols) || {};
   }
+  function mixPlaces(id) {
+    const r = P.mix && P.mix.id === id ? P.mix : savedRec(id);
+    return (r && r.pos) || {};
+  }
 
   function saveCustom(t, created) {
     if (!t || !t.custom) return;
     const old = savedRec(t.id);
-    const rec = { id: t.id, created: (old && !old.gone && old.created) || created || new Date().toISOString(), vols: volsOf(t) };
+    const rec = { id: t.id, created: (old && !old.gone && old.created) || created || new Date().toISOString(), vols: volsOf(t), pos: placesOf(t) };
     if (old && old.name) rec.name = old.name;
     if (isHidden(t.id)) hide(t.id, false);
     Store.setSetting('customFocus', [rec].concat(savedList().filter((r) => r !== old)));
@@ -412,7 +424,7 @@ const Audio = (() => {
     const liked = isLiked(t.id);
     autoSaved.add(t.title);
     P.liked = P.liked.filter((x) => lc(x) !== lc(t.id));
-    Store.setSetting('customFocus', [{ id: t.id, created: t.created || new Date().toISOString(), vols: volsOf(t), name: nameOf(t.id), gone: true }].concat(savedList().filter((r) => r !== before)));
+    Store.setSetting('customFocus', [{ id: t.id, created: t.created || new Date().toISOString(), vols: volsOf(t), pos: placesOf(t), name: nameOf(t.id), gone: true }].concat(savedList().filter((r) => r !== before)));
     emit('music', musicPayload());
     return { id: t.id, before, liked };
   }
@@ -590,7 +602,7 @@ const Audio = (() => {
         }
         if (Array.isArray(raw.liked)) out.liked = raw.liked.filter((x) => typeof x === 'string');
         if (Array.isArray(raw.hidden)) out.hidden = raw.hidden.filter((x) => typeof x === 'string');
-        if (raw.mix && typeof raw.mix.id === 'string' && raw.mix.vols && typeof raw.mix.vols === 'object') out.mix = { id: raw.mix.id, vols: raw.mix.vols };
+        if (raw.mix && typeof raw.mix.id === 'string' && raw.mix.vols && typeof raw.mix.vols === 'object') out.mix = { id: raw.mix.id, vols: raw.mix.vols, pos: raw.mix.pos && typeof raw.mix.pos === 'object' ? raw.mix.pos : undefined };
         if (Number.isFinite(raw.counter)) out.counter = Math.max(0, Math.floor(raw.counter));
         if (raw.volByGenre && typeof raw.volByGenre === 'object') {
           for (const [k, v] of Object.entries(raw.volByGenre)) if (Number.isFinite(v)) out.volByGenre[k] = clamp01(v);
@@ -739,7 +751,9 @@ const Audio = (() => {
       d.fade = gain(d.el.paused ? 0 : 1);
       d.node.connect(d.norm);
       d.norm.connect(d.fade);
-      d.fade.connect(G.musicSum);
+      d.space = Spatial.node({ ctx });
+      d.fade.connect(d.space.input);
+      d.space.output.connect(G.musicSum);
     } catch (err) { dlog('deck wiring failed', err); }
   }
 
@@ -889,7 +903,7 @@ const Audio = (() => {
   }
 
   function makeDeck(i) {
-    const d = { i, el: null, node: null, norm: null, fade: null, normLin: 1, pf: 1, pfTimer: 0, track: null, primed: false, pendingSeek: null, mix: null, mixVol: 1, mixOff: 0 };
+    const d = { i, el: null, node: null, norm: null, fade: null, normLin: 1, pf: 1, pfTimer: 0, track: null, primed: false, pendingSeek: null, mix: null, mixVol: 1, mixOff: 0, space: null, ghost: 1 };
     d.el = newDeckEl(d);
     return d;
   }
@@ -913,6 +927,8 @@ const Audio = (() => {
     d.track = track;
     d.normLin = deckGainLin(track) * d.mixVol;
     if (d.norm) setParamNow(d.norm.gain, d.normLin);
+    if (d.space) d.space.set(layer ? layer.pos : Spatial.CENTRE, true);
+    d.ghost = 1;
     let want = track.src;
     try { want = new URL(track.src, location.href).href; } catch (_) {}
     if (d.el.src !== want) {
@@ -958,7 +974,7 @@ const Audio = (() => {
      d.pf (0…1) is the element-level fade, animated by volRamp. */
   function fallbackVolume(d) {
     if (MG()) return;
-    const v = PFSound.sliderToGain(settings().musicVolume) * (d.normLin || 1) * (d.pf == null ? 1 : d.pf) * plainDuck;
+    const v = PFSound.sliderToGain(settings().musicVolume) * (d.normLin || 1) * (d.pf == null ? 1 : d.pf) * d.ghost * plainDuck;
     try { d.el.volume = enabled ? clamp01(v) : 0; } catch (_) {}
   }
 
@@ -1127,6 +1143,7 @@ const Audio = (() => {
       try { old.pause(); } catch (_) {}
       try { if (d.node) d.node.disconnect(); } catch (_) {}
       try { if (d.fade) d.fade.disconnect(); } catch (_) {}
+      if (d.space) { d.space.dispose(); d.space = null; }
       old.removeAttribute('src');
       try { old.load(); } catch (_) {}
       d.node = null; d.norm = null; d.fade = null; d.pf = 0;
@@ -1384,7 +1401,7 @@ const Audio = (() => {
   function endLayer(l) {
     if (!l.gen) return;
     try { l.gen.stop(); } catch (_) {}
-    try { l.gen.out.disconnect(); l.gain.disconnect(); } catch (_) {}
+    try { l.gen.out.disconnect(); l.space.dispose(); l.gain.disconnect(); } catch (_) {}
     l.gen = null;
   }
 
@@ -1404,13 +1421,15 @@ const Audio = (() => {
       const old = v.mix.get(n.key);
       if (old) {
         const moved = old.token !== n.token;
+        const went = String(old.pos) !== String(n.pos);
         Object.assign(old, n);
+        if (went) placeLayer(old);
         if (moved && old.gen && old.gen.set) old.gen.set(old);
         setLayerLevel(old);
         if (old.type === 'music' && old.deck && old.deck.el.paused) playEl(old.deck);
         continue;
       }
-      const l = Object.assign({}, n, { state: 'loading', gen: null, gain: null, deck: null, tries: 0 });
+      const l = Object.assign({}, n, { state: 'loading', gen: null, gain: null, deck: null, space: null, tries: 0, turnAt: Date.now() });
       v.mix.set(l.key, l);
       const live = () => voice === v && v.mix.get(l.key) === l;
       if (l.type === 'music') mixMusic(v, l, sec);
@@ -1421,13 +1440,17 @@ const Audio = (() => {
         });
       } else soundLayer(v, l, oscillators(l), sec);
     }
+    keepTurning();
     emit('music', musicPayload());
   }
 
   function soundLayer(v, l, gen, sec) {
     l.gen = gen;
     l.gain = gain(0);
-    gen.out.connect(l.gain);
+    l.space = Spatial.node({ ctx, beat: l.type === 'binaural', mono: l.type !== 'scape' });
+    l.space.set(placeNow(l), true);
+    gen.out.connect(l.space.input);
+    l.space.output.connect(l.gain);
     l.gain.connect(v.norm);
     gen.start();
     rampParam(l.gain.gain, layerGain(l), Math.max(0.3, sec), 'sine');
@@ -1461,8 +1484,103 @@ const Audio = (() => {
     d.mixVol = PFSound.sliderToGain(l.vol);
     d.normLin = deckGainLin(d.track) * d.mixVol;
     if (d.norm) smoothParam(d.norm.gain, d.normLin);
+    if (l.twin && l.twin.src) smoothParam(l.twin.gain.gain, layerTwinGain(l));
     fallbackVolume(d);
   }
+
+  // ── where each layer sits (js/spatial.js) ──
+
+  let turnTimer = 0;
+  const placeNow = (l) => (l.pos[2] ? Spatial.turned(l.pos, (Date.now() - l.turnAt) / 1000) : l.pos);
+
+  // A layer's place changed: heard at once, and a circling one starts its circle from there.
+  function placeLayer(l) {
+    l.turnAt = Date.now();
+    movePlace(l);
+    keepTurning();
+  }
+  function movePlace(l) {
+    if (l.space) l.space.set(placeNow(l));
+    if (l.type === 'music') placeMusic(l);
+  }
+  function keepTurning() {
+    const some = () => !!voice && !!voice.mix && Array.from(voice.mix.values()).some((l) => l.pos[2]);
+    if (turnTimer || !some()) return;
+    turnTimer = setInterval(() => {
+      if (!some()) { clearInterval(turnTimer); turnTimer = 0; return; }
+      for (const l of voice.mix.values()) if (l.pos[2]) movePlace(l);
+    }, 120);
+  }
+
+  /* The music layer plays on a deck. In the graph the deck has its own place. A plain <audio> element
+     (Safari) can only be louder or softer, so away from the centre a decoded copy of the song, `l.twin`,
+     sounds from there instead, while the element runs along silently and still says when the song ends.
+     A song too long to hold in memory stays in the middle and only its loudness follows. */
+  const TWIN_MAX_SEC = 600;
+  let twinSong = { url: '', buf: null };
+  function placeMusic(l) {
+    const d = l.deck;
+    if (!d || d.mix !== l || !d.track) return;
+    const p = placeNow(l);
+    if (MG()) { if (d.space) d.space.set(p); return; }
+    const t = l.twin;
+    if (t && t.track === d.track) {
+      if (t.space) { t.space.set(p); return; }
+      if (t.state === 'long') { d.ghost = Spatial.loudness(p); fallbackVolume(d); }
+      return;                                     // on its way, or it failed
+    }
+    if (Spatial.isCentre(p)) return;
+    const twin = l.twin = { track: d.track, state: 'loading', space: null };
+    const live = () => l.twin === twin && l.deck === d && d.mix === l && d.track === twin.track && !!voice && !!voice.mix && voice.mix.get('music') === l;
+    if (!((Number(d.track.durationSec) || d.el.duration || 0) <= TWIN_MAX_SEC)) { twin.state = 'long'; placeMusic(l); return; }
+    const url = d.track.src;
+    if (twinSong.url !== url) { twinSong = { url, buf: decode(url) }; buffers.delete(url); }   // only the last song is kept
+    twinSong.buf.then((buf) => {
+      if (!live()) return;
+      if (!buf) { twinSong = { url: '', buf: null }; twin.state = 'error'; emit('music', musicPayload()); return; }
+      whenSounding(d, live, () => {
+        const src = ctx.createBufferSource();
+        src.buffer = buf;
+        twin.gain = gain(0);
+        twin.space = Spatial.node({ ctx });
+        twin.space.set(placeNow(l), true);
+        src.connect(twin.space.input);
+        twin.space.output.connect(twin.gain);
+        twin.gain.connect(voice.norm);
+        src.start(0, Math.min(buf.duration, d.el.currentTime || 0));
+        twin.src = src;
+        twin.state = 'on';
+        rampParam(twin.gain.gain, layerTwinGain(l), 0.2, 'sine');
+        ghostTo(d, 0, 0.2, twin);
+        emit('music', musicPayload());
+      });
+    });
+    emit('music', musicPayload());
+  }
+  const layerTwinGain = (l) => PFSound.sliderToGain(l.vol) * deckGainLin(l.twin.track);
+  function ghostTo(d, to, sec, twin) {
+    const from = d.ghost, t0 = Date.now();
+    const step = () => {
+      if (!d.mix || d.mix.twin !== twin) return;
+      const k = Math.min(1, (Date.now() - t0) / 1000 / sec);
+      d.ghost = from + (to - from) * k;
+      fallbackVolume(d);
+      if (k < 1) setTimeout(step, 20);
+    };
+    step();
+  }
+  function endTwin(l, sec) {
+    const t = l.twin;
+    l.twin = null;
+    if (!t || !t.src) return;
+    rampParam(t.gain.gain, 0, sec, 'sine');
+    setTimeout(() => { try { t.src.stop(); } catch (_) {} try { t.space.dispose(); t.gain.disconnect(); } catch (_) {} }, sec * 1000 + 60);
+  }
+
+  // Where a layer of the playing custom tune is right now (it may be circling); null if it isn't playing.
+  function mixPlace(key) { const l = voice && voice.mix && voice.mix.get(key); return l ? placeNow(l) : null; }
+  // Safari's extra step for music: 'loading', 'long' (stays in the middle), 'error', or ''.
+  function musicPlaceState() { const l = voice && voice.mix && voice.mix.get('music'); return l && l.twin && l.twin.state !== 'on' && !Spatial.isCentre(l.pos) ? l.twin.state : ''; }
 
   // The tracks a music layer can play on this plan: its one track, or its whole genre.
   function layerTracks(l) { return l.genre ? tracksOfGenre(l.genre) : l.roll ? poolFor(l.id) : catalogue.filter((t) => t.id === l.id); }
@@ -1482,8 +1600,10 @@ const Audio = (() => {
     const d = l.deck;
     if (d.fade) setParamNow(d.fade.gain, 0);
     clearInterval(d.pfTimer); d.pfTimer = 0; d.pf = MG() ? 1 : 0;
+    endTwin(l, 0.05);
     loadDeck(d, t, atSec, l);
-    whenSounding(d, () => d.mix === l && voice === v, () => { deckFade(d, 1, sec, 'sine'); l.tries = 0; layerOn(v, l); });
+    if (MG() && d.space) d.space.set(placeNow(l), true);
+    whenSounding(d, () => d.mix === l && voice === v, () => { deckFade(d, 1, sec, 'sine'); l.tries = 0; layerOn(v, l); if (!MG()) placeMusic(l); });
     playEl(d);
   }
 
@@ -1521,6 +1641,7 @@ const Audio = (() => {
     M.mixPos = { token: l.token, id: d.track.id, sec: d.pendingSeek != null ? d.pendingSeek : d.el.currentTime || 0 };
     if (d === activeDeck()) M.active = 1 - M.active;
     deckFade(d, 0, sec, 'sine');
+    endTwin(l, sec);
     clearTimeout(d.mixOff);
     d.mixOff = setTimeout(() => {
       d.mixOff = 0;
@@ -1537,30 +1658,52 @@ const Audio = (() => {
   function playCustom(spec, fadeSec) {
     const t = customTune(spec);
     if (!t) return null;
-    P.mix = { id: t.id, vols: volsOf(t) };
+    P.mix = draftOf(t);
     playTune(t.id, fadeSec);
     return t;
   }
 
   // Set one layer's volume, heard at once if that tune is loaded.
-  function setMixVolume(spec, key, vol) {
-    const t = customTune(spec);
+  function setMixVolume(spec, key, vol) { setMixLayer(spec, key, { vol: clamp01(vol) }); }
+  // Set one layer's place around the listener, likewise.
+  function setMixPlace(spec, key, place) { setMixLayer(spec, key, { pos: Spatial.clean(place) }); }
+
+  let mixSave = null;                             // the change waiting to be written
+  function setMixLayer(spec, key, change) {
+    const t = spec && spec.custom ? spec : customTune(spec);
     const l = t && t.layers.find((x) => x.key === key);
     if (!l) return;
-    l.vol = clamp01(vol);
-    P.mix = { id: t.id, vols: volsOf(t) };
+    Object.assign(l, change);
+    if (mixSave && mixSave.id !== t.id) saveMixNow();
+    P.mix = draftOf(t);
     if (M.track && M.track.id === t.id) {
       const cur = M.track.layers.find((x) => x.key === key);
-      if (cur) cur.vol = l.vol;
+      if (cur) Object.assign(cur, change);
       const on = voice && voice.mix && voice.mix.get(key);
-      if (on) { on.vol = l.vol; setLayerLevel(on); }
+      if (on) { Object.assign(on, change); if (change.pos) placeLayer(on); else setLayerLevel(on); }
     }
+    mixSave = P.mix;
     clearTimeout(M.mixSave);
-    M.mixSave = setTimeout(() => {
-      savePlayerState();
-      const r = savedRec(t.id);
-      if (r && !r.gone) Store.setSetting('customFocus', savedList().map((x) => (x === r ? Object.assign({}, r, { vols: volsOf(t) }) : x)));
-    }, 600);
+    M.mixSave = setTimeout(saveMixNow, 600);
+  }
+  function saveMixNow() {
+    clearTimeout(M.mixSave);
+    const m = mixSave;
+    if (!m) return;
+    mixSave = null;
+    savePlayerState();
+    const r = savedRec(m.id);
+    if (r && !r.gone) Store.setSetting('customFocus', savedList().map((x) => (x === r ? Object.assign({}, r, { vols: m.vols, pos: m.pos }) : x)));
+  }
+  // Volumes and places set on another device arrive with the synced settings.
+  function adoptMix() {
+    const r = P.mix && !mixSave ? savedRec(P.mix.id) : null;
+    if (!r || r.gone || JSON.stringify([r.vols, r.pos]) === JSON.stringify([P.mix.vols, P.mix.pos])) return;
+    P.mix = { id: P.mix.id, vols: r.vols, pos: r.pos };
+    const t = M.track && M.track.id === P.mix.id ? customTuneById(P.mix.id) : null;
+    if (!t) return;
+    M.track.layers = t.layers;
+    if (voice && voice.mix && voice.track.id === t.id) { voice.track = M.track; syncMix(voice, 0.3); }
   }
 
   function stopVoice(fadeSec) {
@@ -2216,7 +2359,8 @@ const Audio = (() => {
   function onSettingsChange() {
     const s = settings();
     const prev = lastSettings || {};
-    lastSettings = { musicVolume: s.musicVolume, ambienceVolume: s.ambienceVolume, musicNormalize: s.musicNormalize, musicCrossfade: s.musicCrossfade };
+    if (lastSettings && prev.customFocus !== s.customFocus) adoptMix();
+    lastSettings = { customFocus: s.customFocus, musicVolume: s.musicVolume, ambienceVolume: s.ambienceVolume, musicNormalize: s.musicNormalize, musicCrossfade: s.musicCrossfade };
     if (!MG() && prev.musicVolume !== s.musicVolume) for (const d of decks) fallbackVolume(d);
     if (!G) return;
     if (prev.musicVolume !== s.musicVolume) smoothParam(G.musicVol.gain, PFSound.sliderToGain(s.musicVolume));
@@ -2850,7 +2994,7 @@ const Audio = (() => {
     setMusicVolume, setAmbienceVolume,
     setEnabled, isEnabled,
     // extras for the player UI
-    tunes: () => tuneList, customTune, customTunes, playTune, playCustom, setMixVolume, mixState, saveCustom, renameCustom, madeOf, removeCustom, restoreCustom,
+    tunes: () => tuneList, customTune, customTunes, playTune, playCustom, setMixVolume, setMixPlace, mixPlace, musicPlaceState, mixState, saveCustom, renameCustom, madeOf, removeCustom, restoreCustom,
     isSavedCustom: (id) => { const r = savedRec(id); return !!r && !r.gone; }, lastMix: () => (P.mix ? customTuneById(P.mix.id) : null), isTuneKey, musicTitle,
     libraryCount: (genre) => allTracks.filter((t) => t.genre === genre).length,
     genreInfo, stationInfo, sourceInfo, clearHistory, stopPreview,
@@ -2866,7 +3010,7 @@ const Audio = (() => {
       decks: decks.map((d) => ({ track: d.track && d.track.id, paused: d.el.paused, t: d.el.currentTime, fade: d.fade ? d.fade.gain.value : d.pf, vol: d.el.volume, norm: d.normLin })),
       musicVol: G ? G.musicVol.gain.value : null, duck: G ? G.musicDuck.gain.value : null, master: G ? G.master.gain.value : null,
       bed: bed ? { id: bed.id, k: bed.k, nodes: bed.nodes.length } : null, log: Array.from(sessionLog.entries()),
-      mix: voice && voice.mix ? Array.from(voice.mix.values(), (l) => ({ key: l.key, state: l.state, gain: l.gain ? l.gain.gain.value : null, deck: l.deck ? l.deck.i : null })) : null,
+      mix: voice && voice.mix ? Array.from(voice.mix.values(), (l) => ({ key: l.key, state: l.state, gain: l.gain ? l.gain.gain.value : null, deck: l.deck ? l.deck.i : null, pos: placeNow(l), twin: l.twin ? l.twin.state : null })) : null,
       voice: voice ? { id: voice.track.id, fade: voice.fade.gain.value, norm: voice.norm.gain.value } : null,
       rms: lastRmsReport, rmsDb: G ? rmsDb() : null, player: JSON.parse(JSON.stringify(P)),
     }),
