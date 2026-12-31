@@ -14,16 +14,22 @@ const Mixer = (() => {
   const WAVES = ['sine', 'triangle', 'square', 'sawtooth'];
 
   const TONES = {
-    binaural: { label: 'Binaural beat', hint: 'A soft beat made by a slightly different tone in each ear. Wear headphones.', icon: 'headphones',
-      bg: 'linear-gradient(135deg,#3a2f7a 0%,#7c6cf2 100%)', freq: 'Tone', beat: 'Beat speed',
-      picks: [['Memory', 200, 6], ['Focus flow', 220, 10], ['Laser focus', 240, 14]] },
-    isochronic: { label: 'Isochronic pulse', hint: 'One tone that pulses in a steady rhythm. Works on speakers too.', icon: 'pulse',
-      bg: 'linear-gradient(135deg,#1d6d66 0%,#53ccb8 100%)', freq: 'Tone', beat: 'Pulse speed',
-      picks: [['Steady', 240, 6], ['Flow', 256, 8], ['Drive', 320, 12]] },
+    binaural: { label: 'Binaural beat', hint: 'A soft beat made by a slightly different tone in each ear. Wear headphones.', icon: 'headphones', kind: 'binaural',
+      bg: 'linear-gradient(135deg,#3a2f7a 0%,#7c6cf2 100%)', freq: 'Tone', beat: 'Beat speed' },
+    isochronic: { label: 'Isochronic pulse', hint: 'One tone that pulses in a steady rhythm. Works on speakers too.', icon: 'pulse', kind: 'isochronic',
+      bg: 'linear-gradient(135deg,#1d6d66 0%,#53ccb8 100%)', freq: 'Tone', beat: 'Pulse speed' },
     tone: { label: 'Pure tone', hint: 'A single, unchanging note.', icon: 'wave',
       bg: 'linear-gradient(135deg,#8a4f18 0%,#f0b45a 100%)', freq: 'Tone', beat: null,
-      picks: [['Low hum', 110, 0], ['Warm', 220, 0], ['Calm', 432, 0]] },
+      picks: [
+        { title: 'Low Hum', use: 'Masking · Deep work', type: 'Pure tone 110 Hz', freq: 110, beat: 0 },
+        { title: 'Warm Tone', use: 'Reading · Writing', type: 'Pure tone 220 Hz', freq: 220, beat: 0 },
+        { title: 'Calm Tone', use: 'Unwinding · Review', type: 'Pure tone 432 Hz', freq: 432, beat: 0 }] },
   };
+
+  // Every beat and pulse of the Tune Library, under its own name and description.
+  const picksOf = (type) => TONES[type].picks || Audio.tunes().filter((t) => t.toneKind === TONES[type].kind)
+    .map((t) => ({ title: t.title, use: t.use, type: t.type, freq: t.carrierHz, beat: t.beatHz, tune: t }));
+  const pickOf = (l) => picksOf(l.type).find((p) => p.freq === l.freq && p.beat === l.beat);
 
   const beat = (type, freq, hz, vol) => ({ type, freq, beat: hz, wave: 'sine', vol });
   const scape = (id, vol) => ({ type: 'scape', id, vol });
@@ -53,7 +59,7 @@ const Mixer = (() => {
   // Keep the layers in the order, and with the keys, that the audio engine gives them.
   function setLayers(list) {
     const t = list.length ? Audio.customTune({ layers: list }) : null;
-    layers = t ? t.layers.map((l) => ({ type: l.type, key: l.key, id: l.id, genre: l.genre, freq: l.freq, beat: l.beat, wave: l.wave, vol: l.vol, title: l.title })) : [];
+    layers = t ? t.layers.map((l) => ({ type: l.type, key: l.key, id: l.id, genre: l.genre, roll: l.roll, freq: l.freq, beat: l.beat, wave: l.wave, vol: l.vol, title: l.title })) : [];
   }
 
   function load(t) { if (t && t.layers) { setLayers(t.layers); paused = false; } }
@@ -88,8 +94,8 @@ const Mixer = (() => {
     const any = (list) => list[Math.floor(Math.random() * list.length)];
     const scapes = Audio.tunes().filter((t) => t.toneKind === 'color');
     const type = any(['binaural', 'isochronic']);
-    const pick = any(TONES[type].picks);
-    const list = [beat(type, pick[1], pick[2], 0.4)];
+    const pick = any(picksOf(type));
+    const list = [beat(type, pick.freq, pick.beat, 0.4)];
     if (scapes.length) list.push(scape(any(scapes).id, 0.7));
     const genres = Audio.genres();
     if (genres.length) list.push(genre(any(genres).name, 0.75));
@@ -124,18 +130,21 @@ const Mixer = (() => {
         const art = el('span', 'pf-mix-art'); art.style.background = d.bg; art.append(icon(d.icon));
         const text = el('div', 'pf-mix-tone-text');
         text.append(el('strong', '', { text: d.label }), el('span', '', { text: d.hint }));
-        const picks = el('div', 'pf-mix-picks');
-        for (const [name, freq, hz] of d.picks) {
-          const same = !!on && on.freq === freq && on.beat === hz;
-          const b = pickButton('pf-mix-pick', same, `${d.label}: ${name}`, () => {
-            if (same) { toggle({}, type); return; }
-            change(layers.filter((l) => l.key !== type).concat({ type, freq, beat: hz, wave: on ? on.wave : 'sine', vol: on ? on.vol : NEW_VOL[type] }));
+        card.append(art, text);
+        const list = el('div', 'pf-mix-tracks');
+        for (const p of picksOf(type)) {
+          const same = !!on && on.freq === p.freq && on.beat === p.beat;
+          const b = pickButton('pf-mix-track', same, `${p.title}, ${p.use}, ${p.type}`, () => {
+            if (same) change(layers.filter((l) => l.key !== type));
+            else change(layers.filter((l) => l.key !== type).concat({ type, freq: p.freq, beat: p.beat, wave: on ? on.wave : 'sine', vol: on ? on.vol : NEW_VOL[type] }));
           });
-          b.append(el('span', '', { text: name }), el('small', '', { text: `${hz || freq} Hz` }));
-          picks.append(b);
+          const pic = el('span', 'pf-mix-art'); pic.style.background = p.tune ? p.tune.bg : d.bg; pic.append(icon(d.icon));
+          const words = el('span', 'pf-mix-track-text');
+          words.append(el('strong', '', { text: p.title }), el('span', '', { text: p.use }), el('span', 'pf-mix-track-type', { text: p.type }));
+          b.append(pic, words, el('span', 'pf-mix-tick', { 'aria-hidden': 'true', text: same ? '✓' : '+' }));
+          list.append(b);
         }
-        card.append(art, text, picks);
-        dom.palette.append(card);
+        dom.palette.append(card, list);
       }
     } else if (palette === 'scapes') {
       const grid = el('div', 'pf-mix-grid');
@@ -155,6 +164,9 @@ const Mixer = (() => {
     } else {
       const genres = Audio.genres();
       const cur = find('music');
+      const stations = Audio.stations().filter((s) => s.count);
+      if (stations.length) genres.unshift({ name: 'stations', title: 'Stations', tracks: [] });
+      if (cur && String(cur.id).startsWith('station:') && !genreId) genreId = 'stations';
       if (!genres.some((g) => g.name === genreId)) {
         const t = cur && !cur.genre ? Audio.trackById(cur.id) : null;
         genreId = (cur && cur.genre) || (t && t.genre) || (genres[0] && genres[0].name) || '';
@@ -168,17 +180,28 @@ const Mixer = (() => {
       const g = genres.find((x) => x.name === genreId);
       if (g) {
         const list = el('div', 'pf-mix-tracks');
-        const add = (id, title, sub) => {
+        const add = (id, title, sub, colors) => {
           const on = !!cur && cur.id === id;
           const b = pickButton('pf-mix-track', on, title, () => toggle({ type: 'music', id }, 'music'));
-          const art = el('span', 'pf-mix-art'); art.style.background = `linear-gradient(135deg, ${g.art[0]}, ${g.art[1]})`; art.append(icon('note'));
+          const art = el('span', 'pf-mix-art'); art.style.background = `linear-gradient(135deg, ${colors[0]}, ${colors[1]})`; art.append(icon('note'));
           const text = el('span', 'pf-mix-track-text');
           text.append(el('strong', '', { text: title }), el('span', '', { text: sub }));
           b.append(art, text, el('span', 'pf-mix-tick', { 'aria-hidden': 'true', text: on ? '✓' : '+' }));
           list.append(b);
         };
-        if (g.tracks.length > 1) add(`genre:${g.name}`, `All ${g.title}`, 'One song after another');
-        for (const t of g.tracks) add(t.id, t.title, `${t.artist} · repeats`);
+        if (g.tracks.length > 1) add(`genre:${g.name}`, `All ${g.title}`, 'One song after another', g.art);
+        for (const t of g.tracks) add(t.id, t.title, `${t.artist} · repeats`, g.art);
+        if (g.name === 'stations') for (const s of stations) add(`station:${s.id}`, s.title, s.subtitle, (Audio.stationInfo(s.id) || {}).art || ['#6b7280', '#1f2937']);
+        else {
+          // The same songs as the regular player on this plan; Pro has the rest.
+          const more = Audio.libraryCount(g.name) - g.tracks.length;
+          const pro = typeof PremiumGate !== 'undefined' && PremiumGate.isLocked();
+          if (more > 0 && (inDemo() || pro)) {
+            const b = el('button', 'pf-mix-more', { type: 'button', text: inDemo() ? 'Get more songs, free' : `${more} more ${g.title} ${more === 1 ? 'song' : 'songs'} with Focus Pro` });
+            b.addEventListener('click', () => { if (inDemo()) Demo.ask('music'); else PremiumGate.openPro(); });
+            list.append(b);
+          }
+        }
         dom.palette.append(list);
       } else dom.palette.append(el('p', 'pf-tune-hint', { text: 'The music library is still loading.' }));
     }
@@ -214,8 +237,9 @@ const Mixer = (() => {
       art.style.background = t.bg; art.style.color = t.fg; art.append(TuneArt.draw(t.icon) || icon('wave'));
       return art;
     }
-    const t = l.genre ? null : Audio.trackById(l.id);
-    const g = Audio.genreInfo(l.genre || (t && t.genre));
+    const t = l.roll ? null : Audio.trackById(l.id);
+    const station = String(l.id).startsWith('station:') ? Audio.stationInfo(l.id.slice(8)) : null;
+    const g = station && station.art ? station : Audio.genreInfo(l.genre || (t && t.genre));
     art.style.background = `linear-gradient(135deg, ${g.art[0]}, ${g.art[1]})`;
     art.append(icon('note'));
     return art;
@@ -288,18 +312,18 @@ const Mixer = (() => {
     const saved = !!t && Audio.isSavedCustom(t.id);
     dom.save.disabled = !t || saved;
     dom.save.textContent = saved ? 'Saved' : 'Save';
-    dom.save.title = saved ? 'In My custom focus beats' : 'Keep it in My custom focus beats';
+    dom.save.title = saved ? 'In My custom focus beats' : 'Keep it in My custom focus beats, where you can name it';
     const state = on ? Audio.mixState() : {};
     for (const l of layers) {
       const strip = Array.from(dom.strips.children).find((n) => n.dataset.key === l.key);
       if (!strip) continue;
       const live = t.layers.find((n) => n.key === l.key);
-      const pro = l.type === 'music' && !(l.genre ? Audio.tracksOfGenre(l.genre).length : Audio.tracks().some((x) => x.id === l.id));
+      const pro = l.type === 'music' && !(l.roll || Audio.tracks().some((x) => x.id === l.id));
       strip.classList.toggle('is-error', pro || state[l.key] === 'error');
       strip.querySelector('.pf-mix-strip-sub').textContent = pro ? 'Part of Focus Pro'
         : state[l.key] === 'error' ? 'Couldn’t load. Press pause, then play, to try again.'
           : state[l.key] === 'loading' ? 'Loading…'
-            : TONES[l.type] ? (live ? live.title : '') : l.type === 'scape' ? 'Soundscape' : l.genre ? 'Music, one song after another' : 'Music, repeats';
+            : TONES[l.type] ? (live ? [(pickOf(live) || {}).title, live.title].filter(Boolean).join(' · ') : '') : l.type === 'scape' ? 'Soundscape' : l.roll ? 'Music, one song after another' : 'Music, repeats';
     }
   }
 
@@ -316,7 +340,7 @@ const Mixer = (() => {
     if (!t) return;
     if (inDemo()) { Demo.ask('tunes'); return; }
     Audio.saveCustom(t);
-    sync();
+    ui.onSaved(t);
   }
 
   /* Build the mixer: `content` holds the palette and the mix, `bar` stays in view below them. */

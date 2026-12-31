@@ -98,11 +98,11 @@ const Player = (() => {
   function tuneInfo() {
     const t = Audio.currentTrack();
     if (!t || !t.tune) return null;
-    return Object.assign({ category: t.artist, paused: !Audio.isMusicPlaying(), loading: Audio.musicStatus().state === 'loading' }, t);
+    return Object.assign({ label: t.name || t.title, category: t.artist, paused: !Audio.isMusicPlaying(), loading: Audio.musicStatus().state === 'loading' }, t);
   }
   function tuneMeta(tune) {
     const st = Audio.musicStatus().state;
-    return `${tune.category} · ${tune.loading ? 'loading…' : st === 'error' ? 'couldn’t play' : tune.paused ? 'paused' : 'looping'}`;
+    return `${tune.name ? Audio.madeOf(tune) : tune.category} · ${tune.loading ? 'loading…' : st === 'error' ? 'couldn’t play' : tune.paused ? 'paused' : 'looping'}`;
   }
 
   const S = () => { try { return Store.settings(); } catch (_) { return {}; } };
@@ -263,7 +263,7 @@ const Player = (() => {
     // What the bar says: a tune, the track (artist · station), a chosen station
     // before its first track, or — with music off — what ▶ will start.
     let l1, l2;
-    if (tune) { l1 = tune.title; l2 = tuneMeta(tune); }
+    if (tune) { l1 = tune.label; l2 = tuneMeta(tune); }
     else if (t) { l1 = t.title || 'Untitled'; l2 = [t.artist, src].filter(Boolean).join(' · '); }
     else if (src) { l1 = src; l2 = playing ? 'Starting…' : 'Press play to start'; }
     else { l1 = 'Music off'; l2 = 'Press play for the Flow station'; }
@@ -444,7 +444,7 @@ const Player = (() => {
       pill.wrap.hidden = true;
     }
     if (!t) return;
-    const title = t.title || 'Untitled';
+    const title = tune ? tune.label : t.title || 'Untitled';
     const meta = tune ? tuneMeta(tune) : [t.artist, sourceTitle()].filter(Boolean).join(' · ');
     swapText(pill.text, [title, meta], animate);
     pill.main.setAttribute('aria-label', `Open player: ${title}${tune ? `, ${tune.category}` : (t.artist ? `, ${t.artist}` : '')}`);
@@ -673,7 +673,7 @@ const Player = (() => {
     c.root.classList.toggle('is-empty', !t && !tune);
     c.titles.classList.toggle('is-full', !!(tune && tune.custom));
     if (tune) {
-      swapText(c.titles, [tune.title, tuneMeta(tune)], animate);
+      swapText(c.titles, [tune.label, tuneMeta(tune)], animate);
       setArt(c.art, t, animate, tune);
     } else if (t) {
       swapText(c.titles, [t.title || 'Untitled', t.artist || ''], animate);

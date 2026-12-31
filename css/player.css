@@ -979,6 +979,7 @@ html.pf-dock-on #player-pill-root { display: none !important; }
 
 /* ── the mixer (js/mixer.js) and My custom focus beats ───────────── */
 .pf-tune-panel.is-mixer { width: min(860px, calc(100vw - 24px)); height: min(88dvh, 720px); max-height: none; }
+#pf-tune-panel .pf-tune-btn-primary { background: var(--btn-accent-bg, #8b7cf6); color: var(--btn-accent-fg, #fff); }
 .pf-tune-panel button { font-family: inherit; }
 .pf-tune-now.is-full { white-space: normal; overflow-wrap: anywhere; }
 .pf-tune-body { flex: 1 1 auto; }
@@ -1003,19 +1004,16 @@ html.pf-dock-on #player-pill-root { display: none !important; }
 .pf-mix-tile { position: relative; display: grid; justify-items: center; align-content: start; gap: 6px; padding: 9px 4px 8px; border: 1px solid transparent; border-radius: 13px; background: rgba(127,127,127,.08); color: inherit; font: inherit; cursor: pointer; transition: background .15s ease, border-color .15s ease, transform .15s ease; }
 .pf-mix-tile .pf-mix-art { width: 54px; height: 54px; border-radius: 14px; }
 .pf-mix-tile-name { font-size: 11.5px; font-weight: 600; line-height: 1.2; text-align: center; }
-.pf-mix-tile:active, .pf-mix-pick:active, .pf-mix-track:active { transform: scale(.97); }
+.pf-mix-tile:active, .pf-mix-track:active { transform: scale(.97); }
 .pf-mix-tile:disabled { opacity: .4; cursor: default; }
 .pf-mix-tile.is-on::after { content: '✓'; position: absolute; top: 5px; right: 6px; width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; background: var(--btn-accent-bg, #8b7cf6); color: var(--btn-accent-fg, #fff); font-size: 11px; font-weight: 800; }
-.pf-mix-tile:hover, .pf-mix-track:hover, .pf-mix-pick:hover, .pf-mix-starter:hover { background: rgba(127,127,127,.16); }
-.pf-mix-tile.is-on, .pf-mix-track.is-on, .pf-mix-pick.is-on { border-color: var(--accent, #8b7cf6); background: color-mix(in srgb, var(--accent, #8b7cf6) 16%, transparent); }
+.pf-mix-tile:hover, .pf-mix-track:hover, .pf-mix-starter:hover { background: rgba(127,127,127,.16); }
+.pf-mix-tile.is-on, .pf-mix-track.is-on { border-color: var(--accent, #8b7cf6); background: color-mix(in srgb, var(--accent, #8b7cf6) 16%, transparent); }
 
-.pf-mix-tone { display: grid; grid-template-columns: 36px minmax(0, 1fr); gap: 4px 10px; align-items: center; padding: 11px; margin-bottom: 8px; border-radius: 13px; background: rgba(127,127,127,.08); }
+.pf-mix-tone { display: grid; grid-template-columns: 36px minmax(0, 1fr); gap: 4px 10px; align-items: center; padding: 4px 2px 10px; }
+.pf-mix-tracks + .pf-mix-tone { margin-top: 18px; }
 .pf-mix-tone-text strong, .pf-mix-track-text strong, .pf-mix-strip-text strong { display: block; font-size: 13px; font-weight: 600; line-height: 1.25; }
 .pf-mix-tone-text span, .pf-mix-track-text span, .pf-mix-strip-text span { display: block; font-size: 11.5px; line-height: 1.35; color: var(--text-secondary, rgba(255,255,255,.68)); }
-.pf-mix-picks { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 6px; }
-.pf-mix-pick { display: grid; gap: 1px; padding: 7px 4px; border: 1px solid rgba(127,127,127,.2); border-radius: 10px; background: transparent; color: inherit; font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
-.pf-mix-pick small { font-size: 10.5px; font-weight: 500; color: var(--text-secondary, rgba(255,255,255,.66)); }
-
 .pf-mix-genres { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
 .pf-mix-genre { padding: 6px 10px; border: 1px solid rgba(127,127,127,.2); border-radius: 999px; background: transparent; color: inherit; font: inherit; font-size: 11.5px; font-weight: 600; cursor: pointer; }
 .pf-mix-genre.is-on { background: var(--text-primary, #f5f5f5); color: var(--bg, #111); border-color: transparent; }
@@ -1063,10 +1061,22 @@ html.pf-dock-on #player-pill-root { display: none !important; }
 @keyframes pf-mix-wait { to { opacity: .5; } }
 
 .pf-mine-list { margin-top: 10px; }
-.pf-mine { display: flex; align-items: center; gap: 2px; }
-.pf-mine .pf-tune-card { flex: 1 1 auto; width: auto; }
+.pf-mine { display: grid; gap: 10px; padding: 11px; border: 1px solid rgba(127,127,127,.16); border-radius: 13px; }
+.pf-mine.is-playing { border-color: color-mix(in srgb, var(--tune-accent) 65%, white 10%); background: color-mix(in srgb, var(--tune-accent) 10%, transparent); }
+.pf-mine-head { display: flex; align-items: flex-start; gap: 10px; }
+.pf-mine-head .pf-tune-body-text { flex: 1 1 auto; }
+.pf-mine-title { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 10px; }
+.pf-mine-title .pf-mix-link { padding: 2px 0; }
 .pf-mine .pf-tune-name { line-height: 1.35; overflow-wrap: anywhere; }
+.pf-mine-made { margin-top: 2px; font-size: 12px; line-height: 1.4; overflow-wrap: anywhere; color: var(--text-secondary, rgba(255,255,255,.72)); }
 .pf-mine .pf-tune-meta { align-items: center; }
+.pf-mine-input { width: 100%; padding: 7px 10px; border: 1px solid rgba(127,127,127,.4); border-radius: 9px; background: rgba(127,127,127,.1); color: inherit; font: inherit; font-size: 13px; font-weight: 600; }
+.pf-mine-buttons { display: flex; gap: 8px; }
+.pf-mine-buttons .pf-tune-btn { flex: 1 1 0; display: flex; align-items: center; justify-content: center; gap: 5px; }
+.pf-mine-sample svg { width: 15px; height: 15px; }
+.pf-mix-track-text .pf-mix-track-type { font-size: 11px; opacity: .85; }
+.pf-mix-more { padding: 10px; border: 1px dashed rgba(127,127,127,.4); border-radius: 12px; background: transparent; color: inherit; font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
+.pf-mix-more:hover { background: rgba(127,127,127,.12); }
 .pf-mine-date { font-size: 11.5px; color: var(--text-secondary, rgba(255,255,255,.72)); margin-right: 3px; }
 .pf-mine-act svg { width: 16px; height: 16px; }
 .pf-mine-undo { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 10px; padding: 6px 12px; border-radius: 10px; background: rgba(127,127,127,.13); font-size: 12px; }
@@ -1074,7 +1084,7 @@ html.pf-dock-on #player-pill-root { display: none !important; }
 /* a custom tune's whole name shows on the Focus page and in the player card, however long it is */
 .pf-card-head:has(.is-full), .pf-card-titles.is-full { height: auto; min-height: 56px; }
 .is-full .pf-swap:not(.is-out) { position: relative; inset: auto; }
-.pf-card-titles.is-full .pf-l1, #view-focus .is-full .pf-l1 { display: block; white-space: normal; overflow: visible; overflow-wrap: anywhere; }
+.pf-card-titles.is-full .pf-l1, #view-focus .is-full .pf-l1, .is-full .pf-l2 { display: block; white-space: normal; overflow: visible; overflow-wrap: anywhere; }
 #view-focus .pf-np:has(.is-full), #view-focus .pf-np:has(.is-full) .pf-np-main, #view-focus .pf-np-text.is-full { height: auto; }
 #view-focus .pf-np:has(.is-full) { min-height: 64px; padding-block: 9px; }
 #view-focus .pf-np-text.is-full .pf-l1 { line-height: 1.3; }

@@ -78,6 +78,8 @@ const Tunes = (() => {
   let panel = null;
   let panelOpen = false;
   let category = 'focus';
+  let naming = '';          // id of the custom tune whose name is being typed
+  let sample = null;        // {id, prev, was, timer}: the custom tune being sampled
   let undo = null;          // {text, run}: the custom tune just deleted
 
   const presetsFor = (cat) => Audio.tunes().filter((t) => t.toneKind === KIND[cat] && !Audio.isHidden(t.id));
@@ -102,7 +104,7 @@ const Tunes = (() => {
     const now = panel.querySelector('.pf-tune-now');
     if (!tune) now.textContent = 'Pick a sound · loops continuously';
     else if (status.state === 'loading') now.textContent = 'Loading…';
-    else now.textContent = `${tune.title} · ${Audio.isMusicPlaying() ? 'looping' : 'paused'}`;
+    else now.textContent = `${tune.name || tune.title} · ${Audio.isMusicPlaying() ? 'looping' : 'paused'}`;
     now.classList.toggle('is-full', !!(tune && tune.custom));
     const err = panel.querySelector('.pf-tune-error');
     if (err) { err.hidden = !(tune && status.state === 'error'); err.textContent = status.message; }
@@ -119,6 +121,14 @@ const Tunes = (() => {
     const pauseBtn = panel.querySelector('[data-tune-pause]');
     pauseBtn.disabled = !(tune && Audio.isMusicPlaying());
     if (category === 'custom') Mixer.sync();
+    if (sample && !isOn(sample.id)) endSample(true);
+    panel.querySelectorAll('.pf-mine').forEach((row) => {
+      const on = isOn(row.dataset.id);
+      row.classList.toggle('is-playing', on);
+      const b = row.querySelector('.pf-mine-sample');
+      b.textContent = '';
+      b.append(icon(on ? 'pause' : 'play'), document.createTextNode(on ? (sample ? 'Stop sample' : 'Pause') : 'Sample'));
+    });
     const vol = panel.querySelector('[data-tune-vol]');
     if (vol && document.activeElement !== vol) vol.value = String(Math.round((Number(Store.settings().musicVolume) || 0) * 100));
   }
@@ -130,7 +140,7 @@ const Tunes = (() => {
       const b = el('button', 'pf-tune-tab', { type: 'button', role: 'tab', 'aria-selected': String(c.id === category) });
       b.classList.toggle('is-active', c.id === category);
       b.append(el('span', 'pf-tune-tab-label', { text: c.label }));
-      b.addEventListener('click', () => { category = c.id; undo = null; renderBody(); });
+      b.addEventListener('click', () => { category = c.id; undo = null; naming = ''; endSample(); renderBody(); });
       tabs.appendChild(b);
     }
   }
@@ -168,7 +178,7 @@ const Tunes = (() => {
     content.appendChild(err);
 
     renderSettings(content);
-    if (category === 'custom') Mixer.mount(content, bar, { el, icon });
+    if (category === 'custom') Mixer.mount(content, bar, { el, icon, onSaved });
     else if (category === 'mine') renderMine(content);
     else renderCards(content, demoFirst('tune', presetsFor(category)));
     content.scrollTop = scroll;
@@ -222,6 +232,55 @@ const Tunes = (() => {
     renderBody();
   }
 
+  const focusRunning = () => typeof Timer !== 'undefined' && Timer.isRunning() && Timer.mode() === 'focus';
+
+  // Saved in the mixer: on to the list, with its name ready to be typed.
+  function onSaved(t) {
+    if (!focusRunning() && Audio.isMusicPlaying()) Audio.pauseMusic();
+    category = 'mine';
+    undo = null;
+    naming = t.id;
+    renderBody();
+  }
+
+  /* A sample plays the tune for a short while, then puts back the music that was chosen before. */
+  const SAMPLE_SEC = 20;
+  function toggleSample(t) {
+    if (isOn(t.id)) { if (sample) endSample(); else if (!Audio.justWoke()) Audio.pauseMusic(); return; }
+    const from = sample || { prev: Audio.source(), was: Audio.isMusicPlaying() };
+    if (sample) clearTimeout(sample.timer);
+    sample = null;
+    Audio.playTune(t.id, 0.4);
+    sample = { id: t.id, prev: from.prev, was: from.was, timer: setTimeout(() => endSample(), SAMPLE_SEC * 1000) };
+    syncUI();
+  }
+
+  // `taken`: other music has been picked or paused meanwhile, so what plays now is not ours to stop.
+  function endSample(taken) {
+    const s = sample;
+    if (!s) return;
+    sample = null;
+    clearTimeout(s.timer);
+    if (Audio.source() !== `tune:${s.id}`) return;
+    if (!s.was && !taken) Audio.pauseMusic();
+    if (s.prev !== `tune:${s.id}`) Audio.setSource(s.prev);
+    syncUI();
+  }
+
+  // The next focus session plays this tune; a session already running switches to it now.
+  function useInSession(t) {
+    const sampling = !!sample;
+    if (sample) { clearTimeout(sample.timer); sample = null; }
+    const name = t.name || t.title;
+    if (focusRunning()) Audio.playTune(t.id);
+    else { if (sampling) Audio.pauseMusic(); Audio.setSource(`tune:${t.id}`); }
+    close();
+    try {
+      App.showView('focus');
+      App.toast(focusRunning() ? `Now playing “${name}”` : Audio.isMusicPlaying() ? `“${name}” is on. Press Start when you’re ready to focus.` : `“${name}” is ready. It plays when you start focusing.`);
+    } catch (_) {}
+  }
+
   function renderMine(content) {
     if (undo) {
       const note = el('div', 'pf-mine-undo', { role: 'status' });
@@ -243,41 +302,68 @@ const Tunes = (() => {
     }
     content.appendChild(el('p', 'pf-tune-custom-intro', { text: 'Each one you focus with for more than a minute has its own category in your focus reports.' }));
     const list = el('div', 'pf-tune-list pf-mine-list');
+    let input = null;
     for (const t of mine) {
-      const row = el('div', 'pf-mine');
-      const card = el('button', 'pf-tune-card', { type: 'button', 'data-id': t.id, 'aria-pressed': 'false' });
-      card.style.setProperty('--tune-bg', t.bg);
-      card.style.setProperty('--tune-fg', t.fg);
-      card.style.setProperty('--tune-accent', t.color);
+      const row = el('div', 'pf-mine', { 'data-id': t.id });
+      row.style.setProperty('--tune-bg', t.bg);
+      row.style.setProperty('--tune-fg', t.fg);
+      row.style.setProperty('--tune-accent', t.color);
+      const head = el('div', 'pf-mine-head');
       const art = el('div', 'pf-tune-icon');
       art.appendChild(TuneArt.draw(t.icon) || icon(t.icon));
       const body = el('div', 'pf-tune-body-text');
-      body.append(el('div', 'pf-tune-name', { text: t.title }));
+      const shown = t.name || t.title;
+      if (naming === t.id) {
+        input = el('input', 'pf-mine-input', { type: 'text', maxlength: '60', value: t.name, placeholder: 'Give it a name', 'aria-label': `Name for ${t.title}` });
+        let done = false;
+        const finish = (keep) => {
+          if (done) return;
+          done = true;
+          naming = '';
+          if (keep && input.value.trim() !== t.name) Audio.renameCustom(t, input.value);
+          // Later, so that a press on another button isn't lost when the list is drawn again.
+          setTimeout(() => { if (panelOpen && category === 'mine' && !naming) renderBody(); }, 200);
+        };
+        input.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); finish(e.key === 'Enter'); } });
+        input.addEventListener('blur', () => finish(true));
+        body.append(input);
+      } else {
+        const line = el('div', 'pf-mine-title');
+        const rename = el('button', 'pf-mix-link', { type: 'button', text: t.name ? 'Rename' : 'Name it', 'aria-label': `${t.name ? 'Rename' : 'Name'} ${shown}` });
+        rename.addEventListener('click', () => { naming = t.id; renderBody(); });
+        line.append(el('span', 'pf-tune-name', { text: shown }), rename);
+        body.append(line);
+      }
+      if (t.name || naming === t.id) body.append(el('div', 'pf-mine-made', { text: t.title }));
       const meta = el('div', 'pf-tune-meta');
       meta.append(el('span', 'pf-mine-date', { text: dateText(t.created) }));
       if (t.focused > 0) meta.append(el('span', 'pf-tune-chip', { text: `${spanText(t.focused)} focused · in your reports` }));
       body.append(meta);
-      const action = el('div', 'pf-tune-action');
-      const playIcon = el('span', 'pf-tune-playicon');
-      playIcon.appendChild(icon('play'));
-      action.append(playIcon);
-      card.append(art, body, action);
-      card.addEventListener('click', () => toggleTune(t));
 
-      const edit = el('button', 'pf-mine-act', { type: 'button', 'aria-label': `Open ${t.title} in the mixer`, title: 'Open in the mixer' });
+      const edit = el('button', 'pf-mine-act', { type: 'button', 'aria-label': `Open ${shown} in the mixer`, title: 'Open in the mixer' });
       edit.append(icon('edit'));
-      edit.addEventListener('click', () => design(t));
-      const del = el('button', 'pf-mine-act', { type: 'button', 'aria-label': `Delete ${t.title}`, title: 'Delete' });
+      edit.addEventListener('click', () => { endSample(); design(t); });
+      const del = el('button', 'pf-mine-act', { type: 'button', 'aria-label': `Delete ${shown}`, title: 'Delete' });
       del.append(icon('trash'));
       del.addEventListener('click', () => {
+        if (sample && sample.id === t.id) endSample();
         const gone = Audio.removeCustom(t);
         undo = { text: t.focused > 0 ? 'Deleted. Its focus time stays in your reports.' : 'Deleted.', run: () => Audio.restoreCustom(gone) };
         renderBody();
       });
-      row.append(card, edit, del);
+      head.append(art, body, edit, del);
+
+      const acts = el('div', 'pf-mine-buttons');
+      const hear = el('button', 'pf-tune-btn pf-mine-sample', { type: 'button', title: `Hear ${SAMPLE_SEC} seconds of it` });
+      hear.addEventListener('click', () => toggleSample(t));
+      const use = el('button', 'pf-tune-btn pf-tune-btn-primary', { type: 'button', text: 'Use in focus session' });
+      use.addEventListener('click', () => useInSession(t));
+      acts.append(hear, use);
+      row.append(head, acts);
       list.appendChild(row);
     }
     content.appendChild(list);
+    if (input) { input.focus({ preventScroll: true }); input.select(); }
   }
 
   let backdrop = null;
@@ -289,7 +375,7 @@ const Tunes = (() => {
   function onBackdropClick() { close(); }
   function onDocKeyDown(e) {
     if (!panelOpen) return;
-    if (e.key === 'Escape') {
+    if (e.key === 'Escape' && !(e.target.closest && e.target.closest('.pf-mine-input'))) {
       e.preventDefault();
       e.stopPropagation();
       close();
@@ -312,6 +398,8 @@ const Tunes = (() => {
   }
   function close() {
     if (!panel) return;
+    endSample();
+    naming = '';
     panelOpen = false;
     if (backdrop) backdrop.hidden = true;
     panel.hidden = true;

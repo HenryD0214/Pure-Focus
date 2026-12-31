@@ -29,7 +29,7 @@
      setEnabled isEnabled
      unlock stations source setSource upNext like isLiked level duck sessionMusicGenre sessionMusicStats credits playShot
      tunes: tunes() customTune(spec) customTunes() playTune(id, fadeSec) musicTitle(key)
-     custom mixes: playCustom(spec, fadeSec) setMixVolume(spec, key, vol) mixState() saveCustom(tune) removeCustom(tune) restoreCustom(undo)
+     custom mixes: playCustom(spec, fadeSec) setMixVolume(spec, key, vol) mixState() saveCustom(tune) renameCustom(tune, name) madeOf(tune) removeCustom(tune) restoreCustom(undo)
      extras: genreInfo(id) sourceInfo(s) clearHistory() stopPreview() isLoading() catalogueVersion()
    Store bus events: 'music' {track, playing, source} · 'music:progress' {elapsed, duration, progress}
      (4 Hz while visible) · 'music:upnext' {track} · 'music:transition' {from, to, overlap} ·
@@ -253,11 +253,11 @@ const Audio = (() => {
   const isCustomKey = (k) => String(k).startsWith(CUSTOM_PREFIX);
 
   /* A custom tune is a mix of up to one binaural beat, one isochronic pulse, one pure tone, one music
-     track (or a shuffled genre) and any soundscapes, each a layer with its own volume (0…1).
+     track (or a station or genre, one song after another) and any soundscapes, each a layer with its own volume (0…1).
      Its id and title name every layer, always in the same order, but not the volumes: the same
      sounds at other levels are the same tune, and the same category in Reports.
        tone layer   {type:'binaural'|'isochronic'|'tone', freq, beat, wave, vol}
-       other layers {type:'scape', id: <tune id>, vol} · {type:'music', id: <track id> | 'genre:<id>', vol} */
+       other layers {type:'scape', id: <tune id>, vol} · {type:'music', id: <track id> | 'genre:<id>' | 'station:<id>', vol} */
   const TONES = ['binaural', 'isochronic', 'tone'];
   const LAYER_VOL = { binaural: 0.5, isochronic: 0.45, tone: 0.4, scape: 0.7, music: 0.8 };
   const MAX_SCAPES = 4;
@@ -285,7 +285,11 @@ const Audio = (() => {
     if (x.type === 'music') {
       if (String(x.id).startsWith('genre:')) {
         const g = allGenres().find((n) => slug(n.id) === slug(String(x.id).slice(6)));
-        return g ? { type: 'music', key: 'music', id: `genre:${g.id}`, genre: g.id, vol, token: `g.${slug(g.id)}`, title: g.title } : null;
+        return g ? { type: 'music', key: 'music', id: `genre:${g.id}`, genre: g.id, roll: true, vol, token: `g.${slug(g.id)}`, title: g.title } : null;
+      }
+      if (String(x.id).startsWith('station:')) {
+        const s = catalogueMeta.stations.find((n) => slug(n.id) === slug(String(x.id).slice(8)));
+        return s ? { type: 'music', key: 'music', id: `station:${s.id}`, roll: true, vol, token: `st.${slug(s.id)}`, title: s.title } : null;
       }
       const t = allTracks.find((n) => lc(n.id) === lc(x.id));
       return t ? { type: 'music', key: 'music', id: t.id, vol, token: `m.${lc(t.id)}`, title: t.title } : null;
@@ -318,7 +322,7 @@ const Audio = (() => {
     const look = scape ? scape.track : { color: '#8b7cf6', bg: 'linear-gradient(135deg,#3a2f7a 0%,#7c6cf2 100%)', fg: '#f4f2ff',
       icon: !solo || solo.type === 'tone' ? 'sliders' : solo.type === 'binaural' ? 'headphones' : 'pulse' };
     return {
-      id, title, genre: title, artist: TUNES_TITLE, tune: true, custom: true, layers, toneKind: 'custom', gainDb: 0,
+      id, title, name: nameOf(id), genre: title, artist: TUNES_TITLE, tune: true, custom: true, layers, toneKind: 'custom', gainDb: 0,
       subtitle: `${layers.length === 1 ? '1 sound' : `${layers.length} sounds`}${beats ? ' · Headphones recommended' : ''}`,
       use: 'Your tune', type: solo ? { binaural: 'Binaural', isochronic: 'Isochronic', tone: 'Pure tone' }[solo.type] : 'Your mix',
       icon: look.icon, color: look.color, bg: look.bg, fg: look.fg,
@@ -337,6 +341,7 @@ const Audio = (() => {
       else if (mix && token.startsWith('s.')) layers.push({ type: 'scape', id: token.slice(2) });
       else if (mix && token.startsWith('m.')) layers.push({ type: 'music', id: token.slice(2) });
       else if (mix && token.startsWith('g.')) layers.push({ type: 'music', id: `genre:${token.slice(2)}` });
+      else if (mix && token.startsWith('st.')) layers.push({ type: 'music', id: `station:${token.slice(3)}` });
     }
     const t = layers.length ? customTune({ layers }) : null;
     if (t && t.id !== k) t.id = k;               // a sound that has left the library: the rest still plays under this id
@@ -356,6 +361,8 @@ const Audio = (() => {
       if (scape) { layers.push({ type: 'scape', id: scape.id }); continue; }
       const g = allGenres().find((x) => x.title === part);
       if (g) { layers.push({ type: 'music', id: `genre:${g.id}` }); continue; }
+      const st = catalogueMeta.stations.find((x) => x.title === part);
+      if (st) { layers.push({ type: 'music', id: `station:${st.id}` }); continue; }
       const t = allTracks.find((x) => x.title === part);
       if (!t) return null;
       layers.push({ type: 'music', id: t.id });
@@ -363,10 +370,14 @@ const Audio = (() => {
     return customTune({ layers });
   }
 
-  // ── saved custom tunes: the `customFocus` setting, [{id, created, vols, gone?}], newest first ──
+  // ── saved custom tunes: the `customFocus` setting, [{id, created, vols, name?, gone?}], newest first ──
+  /* `name` is what the person calls it. It is only for show: the title, which says what the tune is made
+     of, stays its key in the saved history. */
 
   const savedList = () => { const l = settings().customFocus; return Array.isArray(l) ? l : []; };
   const savedRec = (id) => savedList().find((r) => lc(r.id) === lc(id)) || null;
+  const nameOf = (id) => { const r = savedRec(id); return (r && r.name) || ''; };
+  const madeOf = (t) => t.title.slice(CUSTOM_PREFIX.length);
   const volsOf = (t) => Object.fromEntries(t.layers.map((l) => [l.token, Math.round(l.vol * 100) / 100]));
 
   // Layer volumes of a tune, by token: as last set on this device, else as saved.
@@ -380,8 +391,17 @@ const Audio = (() => {
     if (!t || !t.custom) return;
     const old = savedRec(t.id);
     const rec = { id: t.id, created: (old && !old.gone && old.created) || created || new Date().toISOString(), vols: volsOf(t) };
+    if (old && old.name) rec.name = old.name;
     if (isHidden(t.id)) hide(t.id, false);
     Store.setSetting('customFocus', [rec].concat(savedList().filter((r) => r !== old)));
+    emit('music', musicPayload());
+  }
+
+  function renameCustom(t, name) {
+    if (!savedRec(t.id)) saveCustom(t, t.created);
+    const clean = String(name || '').replace(/\s+/g, ' ').trim().slice(0, 60);
+    Store.setSetting('customFocus', savedList().map((r) => (lc(r.id) === lc(t.id) ? Object.assign({}, r, { name: clean }) : r)));
+    if (M.track && M.track.id === t.id) M.track.name = clean;
     emit('music', musicPayload());
   }
 
@@ -392,7 +412,7 @@ const Audio = (() => {
     const liked = isLiked(t.id);
     autoSaved.add(t.title);
     P.liked = P.liked.filter((x) => lc(x) !== lc(t.id));
-    Store.setSetting('customFocus', [{ id: t.id, created: t.created || new Date().toISOString(), vols: volsOf(t), gone: true }].concat(savedList().filter((r) => r !== before)));
+    Store.setSetting('customFocus', [{ id: t.id, created: t.created || new Date().toISOString(), vols: volsOf(t), name: nameOf(t.id), gone: true }].concat(savedList().filter((r) => r !== before)));
     emit('music', musicPayload());
     return { id: t.id, before, liked };
   }
@@ -459,6 +479,11 @@ const Audio = (() => {
   function isTuneKey(key) { return isCustomKey(key) || tuneList.some((t) => t.title === key); }
   function musicTitle(key) {
     if (LEGACY_TITLES[key]) return LEGACY_TITLES[key];
+    if (isCustomKey(key)) {
+      if (!savedList().some((r) => r.name)) return key;
+      const t = customTuneByTitle(key);
+      return t && t.name ? `${t.name} (${madeOf(t)})` : key;
+    }
     if (!isTuneKey(key)) return genreInfo(key).title;
     const defs = catalogueMeta.genres.length ? catalogueMeta.genres : DEFAULT_GENRES;
     return defs.some((g) => g.title === key) ? `${key} (tune)` : key;
@@ -1440,7 +1465,7 @@ const Audio = (() => {
   }
 
   // The tracks a music layer can play on this plan: its one track, or its whole genre.
-  function layerTracks(l) { return l.genre ? tracksOfGenre(l.genre) : catalogue.filter((t) => t.id === l.id); }
+  function layerTracks(l) { return l.genre ? tracksOfGenre(l.genre) : l.roll ? poolFor(l.id) : catalogue.filter((t) => t.id === l.id); }
 
   function mixMusic(v, l, sec) {
     const pool = layerTracks(l);
@@ -1467,7 +1492,7 @@ const Audio = (() => {
     if (!voice || !voice.mix || voice.mix.get('music') !== l) return;
     const pool = layerTracks(l);
     const rest = pool.filter((t) => t.id !== d.track.id);
-    const t = l.genre && rest.length ? rest[Math.floor(Math.random() * rest.length)] : d.track;
+    const t = l.roll && rest.length ? rest[Math.floor(Math.random() * rest.length)] : d.track;
     playLayerTrack(voice, l, t, t.inSec || 0, 0.3);
   }
 
@@ -1482,7 +1507,7 @@ const Audio = (() => {
     setTimeout(() => {
       if (!live()) return;
       const pool = layerTracks(l);
-      const t = l.genre ? pool[Math.floor(Math.random() * pool.length)] : d.track;
+      const t = l.roll ? pool[Math.floor(Math.random() * pool.length)] : d.track;
       d.el.removeAttribute('src');
       playLayerTrack(v, l, t, t.inSec || 0, 0.6);
     }, 800 * l.tries);
@@ -2825,8 +2850,9 @@ const Audio = (() => {
     setMusicVolume, setAmbienceVolume,
     setEnabled, isEnabled,
     // extras for the player UI
-    tunes: () => tuneList, customTune, customTunes, playTune, playCustom, setMixVolume, mixState, saveCustom, removeCustom, restoreCustom,
+    tunes: () => tuneList, customTune, customTunes, playTune, playCustom, setMixVolume, mixState, saveCustom, renameCustom, madeOf, removeCustom, restoreCustom,
     isSavedCustom: (id) => { const r = savedRec(id); return !!r && !r.gone; }, lastMix: () => (P.mix ? customTuneById(P.mix.id) : null), isTuneKey, musicTitle,
+    libraryCount: (genre) => allTracks.filter((t) => t.genre === genre).length,
     genreInfo, stationInfo, sourceInfo, clearHistory, stopPreview,
     isLoading: () => loading,
     isPlain: () => plain,

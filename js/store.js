@@ -137,7 +137,7 @@ const Store = (() => {
     // ── sound v2 (v2-sound §8) ──
     musicNormalize: true,
     musicCrossfade: 'auto',   // 'auto' | 'off'
-    customFocus: [],          // custom focus mixes, newest first: [{id, created, vols: {token: 0…1}, gone?}] (js/audio.js)
+    customFocus: [],          // custom focus mixes, newest first: [{id, created, vols: {token: 0…1}, name?, gone?}] (js/audio.js)
     audioV2Migrated: true,    // new installs; existing stores load it as false (W5's 'audio-v2' migration)
     // ── focus guard (v2-guard §2.1; web keys) ──
     guardEnabled: false,
@@ -288,7 +288,10 @@ const Store = (() => {
       const vols = {};
       for (const [k, v] of Object.entries(isObj(r.vols) ? r.vols : {}).slice(0, 12)) if (Number.isFinite(v)) vols[k] = Math.min(1, Math.max(0, v));
       const created = Number.isFinite(Date.parse(r.created)) ? r.created : null;
-      out.set(r.id, r.gone === true ? { id: r.id, created, vols, gone: true } : { id: r.id, created, vols });
+      const rec = { id: r.id, created, vols };
+      if (typeof r.name === 'string' && r.name.trim()) rec.name = r.name.trim().slice(0, 60);
+      if (r.gone === true) rec.gone = true;
+      out.set(r.id, rec);
       if (out.size >= 200) break;
     }
     return Array.from(out.values());
