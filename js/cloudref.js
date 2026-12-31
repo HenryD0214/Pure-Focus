@@ -63,7 +63,7 @@ const CloudRef = (() => {
       'autoStartBreaks', 'autoStartFocus', 'tickingEnabled', 'dailyGoalMinutes', 'upcomingDays', 'showCompletedTasks',
       'themeID', 'engagementMode', 'celebrations', 'celebrationSounds', 'switchToBreakSound',
       'selectedAlarm', 'selectedBreakAlarm', 'selectedAmbience', 'selectedMusic', 'alarmVolume', 'ambienceVolume', 'musicVolume', 'tickVolume',
-      'musicNormalize', 'musicCrossfade', 'customFocus',
+      'musicNormalize', 'musicCrossfade', 'customFocus', 'soundPresets',
       'sceneID', 'sceneDim', 'sceneQuality',
       'colorScheme', 'auroraIntensity',
       'reduceMotion',

@@ -55,6 +55,7 @@ js/
   audio.js        alarms, ticking, ambience, the music library and tunes (one engine, one session log)
   tunes.js        the Tune Library dialog: presets and My custom focus beats
   mixer.js        its Custom focus tab: mix music, soundscapes, beats and pulses
+  sound-fx.js     soundscape presets: turns a recipe from music.json into audio nodes
   spatial.js      where a custom focus sound sits around you: angle, distance, behind (the audio nodes)
   spatial-ui.js   the spatial mixer: drag each sound of a custom focus beat around you
   charts.js       hand-rolled SVG chart primitives (columns, hbars, line, table)
@@ -209,7 +210,7 @@ The 13 WAVs in `assets/sounds/` are synthesised by
 `~/PureFocus/Scripts/generate_sounds.swift` — no samples were downloaded.
 The 53 music tracks in `assets/music/` are listed in `music.json` with their
 licence, source and loudness measurements, and credited in `CREDITS.txt`.
-They are AAC (`.m4a`) to stay inside the library's 260 MB budget.
+They are AAC (`.m4a`) to stay inside the library's 360 MB budget.
 
 Browser autoplay rules apply: sound only starts after the first click or
 keystroke on the page.

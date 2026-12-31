@@ -46,6 +46,7 @@ const Mixer = (() => {
   let layers = [];
   let palette = 'scapes';
   let genreId = '';
+  let place = '';           // the soundscape category shown in the palette
   let paused = false;       // the person paused this mix: changes stay silent until they press Play
   let timer = 0;
 
@@ -59,7 +60,7 @@ const Mixer = (() => {
   // Keep the layers in the order, and with the keys, that the audio engine gives them.
   function setLayers(list) {
     const t = list.length ? Audio.customTune({ layers: list }) : null;
-    layers = t ? t.layers.map((l) => ({ type: l.type, key: l.key, id: l.id, genre: l.genre, roll: l.roll, freq: l.freq, beat: l.beat, wave: l.wave, vol: l.vol, pos: l.pos, title: l.title })) : [];
+    layers = t ? t.layers.map((l) => ({ type: l.type, key: l.key, id: l.id, genre: l.genre, roll: l.roll, fx: l.fx, freq: l.freq, beat: l.beat, wave: l.wave, vol: l.vol, pos: l.pos, title: l.title })) : [];
   }
 
   function load(t) { if (t && t.layers) { setLayers(t.layers); paused = false; } }
@@ -149,10 +150,20 @@ const Mixer = (() => {
     } else if (palette === 'scapes') {
       const grid = el('div', 'pf-mix-grid');
       const full = layers.filter((l) => l.type === 'scape').length >= MAX_SCAPES;
-      for (const t of Audio.tunes().filter((x) => x.toneKind === 'color')) {
+      const places = Audio.soundscapes();
+      if (!places.some((c) => c.id === place)) place = places.length ? places[0].id : '';
+      const row = el('div', 'pf-mix-genres');
+      for (const c of places) {
+        const b = pickButton('pf-mix-genre', c.id === place, `Show ${c.title}`, () => { place = c.id; dom.palette.scrollTop = 0; renderPalette(); });
+        const n = c.playlists.reduce((sum, p) => sum + p.tunes.filter((t) => find(`scape:${t.id}`)).length, 0);
+        b.textContent = n ? `${c.title} · ${n}` : c.title;
+        row.append(b);
+      }
+      dom.palette.append(row);
+      for (const t of places.filter((c) => c.id === place).flatMap((c) => c.playlists.flatMap((p) => p.tunes))) {
         const key = `scape:${t.id}`;
         const on = !!find(key);
-        const b = pickButton('pf-mix-tile', on, t.title, () => toggle({ type: 'scape', id: t.id }, key));
+        const b = pickButton('pf-mix-tile', on, t.title, () => toggle({ type: 'scape', id: t.id, fx: Audio.presetOf(t.id) }, key));
         b.disabled = full && !on;
         const art = el('span', 'pf-mix-art'); art.style.background = t.bg; art.style.color = t.fg;
         art.append(TuneArt.draw(t.icon) || icon('wave'));
@@ -268,6 +279,7 @@ const Mixer = (() => {
     for (const l of layers) {
       const strip = el('div', 'pf-mix-strip', { 'data-key': l.key });
       const tone = TONES[l.type];
+      const presets = (l.type === 'scape' && (Audio.trackById(l.id) || {}).presets) || [];
       const name = tone ? tone.label : l.title;
       const head = el('div', 'pf-mix-strip-head');
       const text = el('div', 'pf-mix-strip-text');
@@ -280,6 +292,15 @@ const Mixer = (() => {
         l.vol = v / 100;
         Audio.setMixVolume(spec(), l.key, l.vol);
       }));
+      if (presets.length) {
+        const wrap = el('label', 'pf-mix-range pf-mix-preset');
+        const sel = el('select', '', { 'aria-label': `${name}: Preset` });
+        for (const p of [{ id: '', title: 'Natural' }].concat(presets)) sel.append(el('option', '', { value: p.id, text: p.title }));
+        sel.value = l.fx || '';
+        sel.addEventListener('change', () => { l.fx = sel.value; Audio.setMixPreset(spec(), l.key, l.fx); });
+        wrap.append(el('span', '', { text: 'Preset' }), sel);
+        strip.append(wrap);
+      }
       if (tone) {
         strip.append(range(`${name}: ${tone.freq}`, 60, 900, 1, l.freq, ' Hz', (v) => retune(l, 'freq', v)));
         if (tone.beat) strip.append(range(`${name}: ${tone.beat}`, 1, 40, 0.5, l.beat, ' Hz', (v) => retune(l, 'beat', v)));
