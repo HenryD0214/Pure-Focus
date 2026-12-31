@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+
+<script>
+  /* Same early paint and safe fallback as the homepage. */
+  (function () {
+    var h = location.hash;
+    if (/^#(focus|reports|settings|calendar|signin)$/.test(h)) location.replace('https://purefocus.me/app.html' + h);
+    document.documentElement.classList.add('js');
+    setTimeout(function () { if (typeof Home === 'undefined') document.documentElement.classList.remove('js'); }, 2500);
+  })();
+</script>
+
+<!-- Title, description, indexing -->
+<title>Make Your Own Focus Sound: Mix Music, Rain and Beats | Pure Focus</title>
+<meta name="description" content="Mix music, rain, fire, ocean and binaural beats into your own focus sound. Try the mixer here, then save, name and use your mixes in Pure Focus for free.">
+<link rel="canonical" href="https://purefocus.me/custom-focus.html">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta name="google-site-verification" content="ejVJGEmU9W2wMa5ySn_UHkmbHn4Gif2k2d47VwXTcLs" />
+
+<!-- Browser UI -->
+<meta name="theme-color" content="#07070a">
+<meta name="color-scheme" content="light dark">
+<meta name="referrer" content="no-referrer-when-downgrade">
+
+<!-- Social sharing (Open Graph and Twitter/X) -->
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Pure Focus">
+<meta property="og:url" content="https://purefocus.me/custom-focus.html">
+<meta property="og:title" content="Make Your Own Focus Sound: Mix Music, Rain and Beats | Pure Focus">
+<meta property="og:description" content="Mix music, rain, fire, ocean and binaural beats into your own focus sound. Try the mixer here, then save, name and use your mixes in Pure Focus for free.">
+<meta property="og:image" content="https://purefocus.me/assets/og-image.png">
+<meta name="twitter:card" content="summary_large_image">
+
+<!-- Icons (real files so Google can find them) -->
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+
+<!-- Performance: same fonts and shared stylesheet as the homepage -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800&display=swap">
+
+<script>/* Early paint (v2-themes §8.1.3): the visitor's theme before the CSS paints. */
+try{var d=JSON.parse(localStorage.getItem('purefocus.v1')||'{}').settings||{};var a=d.themeID||'ember',p=JSON.parse(localStorage.getItem('purefocus.site.theme')||'null');document.documentElement.dataset.pfTheme=p&&p.app===a&&/^[a-z]+$/.test(p.id)?p.id:a;}catch(e){document.documentElement.dataset.pfTheme='ember';}
+try{var mq=window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)');document.documentElement.dataset.theme=(mq&&mq.matches)?'light':'dark';}catch(e){document.documentElement.dataset.theme='dark';}</script>
+
+<link rel="stylesheet" href="css/themes.css?v=10302145">
+<link rel="stylesheet" href="home.css?v=11291000">
+<link rel="stylesheet" href="site.css?v=12311000">
+
+<!-- Structured data -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Article",
+      "headline": "Make your own focus sound",
+      "description": "Mix music, rain, fire, ocean and binaural beats into your own focus sound. Try the mixer here, then save, name and use your mixes in Pure Focus for free.",
+      "url": "https://purefocus.me/custom-focus.html",
+      "datePublished": "2026-12-31",
+      "dateModified": "2026-12-31",
+      "author": {
+        "@type": "Organization",
+        "name": "Pure Focus"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "Pure Focus",
+        "url": "https://purefocus.me/"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Pure Focus",
+          "item": "https://purefocus.me/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Custom focus sounds",
+          "item": "https://purefocus.me/custom-focus.html"
+        }
+      ]
+    }
+  ]
+}
+</script>
+</head>
+<body class="guide">
+<a class="skip-link" href="#main">Skip to content</a>
+
+<header class="nav" id="nav">
+  <div class="container nav-inner">
+    <a class="brand" href="https://purefocus.me/" title="Pure Focus home" aria-label="Pure Focus home">
+      <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
+        <circle cx="16" cy="16" r="11" fill="none" stroke="currentColor" stroke-opacity=".28" stroke-width="3.5"/>
+        <circle cx="16" cy="16" r="11" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="52 17.2" transform="rotate(-90 16 16)"/>
+        <circle cx="5" cy="15.8" r="2.7" fill="#fff"/>
+        <circle cx="16" cy="16" r="2.3" fill="currentColor"/>
+      </svg>
+      <span class="brand-name">Pure Focus</span>
+    </a>
+    <nav class="nav-links" aria-label="Main">
+      <a href="/#insights">Insights</a>
+      <a href="/#schedule">Calendar</a>
+      <a href="/#pricing">Pricing</a>
+      <a href="/#guides">Guides</a>
+      <a href="science.html">Science</a>
+      <a href="frequency-lab.html">Frequency Lab</a>
+    </nav>
+    <a class="btn btn-primary btn-sm nav-cta" href="https://purefocus.me/app.html">Open the app</a>
+  </div>
+</header>
+
+<main id="main">
+  <div class="g-head">
+    <div class="container g-head-grid">
+      <div>
+        <p class="crumbs"><a href="https://purefocus.me/">Home</a> / <a href="/#guides">Guides</a> / Custom focus sounds</p>
+        <h1>Make your own focus sound</h1>
+        <p class="lead">Some people need rain. Some need piano and a crackling fire. With Custom focus you put the sounds you like together, set how loud each one is, and keep the result.</p>
+        <div class="cta-row">
+          <a class="btn btn-primary btn-lg" href="https://purefocus.me/app.html">Make yours in the app</a>
+        </div>
+      </div>
+      <dl class="facts">
+  <div><dt>Mix</dt><dd>Soundscapes, music, beats, pulses and tones</dd></div>
+  <div><dt>Control</dt><dd>A volume slider for every sound</dd></div>
+  <div><dt>Keep</dt><dd>Save as many mixes as you like, and name them</dd></div>
+  <div><dt>Compare</dt><dd>Each mix has its own line in your reports</dd></div>
+  <div><dt>Price</dt><dd>Free with an account</dd></div>
+</dl>
+    </div>
+  </div>
+
+  <div class="container g-mix" id="try">
+    <h2>Try it here</h2>
+    <p>Pick a ready-made mix or tap your own sounds together. This is a small version of the mixer in the app.</p>
+    <div class="mx" data-mix><p class="mx-fallback">The mixer needs JavaScript. You can also try it in <a href="https://purefocus.me/app.html">the app</a>.</p></div>
+  </div>
+
+  <div class="container g-wrap">
+    <nav class="toc" aria-label="On this page">
+      <b>On this page</b>
+      <ol>
+        <li><a href="#sounds">What you can mix</a></li>
+        <li><a href="#make">Make one in the app</a></li>
+        <li><a href="#keep">Save, name and use it</a></li>
+        <li><a href="#reports">See if it works</a></li>
+        <li><a href="#ideas">Mixes to start from</a></li>
+        <li><a href="#faq">Questions</a></li>
+      </ol>
+    </nav>
+    <article class="prose">
+<section id="sounds" aria-labelledby="sounds-t">
+<h2 id="sounds-t">What you can mix</h2>
+<div class="table-wrap"><table class="guide-table"><thead><tr><th scope="col">Sound</th><th scope="col">To choose from</th><th scope="col">In one mix</th></tr></thead><tbody>
+<tr><td><b>Soundscapes</b></td><td>11, including rain, ocean, campfire, crickets, thunder, a forest and a stream</td><td>Up to 4</td></tr>
+<tr><td><b>Music</b></td><td>A single song, a whole genre or a station. Nothing has words</td><td>1</td></tr>
+<tr><td><b>Binaural beat</b></td><td>10, each with a suggested use such as reading or writing. Needs headphones</td><td>1</td></tr>
+<tr><td><b>Pulse</b></td><td>6 steady rhythms that also work on speakers</td><td>1</td></tr>
+<tr><td><b>Pure tone</b></td><td>3 single notes, such as a low hum</td><td>1</td></tr>
+</tbody></table></div>
+<p>Every sound has its own volume. For beats, pulses and tones you can also change the pitch and the shape of the wave, and for beats and pulses the speed.</p>
+</section>
+
+<section id="make" aria-labelledby="make-t">
+<h2 id="make-t">Make one in the app</h2>
+<ol class="steps-list">
+<li>In the music player, open the list of music and choose <b>Focus Tones</b>. Then pick the <b>Custom focus</b> tab.</li>
+<li>Tap the sounds you want. Each one joins <b>Your mix</b> and you hear it right away.</li>
+<li>Move the sliders until it feels right. A good start is one sound in front and the rest quieter behind it.</li>
+<li>Out of ideas? <b>Surprise me</b> puts a mix together for you.</li>
+<li>Press <b>Save</b>.</li>
+</ol>
+<figure class="app-shot is-dialog">
+  <picture>
+    <source media="(max-width: 640px) and (prefers-color-scheme: dark)" srcset="assets/screens/app-mixer-close-dark.webp">
+    <source media="(max-width: 640px)" srcset="assets/screens/app-mixer-close-light.webp">
+    <source media="(prefers-color-scheme: dark)" srcset="assets/screens/app-mixer-dark.webp">
+    <img src="assets/screens/app-mixer-light.webp" width="1712" height="1432" alt="The Custom focus mixer in Pure Focus with a beat, steady rain and lo-fi in one mix, each with a volume slider" loading="lazy" decoding="async">
+  </picture>
+  <figcaption>Sounds on the left, your mix on the right. The title always says what is in it.</figcaption>
+</figure>
+</section>
+
+<section id="keep" aria-labelledby="keep-t">
+<h2 id="keep-t">Save, name and use it</h2>
+<div class="keep-grid">
+<div>
+<p>Saved mixes live under <b>My custom focus beats</b>, with the date you made them and how long you have focused with each one.</p>
+<ul>
+<li><b>Name it</b> anything you like. The sounds inside are still listed underneath.</li>
+<li><b>Sample</b> plays 20 seconds, then puts your earlier music back.</li>
+<li><b>Use in focus session</b> picks the mix. It plays when you start the timer.</li>
+<li>The pencil opens the mix again so you can change it.</li>
+</ul>
+<p>Forgot to save? If you focus with a mix for more than a minute, it is saved for you.</p>
+</div>
+<figure class="app-shot is-small is-dialog">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/screens/app-my-mixes-dark.webp">
+    <img src="assets/screens/app-my-mixes-light.webp" width="872" height="1232" alt="My custom focus beats in Pure Focus, listing the mixes Ocean reading and Essay by the fire with Sample and Use in focus session buttons" loading="lazy" decoding="async">
+  </picture>
+</figure>
+</div>
+</section>
+
+<section id="reports" aria-labelledby="reports-t">
+<h2 id="reports-t">See if it works</h2>
+<p>Focus with a mix for more than a minute and it gets its own line in your reports, next to your other music. So you can see how much you got done with each one.</p>
+<p>If you rate your sessions, Insights can go further and tell you which mix your best sessions had in common. Insights are part of Focus Pro.</p>
+<figure class="app-shot">
+  <picture>
+    <source media="(max-width: 640px) and (prefers-color-scheme: dark)" srcset="assets/screens/app-fingerprint-mix-close-dark.webp">
+    <source media="(max-width: 640px)" srcset="assets/screens/app-fingerprint-mix-close-light.webp">
+    <source media="(prefers-color-scheme: dark)" srcset="assets/screens/app-fingerprint-mix-dark.webp">
+    <img src="assets/screens/app-fingerprint-mix-light.webp" width="1800" height="649" alt="A Focus Fingerprint in Pure Focus where the best music is a custom mix called Exam mode" loading="lazy" decoding="async">
+  </picture>
+  <figcaption>Sample data. Here the best music is a mix this student made and called Exam mode.</figcaption>
+</figure>
+<p>One thing to know: the same sounds at different volumes count as the same mix.</p>
+</section>
+
+<section id="ideas" aria-labelledby="ideas-t">
+<h2 id="ideas-t">Mixes to start from</h2>
+<div class="table-wrap"><table class="guide-table"><thead><tr><th scope="col">Mix</th><th scope="col">What is in it</th></tr></thead><tbody>
+<tr><td><b>Rainy library</b></td><td>Steady Rain, Lo-Fi Beats and a quiet 10 Hz beat</td></tr>
+<tr><td><b>Night by the fire</b></td><td>Campfire Glow, a little Cricket Night and Piano</td></tr>
+<tr><td><b>Ocean reading</b></td><td>Ocean Tide, Ambient music and a soft 6 Hz pulse</td></tr>
+<tr><td><b>Deep work</b></td><td>Cozy Cabin and a 14 Hz beat, with no music at all</td></tr>
+</tbody></table></div>
+<p>You will find these in the mixer too. Start with one and swap a sound until it is yours.</p>
+<div class="note"><p>Beats and pulses are there because some people like working to them. The research on whether they improve focus is <a href="science.html#binaural">mixed</a>, so trust your own results. Keep the volume low enough to talk over.</p></div>
+</section>
+
+<section id="faq" aria-labelledby="faq-t">
+<h2 id="faq-t">Questions</h2>
+<div class="faq-list">
+<details class="qa"><summary>Is it free?</summary><p>Yes. The mixer, every soundscape, every beat and saved mixes come with a free account. The free plan has 28 songs to mix with. Focus Pro adds the full music library.</p></details>
+<details class="qa"><summary>Do I need headphones?</summary><p>Only for binaural beats, because each ear has to hear a different tone. Everything else works on speakers.</p></details>
+<details class="qa"><summary>Can I use my own songs?</summary><p>No. You can mix the music that comes with Pure Focus.</p></details>
+<details class="qa"><summary>Do my mixes show up on my other devices?</summary><p>Yes. They are saved to your account, with their names and volumes.</p></details>
+<details class="qa"><summary>What happens if I delete a mix?</summary><p>It leaves your list, and there is an undo button if you change your mind. The time you focused with it stays in your reports.</p></details>
+</div>
+</section>
+
+<section aria-labelledby="next-t">
+<h2 id="next-t">More guides</h2>
+<ul class="next">
+<li><a href="frequency-lab.html">Frequency Lab</a><span>Play binaural beats, pulses and noise colors in your browser.</span></li>
+<li><a href="science.html">The science of focus</a><span>What research says about sound, scenery and breaks.</span></li>
+<li><a href="gamification.html">XP, streaks and quests</a><span>Every rule and number, plus how to switch it all off.</span></li>
+<li><a href="canvas-pomodoro-timer.html">Canvas</a><span>Get every assignment and due date in with one link.</span></li>
+<li><a href="google-calendar-pomodoro.html">Google Calendar</a><span>Turn a time block into a task by adding one word.</span></li>
+<li><a href="pomodoro-timer-calendar-sync.html">Calendar sync</a><span>Which calendars connect, and what each one brings in.</span></li>
+</ul>
+</section>
+    </article>
+  </div>
+
+  <div class="g-end">
+    <div class="container">
+      <div><h2>What does your focus sound like?</h2><p>Free to start. No ads. Works in your browser.</p></div>
+      <a class="btn btn-primary btn-lg" href="https://purefocus.me/app.html">Make yours in the app</a>
+    </div>
+  </div>
+</main>
+
+<footer class="footer">
+  <div class="container footer-grid">
+    <div class="footer-brand">
+      <a class="brand" href="https://purefocus.me/">
+        <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
+        <circle cx="16" cy="16" r="11" fill="none" stroke="currentColor" stroke-opacity=".28" stroke-width="3.5"/>
+        <circle cx="16" cy="16" r="11" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="52 17.2" transform="rotate(-90 16 16)"/>
+        <circle cx="5" cy="15.8" r="2.7" fill="#fff"/>
+        <circle cx="16" cy="16" r="2.3" fill="currentColor"/>
+      </svg>
+        <span class="brand-name">Pure Focus</span>
+      </a>
+      <p>A focus timer that shows you how you work best.</p>
+      <p class="copy">© 2026 Pure Focus</p>
+    </div>
+    <nav class="footer-links" aria-label="Footer">
+      <h3>Explore</h3>
+      <a href="https://purefocus.me/app.html">Open the app</a>
+      <a href="/#pricing">Pricing</a>
+      <a href="pomodoro-timer-calendar-sync.html">Calendar sync</a>
+      <a href="canvas-pomodoro-timer.html">Canvas</a>
+      <a href="google-calendar-pomodoro.html">Google Calendar</a>
+      <a href="student-assignment-timer.html">Blackbaud, Outlook and Apple</a>
+      <a href="custom-focus.html">Custom focus sounds</a>
+      <a href="gamification.html">XP, streaks and quests</a>
+      <a href="science.html">The science</a>
+      <a href="frequency-lab.html">Frequency Lab</a>
+    </nav>
+    <div class="footer-credits">
+      <h3>Credits</h3>
+      <p>Music by <a href="https://incompetech.com" rel="noopener" target="_blank">Kevin MacLeod</a>, licensed under <a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener" target="_blank">CC BY 4.0</a>; <a href="https://freemusicarchive.org/music/holiznacc0" rel="noopener" target="_blank">HoliznaCC0</a> (CC0); Ken Berman (used with permission); Kimiko Ishizaka and Musopen (public domain). <a href="assets/music/CREDITS.txt" target="_blank">Full track credits</a>.</p>
+      <p>Background videos from <a href="https://mixkit.co" rel="noopener" target="_blank">Mixkit (mixkit.co)</a>, <a id="mixkit-license" href="https://mixkit.co/license/#videoFree" rel="noopener" target="_blank">Mixkit Stock Video Free License</a>.</p>
+      <p class="clip-credits" id="clip-credits" hidden></p>
+    </div>
+  </div>
+</footer>
+
+<script src="js/config.js?v=10311900"></script>
+<script src="home.js?v=12311000" defer></script>
+<script src="js/tune-art.js?v=12311000" defer></script>
+<script src="mix-demo.js?v=12311000" defer></script>
+<script src="guides.js?v=12300201" defer></script>
+</body>
+</html>
