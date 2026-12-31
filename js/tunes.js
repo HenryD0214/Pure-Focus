@@ -68,7 +68,7 @@ const Tunes = (() => {
   const CATEGORIES = [
     { id: 'focus', label: 'Focus beats', hint: 'Binaural beats for different focus modes. Headphones recommended.' },
     { id: 'pulse', label: 'Pulse tones', hint: 'Isochronic pulses with a steady rhythm.' },
-    { id: 'ambient', label: 'Soundscapes', hint: 'Nature, places and color noise for masking distractions.' },
+    { id: 'ambient', label: 'Soundscapes', hint: 'Real recordings of nature and cozy places, for masking distractions.' },
     { id: 'custom', label: 'Custom focus', hint: 'Mix your own from music, soundscapes, beats and pulses.' },
     { id: 'mine', label: 'My custom focus beats', hint: 'The ones you made.' },
   ];

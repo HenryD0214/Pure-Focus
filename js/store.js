@@ -68,10 +68,10 @@ const Store = (() => {
     { id: 'none',   name: 'Off',         file: null },
     { id: 'white',  name: 'White Noise', file: 'amb_white.wav' },
     { id: 'brown',  name: 'Brown Noise', file: 'amb_brown.wav' },
-    { id: 'rain',   name: 'Rain',        file: 'amb_rain.wav' },
-    { id: 'ocean',  name: 'Ocean',       file: 'amb_ocean.wav' },
-    { id: 'forest', name: 'Forest',      file: 'amb_forest.wav' },
-    { id: 'cafe',   name: 'Café',        file: 'amb_cafe.wav' },
+    { id: 'rain',   name: 'Rain',        file: '../music/Binaural/scape-steady-rain.m4a?v=afc0443f' },
+    { id: 'ocean',  name: 'Ocean',       file: '../music/Binaural/scape-ocean-tide.m4a?v=94874943' },
+    { id: 'forest', name: 'Forest',      file: '../music/Binaural/scape-forest-morning.m4a?v=36bff31a' },
+    { id: 'cafe',   name: 'Café',        file: 'amb_cafe.m4a?v=48377b7e' },
   ];
 
   const MODES = {

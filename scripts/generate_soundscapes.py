@@ -1,6 +1,10 @@
 #!/usr/bin/env python3
 """Generate the four Soundscapes (color noise beds) and update music.json.
 
+RETIRED: H found these harsh, so on 2026-12-31 real recordings replaced them
+(scripts/import_soundscapes.py, which still uses the helpers here). Running this
+file would overwrite those recordings.
+
 Original, deterministic synthesis: no third-party samples. Released under CC0 1.0.
 
   python3 scripts/generate_soundscapes.py

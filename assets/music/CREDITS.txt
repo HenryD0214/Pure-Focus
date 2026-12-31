@@ -55,20 +55,22 @@ F. Chopin: Nocturne in E-flat major, Op. 9 No. 2 · Musopen · CC0 1.0 (archive.
 "Eastminster" Kevin MacLeod (incompetech.com) · Licensed under Creative Commons: By Attribution 4.0 License · http://creativecommons.org/licenses/by/4.0/
 
 ── Frequency Lab beds (original, generated locally) ──────────────────────
-The 20 binaural, isochronic and color tone beds are original syntheses made for
-Pure Focus: 10 stereo binaural-beat beds, 6 isochronic pulse beds and 4 auditory
-color tone beds. No third-party samples were used. Generated with
+The 16 binaural and isochronic beds are original syntheses made for
+Pure Focus: 10 stereo binaural-beat beds and 6 isochronic pulse beds. No third-party samples were used. Generated with
 scripts/generate_frequency_audio.py (numpy synthesis → macOS afconvert).
-The 4 color tone beds are generated with scripts/generate_soundscapes.py
-(numpy synthesis → ffmpeg).
 Released under CC0 1.0: https://creativecommons.org/publicdomain/zero/1.0/
 
-── Nature soundscapes (field recordings) ────────────────────────────────
-Edited into seamless loops, equalised and levelled with scripts/import_soundscapes.py.
-Steady Rain: "rain ambience" alex36917 (freesound.org/s/524605) · Licensed under Creative Commons: By Attribution 4.0 License · http://creativecommons.org/licenses/by/4.0/ · edited into a loop
-Ocean Tide: "oceanwavescrushing" Luftrum (freesound.org/s/48412) · Licensed under Creative Commons: By Attribution 4.0 License · http://creativecommons.org/licenses/by/4.0/ · edited into a loop
-Mountain Stream: "stream2" gluckose (freesound.org/s/333987) · CC0 1.0 public domain dedication
-Distant Thunder: "rain ambience" alex36917 (freesound.org/s/524605) and "Infinite Storm" digifishmusic (freesound.org/s/41739) · Licensed under Creative Commons: By Attribution 4.0 License · http://creativecommons.org/licenses/by/4.0/ · edited into a loop
-Forest Morning: "WoodThrushinMorningShawneeForest" kvgarlic (freesound.org/s/156826) and "stream2" gluckose (freesound.org/s/333987) · CC0 1.0 public domain dedication
-Campfire Glow: "Fireplace" ezwa (soundbible.com/1543) · Public domain
-Cricket Night: "Crickets Chirping At Night" Lisa Redfern (soundbible.com/2083) · Public domain
+── Soundscapes (field recordings) ───────────────────────────────────────
+Edited into seamless loops with scripts/import_soundscapes.py: one take, gentle equalising and levelling.
+Clear Air: "Strong wind and trees #3" Joseph Sardin (bigsoundbank.com, CC0 1.0) · edited into a loop
+Soft Rain: "light forest rain" tim.kahn (freesound.org/s/169031, CC BY 4.0) · edited into a loop · Licensed under Creative Commons: By Attribution 4.0 License · http://creativecommons.org/licenses/by/4.0/
+Bright Mist: "Gentle lapping waves - Sand Point Beach 6-20-24" Ambient-X (freesound.org/s/743342, CC BY 4.0) · edited into a loop · Licensed under Creative Commons: By Attribution 4.0 License · http://creativecommons.org/licenses/by/4.0/
+Cozy Cabin: "Rain and rolling thunder" juskiddink (freesound.org/s/121148, CC BY 4.0) and "Fireplace burning" giddster (freesound.org/s/414482, CC0 1.0) · edited into a loop · Licensed under Creative Commons: By Attribution 4.0 License · http://creativecommons.org/licenses/by/4.0/
+Steady Rain: "Summer rain on terrace" Joseph Sardin (bigsoundbank.com, CC0 1.0) · edited into a loop
+Ocean Tide: "Small waves and beach #1" Joseph Sardin (bigsoundbank.com, CC0 1.0) · edited into a loop
+Mountain Stream: "Mountain Stream 2" Benboncan (freesound.org/s/72044, CC BY 4.0) · edited into a loop · Licensed under Creative Commons: By Attribution 4.0 License · http://creativecommons.org/licenses/by/4.0/
+Distant Thunder: "Rain and rolling thunder" juskiddink (freesound.org/s/121148, CC BY 4.0) · edited into a loop · Licensed under Creative Commons: By Attribution 4.0 License · http://creativecommons.org/licenses/by/4.0/
+Forest Morning: "morning_in_the_forest_2007_04_15" reinsamba (freesound.org/s/33827, CC BY 4.0) and "Mountain Stream 2" Benboncan (freesound.org/s/72044, CC BY 4.0) · edited into a loop · Licensed under Creative Commons: By Attribution 4.0 License · http://creativecommons.org/licenses/by/4.0/
+Campfire Glow: "campfire_01" matucha (freesound.org/s/170247, CC BY 4.0) · edited into a loop · Licensed under Creative Commons: By Attribution 4.0 License · http://creativecommons.org/licenses/by/4.0/
+Cricket Night: "Gentle rich cricket and insects at night rural-Lebanon" The_Sound_Side (freesound.org/s/331444, CC0 1.0) · edited into a loop
+Café (Settings, Ambience): "Ambience Coffee Shop 1" JarredGibb (freesound.org/s/233280, CC0 1.0) · edited into a loop

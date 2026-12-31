@@ -232,6 +232,9 @@ const PFSound = (() => {
    * sessionSeed: any string that changes per playback start (e.g. the start ISO time).
    */
   function ambienceSegment(ambId, index, sessionSeed, bufferSec) {
+    // A one-minute recording (scripts/import_soundscapes.py) plays through and joins its own start, half a
+    // second in from each end. Only the short noise files are cut into varied pieces.
+    if (bufferSec > 60) return { offset: 0.5, length: Math.round(bufferSec) - 1, fade: 0 };
     const key = 'pf-amb-v1:' + ambId + ':' + sessionSeed + ':' + index;
     const len = round2(Math.min(bufferSec, 5.5 + 3 * unit(key + ':len')));
     const floor2 = (x) => Math.floor(x * 100 + 1e-9) / 100;   // floor, so offset + length ≤ bufferSec

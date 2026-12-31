@@ -9,21 +9,21 @@
   const MAX_SCAPES = 4;            // js/mixer.js
   const STOP_AFTER = 5 * 60 * 1000;
 
-  const scape = (id, title, art, bg, gain) => ({ id, title, art, bg, gain, kind: 'scape', sub: 'Soundscape', vol: 0.7, file: `Binaural/${id}.m4a` });
+  const scape = (id, title, art, bg, gain, v) => ({ id, title, art, bg, gain, kind: 'scape', sub: 'Soundscape', vol: 0.7, file: `Binaural/${id}.m4a?v=${v}` });
   const music = (id, title, a, b, gain) => ({ id, title, bg: `linear-gradient(135deg, ${a}, ${b})`, gain, kind: 'music', sub: 'Music', vol: 0.8, file: `free/${id}.m4a` });
 
   // In the order the app names them: beat, pulse, soundscapes, music.
   const SOUNDS = [
     { id: 'beat', kind: 'beat', title: '10Hz Beat on 220Hz', name: 'Binaural beat', sub: 'Study Flow · wear headphones', bg: 'linear-gradient(135deg, #3a2f7a, #7c6cf2)', gain: -8, vol: 0.4, freq: 220, hz: 10 },
     { id: 'pulse', kind: 'pulse', title: '6Hz Pulse on 240Hz', name: 'Steady pulse', sub: 'Steady Study · works on speakers', bg: 'linear-gradient(135deg, #1d6d66, #53ccb8)', gain: -8, vol: 0.35, freq: 240, hz: 6 },
-    scape('color-brown-earth', 'Cozy Cabin', 'cabin', 'linear-gradient(135deg, #f0dcc8, #c9966a)', 2.1),
-    scape('scape-campfire-glow', 'Campfire Glow', 'campfire', 'linear-gradient(160deg, #2a1f4d 0%, #5a2f5e 60%, #a8483c 100%)', 2.1),
-    scape('scape-cricket-night', 'Cricket Night', 'crickets', 'linear-gradient(160deg, #152a4a, #2f5c62)', 2.1),
-    scape('scape-distant-thunder', 'Distant Thunder', 'thunder', 'linear-gradient(160deg, #2b3358, #5d6aa3)', 2.2),
-    scape('scape-forest-morning', 'Forest Morning', 'songbird', 'linear-gradient(160deg, #fdeec4, #b7dcae)', 2.1),
-    scape('scape-mountain-stream', 'Mountain Stream', 'stream', 'linear-gradient(160deg, #d4f3ea, #8fd8c8)', 2.1),
-    scape('scape-ocean-tide', 'Ocean Tide', 'tide', 'linear-gradient(160deg, #ffd9a8 0%, #7cc8e8 55%, #2f8fc4 100%)', 2.2),
-    scape('scape-steady-rain', 'Steady Rain', 'drops', 'linear-gradient(160deg, #c9dcec, #7fa6c9)', 2.3),
+    scape('color-brown-earth', 'Cozy Cabin', 'cabin', 'linear-gradient(135deg, #f0dcc8, #c9966a)', 2.2, '9dd92e2a'),
+    scape('scape-campfire-glow', 'Campfire Glow', 'campfire', 'linear-gradient(160deg, #2a1f4d 0%, #5a2f5e 60%, #a8483c 100%)', 2.0, 'b140af90'),
+    scape('scape-cricket-night', 'Cricket Night', 'crickets', 'linear-gradient(160deg, #152a4a, #2f5c62)', 2.1, '790f83e5'),
+    scape('scape-distant-thunder', 'Distant Thunder', 'thunder', 'linear-gradient(160deg, #2b3358, #5d6aa3)', 2.1, 'a92623c5'),
+    scape('scape-forest-morning', 'Forest Morning', 'songbird', 'linear-gradient(160deg, #fdeec4, #b7dcae)', 2.1, '36bff31a'),
+    scape('scape-mountain-stream', 'Mountain Stream', 'stream', 'linear-gradient(160deg, #d4f3ea, #8fd8c8)', 2.1, '35263bd4'),
+    scape('scape-ocean-tide', 'Ocean Tide', 'tide', 'linear-gradient(160deg, #ffd9a8 0%, #7cc8e8 55%, #2f8fc4 100%)', 2.1, '94874943'),
+    scape('scape-steady-rain', 'Steady Rain', 'drops', 'linear-gradient(160deg, #c9dcec, #7fa6c9)', 2.2, 'afc0443f'),
     music('hz-tranquil-mindscape', 'Lo-Fi Beats', '#F28C6B', '#7A4DD8', -2.2),
     music('km-dreamer', 'Piano', '#94a3b8', '#475569', 3.3),
     music('km-bossa-antigua', 'Jazz Café', '#E0A458', '#6B2D5C', 5.7),
