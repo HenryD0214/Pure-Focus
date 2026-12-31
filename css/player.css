@@ -937,23 +937,9 @@ html.pf-dock-on #player-pill-root { display: none !important; }
   margin-bottom: 10px; padding: 10px 12px; border-radius: 10px; font-size: 12px;
   background: rgba(239,68,68,.12); color: #f87171;
 }
-.pf-tune-custom { display: grid; gap: 14px; }
 .pf-tune-custom-intro { margin: 0; font-size: 13px; color: var(--text-secondary, rgba(255,255,255,.7)); line-height: 1.4; }
-.pf-tune-mode-row, .pf-tune-wave-row, .pf-tune-quick-row { display: flex; gap: 8px; flex-wrap: wrap; }
-.pf-tune-mode, .pf-tune-wave, .pf-tune-quick-btn {
-  border: 1px solid rgba(127,127,127,.18); border-radius: 10px;
-  background: transparent; color: inherit; padding: 8px 12px; font-size: 12px;
-  line-height: 1.25; font-weight: 600; cursor: pointer;
-}
-.pf-tune-mode:hover, .pf-tune-wave:hover, .pf-tune-quick-btn:hover { background: rgba(127,127,127,.10); }
-.pf-tune-mode.is-active, .pf-tune-wave.is-active { background: var(--accent, #8b7cf6); color: #fff; border-color: transparent; }
-.pf-tune-control { display: grid; gap: 8px; }
-.pf-tune-control-top { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; }
-.pf-tune-label { font-size: 12px; font-weight: 600; color: var(--text-secondary, rgba(255,255,255,.82)); }
-.pf-tune-output { font-size: 12px; color: var(--text-secondary, rgba(255,255,255,.68)); font-variant-numeric: tabular-nums; }
 .pf-tune-range { width: 100%; accent-color: var(--accent, #8b7cf6); }
 .pf-tune-hint { margin: -4px 0 0; font-size: 12px; color: var(--text-secondary, rgba(255,255,255,.62)); line-height: 1.4; }
-.pf-tune-actions { display: flex; gap: 10px; flex-wrap: wrap; padding-top: 6px; }
 .pf-tune-btn {
   border: 1px solid rgba(127,127,127,.18); border-radius: 10px;
   background: transparent; color: inherit; padding: 9px 14px;
@@ -973,6 +959,7 @@ html.pf-dock-on #player-pill-root { display: none !important; }
 
 @media (max-width: 420px) {
   .pf-tune-panel { border-radius: 14px; }
+  .pf-tune-tab:last-child { grid-column: 1 / -1; }
   .pf-tune-head { padding: 10px 12px 8px; }
   .pf-tune-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding: 10px 12px 10px; }
   .pf-tune-tab { padding: 8px 10px; text-align: center; }
@@ -989,3 +976,114 @@ html.pf-dock-on #player-pill-root { display: none !important; }
   .pf-tune-playicon svg { width: 13px; height: 13px; }
   .pf-tune-foot { padding: 10px 12px; }
 }
+
+/* ── the mixer (js/mixer.js) and My custom focus beats ───────────── */
+.pf-tune-panel.is-mixer { width: min(860px, calc(100vw - 24px)); height: min(88dvh, 720px); max-height: none; }
+.pf-tune-panel button { font-family: inherit; }
+.pf-tune-now.is-full { white-space: normal; overflow-wrap: anywhere; }
+.pf-tune-body { flex: 1 1 auto; }
+.is-mixer .pf-tune-foot { display: none; }
+.is-mixer .pf-tune-now { display: none; }
+.is-mixer .pf-tune-content { display: flex; flex-direction: column; overflow: hidden; padding-bottom: 0; }
+.is-mixer .pf-tune-settings { padding-bottom: 8px; margin-bottom: 0; }
+.pf-mix { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); }
+.pf-mix-pal, .pf-mix-main { min-width: 0; min-height: 0; display: flex; flex-direction: column; padding-top: 12px; }
+.pf-mix-pal { padding-right: 14px; border-right: 1px solid rgba(127,127,127,.14); }
+.pf-mix-main { padding-left: 14px; }
+.pf-mix-palette, .pf-mix-strips { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 2px 2px 14px; }
+.pf-mix-tabs { display: flex; gap: 2px; padding: 3px; margin-bottom: 12px; border-radius: 11px; background: rgba(127,127,127,.13); }
+.pf-mix-tab { flex: 1 1 0; min-height: 32px; padding: 6px 4px; border: 0; border-radius: 8px; background: transparent; color: var(--text-secondary, rgba(255,255,255,.72)); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.pf-mix-tab.is-active { background: rgba(255,255,255,.16); color: inherit; }
+:root[data-theme="light"] .pf-mix-tab.is-active { background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.14); }
+.pf-mix-art { width: 36px; height: 36px; border-radius: 10px; flex: 0 0 auto; display: grid; place-items: center; overflow: hidden; color: #fff; }
+.pf-mix-art svg { width: 18px; height: 18px; }
+.pf-mix-art .pf-tune-scene { width: 100%; height: 100%; }
+
+.pf-mix-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; }
+.pf-mix-tile { position: relative; display: grid; justify-items: center; align-content: start; gap: 6px; padding: 9px 4px 8px; border: 1px solid transparent; border-radius: 13px; background: rgba(127,127,127,.08); color: inherit; font: inherit; cursor: pointer; transition: background .15s ease, border-color .15s ease, transform .15s ease; }
+.pf-mix-tile .pf-mix-art { width: 54px; height: 54px; border-radius: 14px; }
+.pf-mix-tile-name { font-size: 11.5px; font-weight: 600; line-height: 1.2; text-align: center; }
+.pf-mix-tile:active, .pf-mix-pick:active, .pf-mix-track:active { transform: scale(.97); }
+.pf-mix-tile:disabled { opacity: .4; cursor: default; }
+.pf-mix-tile.is-on::after { content: '✓'; position: absolute; top: 5px; right: 6px; width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; background: var(--btn-accent-bg, #8b7cf6); color: var(--btn-accent-fg, #fff); font-size: 11px; font-weight: 800; }
+.pf-mix-tile:hover, .pf-mix-track:hover, .pf-mix-pick:hover, .pf-mix-starter:hover { background: rgba(127,127,127,.16); }
+.pf-mix-tile.is-on, .pf-mix-track.is-on, .pf-mix-pick.is-on { border-color: var(--accent, #8b7cf6); background: color-mix(in srgb, var(--accent, #8b7cf6) 16%, transparent); }
+
+.pf-mix-tone { display: grid; grid-template-columns: 36px minmax(0, 1fr); gap: 4px 10px; align-items: center; padding: 11px; margin-bottom: 8px; border-radius: 13px; background: rgba(127,127,127,.08); }
+.pf-mix-tone-text strong, .pf-mix-track-text strong, .pf-mix-strip-text strong { display: block; font-size: 13px; font-weight: 600; line-height: 1.25; }
+.pf-mix-tone-text span, .pf-mix-track-text span, .pf-mix-strip-text span { display: block; font-size: 11.5px; line-height: 1.35; color: var(--text-secondary, rgba(255,255,255,.68)); }
+.pf-mix-picks { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 6px; }
+.pf-mix-pick { display: grid; gap: 1px; padding: 7px 4px; border: 1px solid rgba(127,127,127,.2); border-radius: 10px; background: transparent; color: inherit; font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
+.pf-mix-pick small { font-size: 10.5px; font-weight: 500; color: var(--text-secondary, rgba(255,255,255,.66)); }
+
+.pf-mix-genres { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.pf-mix-genre { padding: 6px 10px; border: 1px solid rgba(127,127,127,.2); border-radius: 999px; background: transparent; color: inherit; font: inherit; font-size: 11.5px; font-weight: 600; cursor: pointer; }
+.pf-mix-genre.is-on { background: var(--text-primary, #f5f5f5); color: var(--bg, #111); border-color: transparent; }
+:root[data-theme="light"] .pf-mix-genre.is-on { background: #1a1a1a; color: #fff; }
+.pf-mix-tracks { display: grid; gap: 5px; }
+.pf-mix-track { display: flex; align-items: center; gap: 10px; width: 100%; padding: 7px 10px 7px 7px; border: 1px solid transparent; border-radius: 12px; background: rgba(127,127,127,.08); color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.pf-mix-track-text { flex: 1 1 auto; min-width: 0; }
+.pf-mix-tick { font-size: 16px; font-weight: 600; opacity: .8; }
+
+.pf-mix-head { display: flex; align-items: center; gap: 14px; min-height: 38px; margin-bottom: 12px; }
+.pf-mix-head h3 { margin: 0 auto 0 0; font-size: 14px; font-weight: 700; }
+.pf-mix-link { padding: 6px 0; border: 0; background: none; color: inherit; font: inherit; font-size: 12px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: rgba(127,127,127,.6); cursor: pointer; }
+.pf-mix-link:hover { text-decoration-color: currentColor; }
+.pf-mix-strips { display: grid; align-content: start; gap: 8px; }
+.pf-mix-strip { display: grid; gap: 7px; padding: 10px 11px; border-radius: 13px; background: rgba(127,127,127,.09); animation: pf-tune-fade .22s ease-out; }
+.pf-mix-strip-head { display: flex; align-items: center; gap: 10px; }
+.pf-mix-strip-text { flex: 1 1 auto; min-width: 0; }
+.pf-mix-strip.is-error .pf-mix-strip-sub { color: #f87171; }
+:root[data-theme="light"] .pf-mix-strip.is-error .pf-mix-strip-sub { color: #b42318; }
+.pf-mix-x, .pf-mine-act { width: 32px; height: 32px; flex: 0 0 auto; display: grid; place-items: center; border: 0; border-radius: 9px; background: transparent; color: var(--text-secondary, rgba(255,255,255,.7)); cursor: pointer; }
+.pf-mix-x:hover, .pf-mine-act:hover { background: rgba(127,127,127,.18); color: inherit; }
+.pf-mix-x svg { width: 15px; height: 15px; }
+.pf-mix-range { display: grid; grid-template-columns: 74px minmax(0, 1fr) 52px; align-items: center; gap: 8px; font-size: 11.5px; color: var(--text-secondary, rgba(255,255,255,.72)); }
+.pf-mix-range output { text-align: right; font-variant-numeric: tabular-nums; }
+.pf-mix-waves { display: flex; flex-wrap: wrap; gap: 5px; }
+.pf-mix-wave { flex: 1 1 auto; padding: 5px 6px; border: 1px solid rgba(127,127,127,.2); border-radius: 8px; background: transparent; color: inherit; font: inherit; font-size: 11px; font-weight: 600; text-transform: capitalize; cursor: pointer; }
+.pf-mix-wave[aria-pressed="true"] { border-color: var(--accent, #8b7cf6); background: color-mix(in srgb, var(--accent, #8b7cf6) 18%, transparent); }
+
+.pf-mix-empty { padding: 10px 2px; }
+.pf-mix-empty > strong { font-size: 15px; font-weight: 700; }
+.pf-mix-empty > p { margin: 5px 0 14px; font-size: 12.5px; line-height: 1.45; color: var(--text-secondary, rgba(255,255,255,.7)); }
+.pf-mix-starters { display: grid; gap: 7px; }
+.pf-mix-starter { display: grid; gap: 2px; padding: 11px 13px; border: 1px solid rgba(127,127,127,.16); border-radius: 12px; background: rgba(127,127,127,.08); color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.pf-mix-starter strong { font-size: 13px; font-weight: 600; }
+.pf-mix-starter span { font-size: 11.5px; line-height: 1.35; color: var(--text-secondary, rgba(255,255,255,.68)); }
+
+.pf-mix-bar { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-top: 1px solid rgba(127,127,127,.16); background: rgba(127,127,127,.07); }
+.pf-mix-bar[hidden] { display: none; }
+.pf-mix-bar-text { flex: 1 1 auto; min-width: 0; max-height: 26dvh; overflow-y: auto; }
+.pf-mix-title { display: block; font-size: 14px; font-weight: 700; line-height: 1.3; overflow-wrap: anywhere; }
+.pf-mix-bar-text > span { display: block; margin-top: 2px; font-size: 11.5px; line-height: 1.35; color: var(--text-secondary, rgba(255,255,255,.68)); }
+.pf-mix-play { width: 46px; height: 46px; flex: 0 0 auto; display: grid; place-items: center; border: 0; border-radius: 50%; background: var(--btn-accent-bg, #8b7cf6); color: var(--btn-accent-fg, #fff); cursor: pointer; }
+.pf-mix-play:disabled { opacity: .4; cursor: default; }
+.pf-mix-play.is-loading { animation: pf-mix-wait 1s ease-in-out infinite alternate; }
+@keyframes pf-mix-wait { to { opacity: .5; } }
+
+.pf-mine-list { margin-top: 10px; }
+.pf-mine { display: flex; align-items: center; gap: 2px; }
+.pf-mine .pf-tune-card { flex: 1 1 auto; width: auto; }
+.pf-mine .pf-tune-name { line-height: 1.35; overflow-wrap: anywhere; }
+.pf-mine .pf-tune-meta { align-items: center; }
+.pf-mine-date { font-size: 11.5px; color: var(--text-secondary, rgba(255,255,255,.72)); margin-right: 3px; }
+.pf-mine-act svg { width: 16px; height: 16px; }
+.pf-mine-undo { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 10px; padding: 6px 12px; border-radius: 10px; background: rgba(127,127,127,.13); font-size: 12px; }
+
+/* a custom tune's whole name shows on the Focus page and in the player card, however long it is */
+.pf-card-head:has(.is-full), .pf-card-titles.is-full { height: auto; min-height: 56px; }
+.is-full .pf-swap:not(.is-out) { position: relative; inset: auto; }
+.pf-card-titles.is-full .pf-l1, #view-focus .is-full .pf-l1 { display: block; white-space: normal; overflow: visible; overflow-wrap: anywhere; }
+#view-focus .pf-np:has(.is-full), #view-focus .pf-np:has(.is-full) .pf-np-main, #view-focus .pf-np-text.is-full { height: auto; }
+#view-focus .pf-np:has(.is-full) { min-height: 64px; padding-block: 9px; }
+#view-focus .pf-np-text.is-full .pf-l1 { line-height: 1.3; }
+
+@media (max-width: 700px) {
+  .is-mixer .pf-tune-content { display: block; overflow-y: auto; }
+  .pf-mix { display: block; }
+  .pf-mix-pal { padding-right: 0; border-right: 0; }
+  .pf-mix-main { padding-left: 0; margin-top: 6px; border-top: 1px solid rgba(127,127,127,.14); }
+  .pf-mix-palette, .pf-mix-strips { overflow: visible; }
+}
+@media (prefers-reduced-motion: reduce) { .pf-mix-strip, .pf-mix-play.is-loading { animation: none; } }

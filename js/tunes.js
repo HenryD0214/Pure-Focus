@@ -1,5 +1,6 @@
 /* ═══════════════════════════════════════════════════════════════════════
-   tunes.js — the Tune Library dialog: presets by kind + a custom tone generator
+   tunes.js — the Tune Library dialog: presets by kind, the mixer (js/mixer.js) and
+   "My custom focus beats"
 
    This file is only the dialog. Tunes themselves are tracks of the Audio engine
    (js/audio.js, "tunes"): playing, pausing, volume, likes, the timer and the
@@ -50,6 +51,14 @@ const Tunes = (() => {
       const p = svgEl('path', { d: 'M8 6.5v11l9-5.5L8 6.5z', fill: 'currentColor', stroke: 'none' }); s.appendChild(p);
     } else if (name === 'pause') {
       add('path', { d: 'M8 6v12M16 6v12' });
+    } else if (name === 'note') {
+      add('path', { d: 'M9 18V6l10-2v12' });
+      add('circle', { cx: '6.5', cy: '18', r: '2.5' });
+      add('circle', { cx: '16.5', cy: '16', r: '2.5' });
+    } else if (name === 'edit') {
+      add('path', { d: 'M4 20l1-4L16 5l3 3L8 19l-4 1z' });
+    } else if (name === 'trash') {
+      add('path', { d: 'M5 7h14M10 7V4.5h4V7M7 7l1 12.5h8L17 7M10.5 10.5v6M13.5 10.5v6' });
     } else if (name === 'close') {
       add('path', { d: 'M6 6l12 12M18 6 6 18' });
     }
@@ -60,7 +69,8 @@ const Tunes = (() => {
     { id: 'focus', label: 'Focus beats', hint: 'Binaural beats for different focus modes. Headphones recommended.' },
     { id: 'pulse', label: 'Pulse tones', hint: 'Isochronic pulses with a steady rhythm.' },
     { id: 'ambient', label: 'Soundscapes', hint: 'Nature, places and color noise for masking distractions.' },
-    { id: 'custom', label: 'Custom', hint: 'Build your own continuous tone.' },
+    { id: 'custom', label: 'Custom focus', hint: 'Mix your own from music, soundscapes, beats and pulses.' },
+    { id: 'mine', label: 'My custom focus beats', hint: 'The ones you made.' },
   ];
 
   const KIND = { focus: 'binaural', pulse: 'isochronic', ambient: 'color' };
@@ -68,11 +78,10 @@ const Tunes = (() => {
   let panel = null;
   let panelOpen = false;
   let category = 'focus';
-  let custom = { mode: 'binaural', freq: 220, beat: 10, wave: 'sine' };
+  let undo = null;          // {text, run}: the custom tune just deleted
 
   const presetsFor = (cat) => Audio.tunes().filter((t) => t.toneKind === KIND[cat] && !Audio.isHidden(t.id));
   const isOn = (id) => { const t = Audio.currentTrack(); return !!t && t.id === id && Audio.isMusicPlaying(); };
-  const customOn = () => { const t = Audio.currentTrack(); return !!t && !!t.custom && Audio.isMusicPlaying(); };
 
   // In the demo (js/demo.js) the parts that work come first.
   const demoFirst = (kind, list) => (typeof Demo === 'undefined' ? list : list.filter((x) => Demo.allows(kind, x.id)).concat(list.filter((x) => !Demo.allows(kind, x.id))));
@@ -82,11 +91,6 @@ const Tunes = (() => {
     if (isOn(t.id)) { if (!Audio.justWoke()) Audio.pauseMusic(); return; }
     Audio.playTune(t.id);
     close();
-  }
-
-  // A slider or button changed while a custom tune plays: retune it quickly, without closing.
-  function retune() {
-    if (customOn()) Audio.playTune(Audio.customTune(custom).id, 0.15);
   }
 
   // ---------- UI ----------
@@ -99,6 +103,7 @@ const Tunes = (() => {
     if (!tune) now.textContent = 'Pick a sound · loops continuously';
     else if (status.state === 'loading') now.textContent = 'Loading…';
     else now.textContent = `${tune.title} · ${Audio.isMusicPlaying() ? 'looping' : 'paused'}`;
+    now.classList.toggle('is-full', !!(tune && tune.custom));
     const err = panel.querySelector('.pf-tune-error');
     if (err) { err.hidden = !(tune && status.state === 'error'); err.textContent = status.message; }
     panel.querySelectorAll('.pf-tune-card').forEach((card) => {
@@ -113,10 +118,7 @@ const Tunes = (() => {
     });
     const pauseBtn = panel.querySelector('[data-tune-pause]');
     pauseBtn.disabled = !(tune && Audio.isMusicPlaying());
-    const customBtn = panel.querySelector('[data-custom-play]');
-    if (customBtn) customBtn.textContent = customOn() ? 'Pause' : 'Play this tune';
-    const name = panel.querySelector('[data-custom-name]');
-    if (name) name.textContent = Audio.customTune(custom).title;
+    if (category === 'custom') Mixer.sync();
     const vol = panel.querySelector('[data-tune-vol]');
     if (vol && document.activeElement !== vol) vol.value = String(Math.round((Number(Store.settings().musicVolume) || 0) * 100));
   }
@@ -128,7 +130,7 @@ const Tunes = (() => {
       const b = el('button', 'pf-tune-tab', { type: 'button', role: 'tab', 'aria-selected': String(c.id === category) });
       b.classList.toggle('is-active', c.id === category);
       b.append(el('span', 'pf-tune-tab-label', { text: c.label }));
-      b.addEventListener('click', () => { category = c.id; renderBody(); });
+      b.addEventListener('click', () => { category = c.id; undo = null; renderBody(); });
       tabs.appendChild(b);
     }
   }
@@ -136,7 +138,7 @@ const Tunes = (() => {
   function renderSettings(container) {
     const bar = el('div', 'pf-tune-settings');
     const volWrap = el('label', 'pf-tune-setting pf-tune-setting-vol');
-    volWrap.append(el('span', 'pf-tune-setting-label', { text: 'Vol' }));
+    volWrap.append(el('span', 'pf-tune-setting-label', { text: category === 'custom' ? 'Overall volume' : 'Vol' }));
     // The one music volume, shared with the player and Settings › Sounds.
     const vol = el('input', 'pf-tune-range', { type: 'range', min: '0', max: '100', 'data-tune-vol': '1', 'aria-label': 'Music volume' });
     vol.addEventListener('input', () => {
@@ -153,14 +155,23 @@ const Tunes = (() => {
   function renderBody() {
     renderTabs();
     const content = panel.querySelector('.pf-tune-content');
+    const scroll = content.dataset.category === category ? content.scrollTop : 0;
+    content.dataset.category = category;
     content.textContent = '';
+    const bar = panel.querySelector('.pf-mix-bar');
+    bar.textContent = '';
+    bar.hidden = category !== 'custom';
+    Mixer.unmount();
+    panel.classList.toggle('is-mixer', category === 'custom');
     const err = el('div', 'pf-tune-error');
     err.hidden = true;
     content.appendChild(err);
 
     renderSettings(content);
-    if (category === 'custom') renderCustom(content);
+    if (category === 'custom') Mixer.mount(content, bar, { el, icon });
+    else if (category === 'mine') renderMine(content);
     else renderCards(content, demoFirst('tune', presetsFor(category)));
+    content.scrollTop = scroll;
     syncUI();
   }
 
@@ -199,95 +210,74 @@ const Tunes = (() => {
     content.appendChild(list);
   }
 
-  function renderCustom(content) {
-    const box = el('div', 'pf-tune-custom');
-    box.append(el('p', 'pf-tune-custom-intro', { text: 'Make a continuous focus sound. Pick a starting point, then fine-tune it.' }));
+  // ---------- My custom focus beats ----------
 
-    const presetRow = el('div', 'pf-tune-quick-row');
-    const quicks = [
-      { label: 'Focus flow', mode: 'binaural', freq: 220, beat: 10, wave: 'sine' },
-      { label: 'Memory', mode: 'binaural', freq: 200, beat: 6, wave: 'sine' },
-      { label: 'Laser focus', mode: 'binaural', freq: 240, beat: 14, wave: 'sine' },
-      { label: 'Calm tone', mode: 'tone', freq: 432, beat: 0, wave: 'sine' },
-    ];
-    for (const q of quicks) {
-      const b = el('button', 'pf-tune-quick-btn', { type: 'button', text: q.label });
-      b.addEventListener('click', () => {
-        custom.mode = q.mode; custom.freq = q.freq; custom.beat = q.beat; custom.wave = q.wave;
-        renderBody();
-        retune();
-      });
-      presetRow.appendChild(b);
+  const dateText = (iso) => (iso ? `Created ${new Date(iso).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })}` : 'Created before dates were kept');
+  const spanText = (min) => (min >= 60 ? `${Math.floor(min / 60)} h${Math.round(min % 60) ? ` ${Math.round(min % 60)} min` : ''}` : `${Math.round(min)} min`);
+
+  function design(t) {
+    if (t) Mixer.load(t);
+    category = 'custom';
+    undo = null;
+    renderBody();
+  }
+
+  function renderMine(content) {
+    if (undo) {
+      const note = el('div', 'pf-mine-undo', { role: 'status' });
+      const b = el('button', 'pf-mix-link', { type: 'button', text: 'Undo' });
+      b.addEventListener('click', () => { const run = undo.run; undo = null; run(); renderBody(); });
+      note.append(el('span', '', { text: undo.text }), b);
+      content.appendChild(note);
     }
-    box.appendChild(presetRow);
-
-    const modeRow = el('div', 'pf-tune-mode-row');
-    for (const m of [{ id: 'binaural', label: 'Binaural beat' }, { id: 'isochronic', label: 'Isochronic pulse' }, { id: 'tone', label: 'Pure tone' }]) {
-      const b = el('button', 'pf-tune-mode', { type: 'button', 'aria-pressed': String(custom.mode === m.id) });
-      b.textContent = m.label;
-      b.classList.toggle('is-active', custom.mode === m.id);
-      b.addEventListener('click', () => { custom.mode = m.id; renderBody(); retune(); });
-      modeRow.appendChild(b);
-    }
-    box.appendChild(modeRow);
-
-    function slider(label, key, min, max, step, suffix) {
-      const wrap = el('div', 'pf-tune-control');
-      const top = el('div', 'pf-tune-control-top');
-      top.append(el('label', 'pf-tune-label', { text: label }));
-      const out = el('output', 'pf-tune-output', { text: `${custom[key]}${suffix}` });
-      top.append(out);
-      const input = el('input', 'pf-tune-range', { type: 'range', min: String(min), max: String(max), step: String(step), value: String(custom[key]) });
-      let t = null;
-      input.addEventListener('input', () => {
-        custom[key] = Number(input.value);
-        out.textContent = `${custom[key]}${suffix}`;
-        syncUI();
-        clearTimeout(t);
-        t = setTimeout(() => { retune(); }, 180);
-      });
-      wrap.append(top, input);
-      return wrap;
-    }
-
-    box.appendChild(slider('Frequency / carrier', 'freq', 60, 900, 1, ' Hz'));
-    if (custom.mode !== 'tone') {
-      box.appendChild(slider('Beat / pulse speed', 'beat', 1, 40, 0.5, ' Hz'));
-      box.append(el('p', 'pf-tune-hint', { text: custom.mode === 'binaural' ? 'Use headphones for binaural beats (left/right ears get slightly different tones).' : 'Isochronic tones pulse on and off at a steady rhythm.' }));
-    }
-
-    const waveRow = el('div', 'pf-tune-control');
-    waveRow.append(el('div', 'pf-tune-label', { text: 'Waveform' }));
-    const waveButtons = el('div', 'pf-tune-wave-row');
-    for (const w of ['sine', 'triangle', 'square', 'sawtooth']) {
-      const b = el('button', 'pf-tune-wave', { type: 'button', 'aria-pressed': String(custom.wave === w) });
-      b.textContent = w;
-      b.classList.toggle('is-active', custom.wave === w);
-      b.addEventListener('click', () => { custom.wave = w; renderBody(); retune(); });
-      waveButtons.appendChild(b);
-    }
-    waveRow.appendChild(waveButtons);
-    box.appendChild(waveRow);
-
-    const name = el('p', 'pf-tune-hint');
-    name.append(el('strong', '', { 'data-custom-name': '1' }), document.createTextNode(' becomes its own music category in your insights once you focus with it for more than a minute.'));
-    box.appendChild(name);
-
-    const actions = el('div', 'pf-tune-actions');
-    const playBtn = el('button', 'pf-tune-btn pf-tune-btn-primary', { type: 'button', 'data-custom-play': '1' });
-    playBtn.addEventListener('click', () => { if (customOn()) { if (!Audio.justWoke()) Audio.pauseMusic(); } else toggleTune(Audio.customTune(custom)); });
-    const resetBtn = el('button', 'pf-tune-btn', { type: 'button', text: 'Reset' });
-    resetBtn.addEventListener('click', () => { custom = { mode: custom.mode, freq: 220, beat: 10, wave: 'sine' }; renderBody(); retune(); });
-    actions.append(playBtn, resetBtn);
-    box.appendChild(actions);
-
     const mine = Audio.customTunes();
-    if (mine.length) {
-      box.appendChild(el('div', 'pf-tune-label', { text: 'Your custom tunes' }));
-      renderCards(box, mine);
+    if (!mine.length) {
+      const empty = el('div', 'pf-mix-empty');
+      empty.append(el('strong', '', { text: 'Your custom focus beats will live here' }),
+        el('p', '', { text: 'Mix one from music, soundscapes, beats and pulses, then save it. One you focus with for more than a minute is saved for you.' }));
+      const b = el('button', 'pf-tune-btn pf-tune-btn-primary', { type: 'button', text: 'Make my first one' });
+      b.addEventListener('click', () => design(null));
+      empty.append(b);
+      content.appendChild(empty);
+      return;
     }
+    content.appendChild(el('p', 'pf-tune-custom-intro', { text: 'Each one you focus with for more than a minute has its own category in your focus reports.' }));
+    const list = el('div', 'pf-tune-list pf-mine-list');
+    for (const t of mine) {
+      const row = el('div', 'pf-mine');
+      const card = el('button', 'pf-tune-card', { type: 'button', 'data-id': t.id, 'aria-pressed': 'false' });
+      card.style.setProperty('--tune-bg', t.bg);
+      card.style.setProperty('--tune-fg', t.fg);
+      card.style.setProperty('--tune-accent', t.color);
+      const art = el('div', 'pf-tune-icon');
+      art.appendChild(TuneArt.draw(t.icon) || icon(t.icon));
+      const body = el('div', 'pf-tune-body-text');
+      body.append(el('div', 'pf-tune-name', { text: t.title }));
+      const meta = el('div', 'pf-tune-meta');
+      meta.append(el('span', 'pf-mine-date', { text: dateText(t.created) }));
+      if (t.focused > 0) meta.append(el('span', 'pf-tune-chip', { text: `${spanText(t.focused)} focused · in your reports` }));
+      body.append(meta);
+      const action = el('div', 'pf-tune-action');
+      const playIcon = el('span', 'pf-tune-playicon');
+      playIcon.appendChild(icon('play'));
+      action.append(playIcon);
+      card.append(art, body, action);
+      card.addEventListener('click', () => toggleTune(t));
 
-    content.appendChild(box);
+      const edit = el('button', 'pf-mine-act', { type: 'button', 'aria-label': `Open ${t.title} in the mixer`, title: 'Open in the mixer' });
+      edit.append(icon('edit'));
+      edit.addEventListener('click', () => design(t));
+      const del = el('button', 'pf-mine-act', { type: 'button', 'aria-label': `Delete ${t.title}`, title: 'Delete' });
+      del.append(icon('trash'));
+      del.addEventListener('click', () => {
+        const gone = Audio.removeCustom(t);
+        undo = { text: t.focused > 0 ? 'Deleted. Its focus time stays in your reports.' : 'Deleted.', run: () => Audio.restoreCustom(gone) };
+        renderBody();
+      });
+      row.append(card, edit, del);
+      list.appendChild(row);
+    }
+    content.appendChild(list);
   }
 
   let backdrop = null;
@@ -309,7 +299,8 @@ const Tunes = (() => {
     if (!panel || !backdrop) return;
     lastFocus = document.activeElement;
     const track = Audio.currentTrack();
-    if (track && track.custom) { custom = Object.assign({}, track.spec); if (custom.mode === 'tone') custom.beat = 10; }
+    if (track && track.custom) Mixer.load(track);
+    undo = null;
     panelOpen = true;
     backdrop.hidden = false;
     panel.hidden = false;
@@ -360,7 +351,7 @@ const Tunes = (() => {
     const tabs = el('div', 'pf-tune-tabs', { role: 'tablist', 'aria-label': 'Tune categories' });
     const content = el('div', 'pf-tune-content');
     const body = el('div', 'pf-tune-body');
-    body.append(tabs, content);
+    body.append(tabs, content, el('div', 'pf-mix-bar', { hidden: true }));
 
     const foot = el('div', 'pf-tune-foot');
     const pauseBtn = el('button', 'pf-tune-btn pf-tune-btn-ghost', { type: 'button', 'data-tune-pause': '1' });
@@ -381,7 +372,8 @@ const Tunes = (() => {
     let count = -1;
     Store.on('music', () => {
       if (!panelOpen) return;
-      if (count !== Audio.tunes().length) { count = Audio.tunes().length; renderBody(); } else syncUI();   // the catalogue arrived
+      const n = Audio.tunes().length + Audio.tracks().length;
+      if (count !== n) { count = n; renderBody(); } else syncUI();   // the catalogue arrived, or the plan changed
     });
   }
 

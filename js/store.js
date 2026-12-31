@@ -137,6 +137,7 @@ const Store = (() => {
     // ── sound v2 (v2-sound §8) ──
     musicNormalize: true,
     musicCrossfade: 'auto',   // 'auto' | 'off'
+    customFocus: [],          // custom focus mixes, newest first: [{id, created, vols: {token: 0…1}, gone?}] (js/audio.js)
     audioV2Migrated: true,    // new installs; existing stores load it as false (W5's 'audio-v2' migration)
     // ── focus guard (v2-guard §2.1; web keys) ──
     guardEnabled: false,
@@ -207,7 +208,7 @@ const Store = (() => {
       sessions: [],
       activeTaskID: null,
       customCategories: [],
-      settings: { ...DEFAULT_SETTINGS, guardList: [], insightsHidden: [] },
+      settings: { ...DEFAULT_SETTINGS, guardList: [], insightsHidden: [], customFocus: [] },
       blocks: [],
       calendar: normalizeCalendar(null),
       courses: [],
@@ -280,7 +281,21 @@ const Store = (() => {
     return out;
   }
 
+  function normalizeCustomFocus(list) {
+    const out = new Map();
+    for (const r of Array.isArray(list) ? list : []) {
+      if (!isObj(r) || typeof r.id !== 'string' || !/^custom-[a-z0-9.~-]{1,600}$/.test(r.id) || out.has(r.id)) continue;
+      const vols = {};
+      for (const [k, v] of Object.entries(isObj(r.vols) ? r.vols : {}).slice(0, 12)) if (Number.isFinite(v)) vols[k] = Math.min(1, Math.max(0, v));
+      const created = Number.isFinite(Date.parse(r.created)) ? r.created : null;
+      out.set(r.id, r.gone === true ? { id: r.id, created, vols, gone: true } : { id: r.id, created, vols });
+      if (out.size >= 200) break;
+    }
+    return Array.from(out.values());
+  }
+
   const SETTING_CLAMPS = {
+    customFocus: normalizeCustomFocus,
     alarmVolume: (v) => unit(v, DEFAULT_SETTINGS.alarmVolume),
     ambienceVolume: (v) => unit(v, DEFAULT_SETTINGS.ambienceVolume),
     musicVolume: (v) => unit(v, DEFAULT_SETTINGS.musicVolume),
@@ -1134,7 +1149,11 @@ const Store = (() => {
     for (const name of state.customCategories) {
       if (typeof name === 'string' && name.trim()) push('category', categoryRecordId(name), { name: name.trim() });
     }
-    for (const k of syncedSettingKeys()) push('setting', k, { key: k, value: state.settings[k] });
+    for (const k of syncedSettingKeys()) {
+      // A device that has never held a custom tune must not send its empty list over another device's.
+      if (k === 'customFocus' && !state.settings[k].length) continue;
+      push('setting', k, { key: k, value: state.settings[k] });
+    }
     const prefs = {};
     for (const k of calPrefKeys()) if (k in cal.prefs) prefs[k] = cal.prefs[k];
     push('calPrefs', 'main', prefs);

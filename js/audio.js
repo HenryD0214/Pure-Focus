@@ -29,6 +29,7 @@
      setEnabled isEnabled
      unlock stations source setSource upNext like isLiked level duck sessionMusicGenre sessionMusicStats credits playShot
      tunes: tunes() customTune(spec) customTunes() playTune(id, fadeSec) musicTitle(key)
+     custom mixes: playCustom(spec, fadeSec) setMixVolume(spec, key, vol) mixState() saveCustom(tune) removeCustom(tune) restoreCustom(undo)
      extras: genreInfo(id) sourceInfo(s) clearHistory() stopPreview() isLoading() catalogueVersion()
    Store bus events: 'music' {track, playing, source} · 'music:progress' {elapsed, duration, progress}
      (4 Hz while visible) · 'music:upnext' {track} · 'music:transition' {from, to, overlap} ·
@@ -251,37 +252,154 @@ const Audio = (() => {
   const isTuneSource = (s) => typeof s === 'string' && s.startsWith('tune:');
   const isCustomKey = (k) => String(k).startsWith(CUSTOM_PREFIX);
 
+  /* A custom tune is a mix of up to one binaural beat, one isochronic pulse, one pure tone, one music
+     track (or a shuffled genre) and any soundscapes, each a layer with its own volume (0…1).
+     Its id and title name every layer, always in the same order, but not the volumes: the same
+     sounds at other levels are the same tune, and the same category in Reports.
+       tone layer   {type:'binaural'|'isochronic'|'tone', freq, beat, wave, vol}
+       other layers {type:'scape', id: <tune id>, vol} · {type:'music', id: <track id> | 'genre:<id>', vol} */
+  const TONES = ['binaural', 'isochronic', 'tone'];
+  const LAYER_VOL = { binaural: 0.5, isochronic: 0.45, tone: 0.4, scape: 0.7, music: 0.8 };
+  const MAX_SCAPES = 4;
+  const cap = (w) => w.charAt(0).toUpperCase() + w.slice(1);
+  const slug = (v) => lc(v).replace(/[^a-z0-9]+/g, '-');
+  const allGenres = () => (catalogueMeta.genres.length ? catalogueMeta.genres : DEFAULT_GENRES);
+
+  // One layer, cleaned up, with its `token` (its part of the id) and `title` (its part of the name); null if unknown.
+  function mixLayer(x) {
+    if (!x) return null;
+    const vol = Number.isFinite(x.vol) ? clamp01(x.vol) : null;
+    if (TONES.includes(x.type)) {
+      const wave = WAVES.includes(x.wave) ? x.wave : 'sine';
+      const num = (v, lo, hi, step, d) => (Number.isFinite(Number(v)) ? Math.min(hi, Math.max(lo, Math.round(Number(v) / step) * step)) : d);
+      const freq = num(x.freq, 60, 900, 1, 220);
+      const beat = x.type === 'tone' ? 0 : num(x.beat, 1, 40, 0.5, 10);
+      const shape = wave === 'sine' ? '' : ` (${cap(wave)})`;
+      return { type: x.type, key: x.type, freq, beat, wave, vol, token: `${x.type}-${freq}-${beat}-${wave}`,
+        title: x.type === 'tone' ? `${freq}Hz ${cap(wave)}` : `${beat}Hz ${x.type === 'binaural' ? 'Beat' : 'Pulse'} on ${freq}Hz${shape}` };
+    }
+    if (x.type === 'scape') {
+      const t = tuneList.find((n) => n.toneKind === 'color' && lc(n.id) === lc(x.id));
+      return t ? { type: 'scape', key: `scape:${t.id}`, id: t.id, vol, token: `s.${lc(t.id)}`, title: t.title, track: t } : null;
+    }
+    if (x.type === 'music') {
+      if (String(x.id).startsWith('genre:')) {
+        const g = allGenres().find((n) => slug(n.id) === slug(String(x.id).slice(6)));
+        return g ? { type: 'music', key: 'music', id: `genre:${g.id}`, genre: g.id, vol, token: `g.${slug(g.id)}`, title: g.title } : null;
+      }
+      const t = allTracks.find((n) => lc(n.id) === lc(x.id));
+      return t ? { type: 'music', key: 'music', id: t.id, vol, token: `m.${lc(t.id)}`, title: t.title } : null;
+    }
+    return null;
+  }
+
   function customTune(spec) {
-    const mode = ['binaural', 'isochronic', 'tone'].includes(spec && spec.mode) ? spec.mode : 'binaural';
-    const wave = WAVES.includes(spec && spec.wave) ? spec.wave : 'sine';
-    const num = (v, lo, hi, step, d) => (Number.isFinite(Number(v)) ? Math.min(hi, Math.max(lo, Math.round(Number(v) / step) * step)) : d);
-    const freq = num(spec && spec.freq, 60, 900, 1, 220);
-    const beat = mode === 'tone' ? 0 : num(spec && spec.beat, 1, 40, 0.5, 10);
-    const Wave = wave.charAt(0).toUpperCase() + wave.slice(1);
-    const shape = wave === 'sine' ? '' : ` (${Wave})`;
-    const title = CUSTOM_PREFIX + (mode === 'tone' ? `${freq}Hz ${Wave}`
-      : mode === 'binaural' ? `${beat}Hz Beat on ${freq}Hz${shape}` : `${beat}Hz Pulse on ${freq}Hz${shape}`);
+    // {mode, freq, beat, wave} is the older form: a single tone
+    const list = spec && Array.isArray(spec.layers) ? spec.layers : [Object.assign({ type: 'binaural' }, spec, spec && spec.mode ? { type: spec.mode } : {})];
+    const seen = new Map();
+    let scapes = 0;
+    for (const x of list) {
+      const l = mixLayer(x);
+      if (!l || seen.has(l.key) || (l.type === 'scape' && ++scapes > MAX_SCAPES)) continue;
+      seen.set(l.key, l);
+    }
+    const rank = (l) => ['binaural', 'isochronic', 'tone', 'scape', 'music'].indexOf(l.type);
+    const layers = Array.from(seen.values()).sort((a, b) => rank(a) - rank(b) || (a.token < b.token ? -1 : 1));
+    if (!layers.length) return null;
+    const tokens = layers.map((l) => l.token);
+    const solo = layers.length === 1 && TONES.includes(layers[0].type) ? layers[0] : null;
+    const id = solo ? `custom-${solo.token}` : `custom-mix~${tokens.join('~')}`;
+    const vols = mixVolumes(id);
+    // A tone on its own has nothing to sit under, so it starts at full level.
+    for (const l of layers) if (l.vol == null) l.vol = Number.isFinite(vols[l.token]) ? clamp01(vols[l.token]) : solo ? 1 : LAYER_VOL[l.type];
+    const title = CUSTOM_PREFIX + layers.map((l) => l.title).join(' + ');
+    const scape = layers.find((l) => l.type === 'scape');
+    const beats = layers.some((l) => l.type === 'binaural');
+    const look = scape ? scape.track : { color: '#8b7cf6', bg: 'linear-gradient(135deg,#3a2f7a 0%,#7c6cf2 100%)', fg: '#f4f2ff',
+      icon: !solo || solo.type === 'tone' ? 'sliders' : solo.type === 'binaural' ? 'headphones' : 'pulse' };
     return {
-      id: `custom-${mode}-${freq}-${beat}-${wave}`, title, genre: title, artist: TUNES_TITLE, tune: true, custom: true,
-      spec: { mode, freq, beat, wave }, toneKind: mode, gainDb: 0,
-      subtitle: mode === 'tone' ? `${freq} Hz ${wave} tone` : mode === 'binaural' ? 'Headphones recommended' : 'Steady pulse',
-      use: 'Your tune', type: mode === 'tone' ? 'Pure tone' : mode === 'binaural' ? 'Binaural' : 'Isochronic',
-      icon: mode === 'binaural' ? 'headphones' : mode === 'isochronic' ? 'pulse' : 'sliders',
-      color: '#8b7cf6', bg: 'linear-gradient(135deg,#3a2f7a 0%,#7c6cf2 100%)', fg: '#f4f2ff',
+      id, title, genre: title, artist: TUNES_TITLE, tune: true, custom: true, layers, toneKind: 'custom', gainDb: 0,
+      subtitle: `${layers.length === 1 ? '1 sound' : `${layers.length} sounds`}${beats ? ' · Headphones recommended' : ''}`,
+      use: 'Your tune', type: solo ? { binaural: 'Binaural', isochronic: 'Isochronic', tone: 'Pure tone' }[solo.type] : 'Your mix',
+      icon: look.icon, color: look.color, bg: look.bg, fg: look.fg,
     };
   }
 
+  const TONE_TOKEN = /^(binaural|isochronic|tone)-(\d+)-(\d+(?:\.5)?)-([a-z]+)$/;
   function customTuneById(id) {
-    const m = /^custom-(binaural|isochronic|tone)-(\d+)-(\d+(?:\.5)?)-([a-z]+)$/.exec(lc(id));
-    return m && WAVES.includes(m[4]) ? customTune({ mode: m[1], freq: Number(m[2]), beat: Number(m[3]), wave: m[4] }) : null;
+    const k = lc(id);
+    if (!k.startsWith('custom-')) return null;
+    const mix = k.startsWith('custom-mix~');
+    const layers = [];
+    for (const token of mix ? k.slice(11).split('~') : [k.slice(7)]) {
+      const m = TONE_TOKEN.exec(token);
+      if (m) { if (WAVES.includes(m[4])) layers.push({ type: m[1], freq: Number(m[2]), beat: Number(m[3]), wave: m[4] }); }
+      else if (mix && token.startsWith('s.')) layers.push({ type: 'scape', id: token.slice(2) });
+      else if (mix && token.startsWith('m.')) layers.push({ type: 'music', id: token.slice(2) });
+      else if (mix && token.startsWith('g.')) layers.push({ type: 'music', id: `genre:${token.slice(2)}` });
+    }
+    const t = layers.length ? customTune({ layers }) : null;
+    if (t && t.id !== k) t.id = k;               // a sound that has left the library: the rest still plays under this id
+    return t;
   }
 
+  // From a title in the saved history. Null when a part of it isn't in the library any more.
   function customTuneByTitle(title) {
-    const s = String(title);
-    let m = /^Custom Focus - (\d+(?:\.5)?)Hz (Beat|Pulse) on (\d+)Hz(?: \((\w+)\))?$/.exec(s);
-    if (m) return customTune({ mode: m[2] === 'Beat' ? 'binaural' : 'isochronic', beat: Number(m[1]), freq: Number(m[3]), wave: lc(m[4] || 'sine') });
-    m = /^Custom Focus - (\d+)Hz (\w+)$/.exec(s);
-    return m ? customTune({ mode: 'tone', freq: Number(m[1]), wave: lc(m[2]) }) : null;
+    if (!isCustomKey(title)) return null;
+    const layers = [];
+    for (const part of String(title).slice(CUSTOM_PREFIX.length).split(' + ')) {
+      let m = /^(\d+(?:\.5)?)Hz (Beat|Pulse) on (\d+)Hz(?: \((\w+)\))?$/.exec(part);
+      if (m) { layers.push({ type: m[2] === 'Beat' ? 'binaural' : 'isochronic', beat: Number(m[1]), freq: Number(m[3]), wave: lc(m[4] || 'sine') }); continue; }
+      m = /^(\d+)Hz (Sine|Triangle|Square|Sawtooth)$/.exec(part);
+      if (m) { layers.push({ type: 'tone', freq: Number(m[1]), wave: lc(m[2]) }); continue; }
+      const scape = tuneList.find((t) => t.toneKind === 'color' && t.title === part);
+      if (scape) { layers.push({ type: 'scape', id: scape.id }); continue; }
+      const g = allGenres().find((x) => x.title === part);
+      if (g) { layers.push({ type: 'music', id: `genre:${g.id}` }); continue; }
+      const t = allTracks.find((x) => x.title === part);
+      if (!t) return null;
+      layers.push({ type: 'music', id: t.id });
+    }
+    return customTune({ layers });
+  }
+
+  // ── saved custom tunes: the `customFocus` setting, [{id, created, vols, gone?}], newest first ──
+
+  const savedList = () => { const l = settings().customFocus; return Array.isArray(l) ? l : []; };
+  const savedRec = (id) => savedList().find((r) => lc(r.id) === lc(id)) || null;
+  const volsOf = (t) => Object.fromEntries(t.layers.map((l) => [l.token, Math.round(l.vol * 100) / 100]));
+
+  // Layer volumes of a tune, by token: as last set on this device, else as saved.
+  function mixVolumes(id) {
+    if (P.mix && P.mix.id === id) return P.mix.vols;
+    const r = savedRec(id);
+    return (r && r.vols) || {};
+  }
+
+  function saveCustom(t, created) {
+    if (!t || !t.custom) return;
+    const old = savedRec(t.id);
+    const rec = { id: t.id, created: (old && !old.gone && old.created) || created || new Date().toISOString(), vols: volsOf(t) };
+    if (isHidden(t.id)) hide(t.id, false);
+    Store.setSetting('customFocus', [rec].concat(savedList().filter((r) => r !== old)));
+    emit('music', musicPayload());
+  }
+
+  /* Takes a tune out of the list; its focus history stays in Reports. The record stays, marked `gone`,
+     or the same tune would come back from that history. Returns what restoreCustom() needs. */
+  function removeCustom(t) {
+    const before = savedRec(t.id);
+    const liked = isLiked(t.id);
+    autoSaved.add(t.title);
+    P.liked = P.liked.filter((x) => lc(x) !== lc(t.id));
+    Store.setSetting('customFocus', [{ id: t.id, created: t.created || new Date().toISOString(), vols: volsOf(t), gone: true }].concat(savedList().filter((r) => r !== before)));
+    emit('music', musicPayload());
+    return { id: t.id, before, liked };
+  }
+  function restoreCustom(u) {
+    const rest = savedList().filter((r) => lc(r.id) !== lc(u.id));
+    Store.setSetting('customFocus', u.before ? [u.before].concat(rest) : rest);
+    if (u.liked) like(u.id, true); else emit('music', musicPayload());
   }
 
   function tuneById(id) {
@@ -289,18 +407,39 @@ const Audio = (() => {
     return tuneList.find((t) => lc(t.id) === k) || customTuneById(k);
   }
 
-  /* The custom tunes worth offering again: those liked, and those that became a category
-     in a logged session (sessions sync, so this list follows the account). */
+  /* Every custom tune of this account, newest first, each with `created` (an ISO date, or null) and
+     `focused` (minutes in the focus history): the saved ones, the liked ones, and those that became a
+     category in a logged session before saving existed, dated by their first session. */
   function customTunes() {
-    const out = new Map();
-    const add = (t) => { if (t && t.custom && !isHidden(t.id) && !out.has(t.id) && out.size < 12) out.set(t.id, t); };
-    P.liked.forEach((id) => add(customTuneById(id)));
+    const past = new Map();
     let list = [];
     try { list = Store.sessions(); } catch (_) {}
-    for (let i = list.length - 1; i >= 0 && out.size < 12; i--) {
-      for (const k of [list[i].music].concat((list[i].customTunes || []).map((c) => c && c.name))) if (k && isCustomKey(k)) add(customTuneByTitle(k));
+    for (const s of list) {
+      const extra = (s.customTunes || []).filter((c) => c && c.name);
+      const parts = extra.map((c) => [c.name, Number(c.minutes) || 0]);
+      if (s.music && !extra.some((c) => c.name === s.music)) {
+        const left = Math.max(0, (Number(s.minutes) || 0) - parts.reduce((n, p) => n + p[1], 0));
+        parts.push([s.music, Number(s.musicMinutes) > 0 ? Math.min(left, Number(s.musicMinutes)) : left]);
+      }
+      for (const [k, min] of parts) {
+        if (!isCustomKey(k)) continue;
+        const p = past.get(k) || { first: s.start, min: 0 };
+        if (Date.parse(s.start) < Date.parse(p.first)) p.first = s.start;
+        p.min += min;
+        past.set(k, p);
+      }
     }
-    return Array.from(out.values());
+    const out = new Map();
+    const add = (t, created) => {
+      if (!t || !t.custom || out.has(t.id) || isHidden(t.id)) return;
+      const p = past.get(t.title);
+      out.set(t.id, Object.assign(t, { created: created || (p && p.first) || null, focused: p ? p.min : 0 }));
+    };
+    const gone = new Set();
+    for (const r of savedList()) { if (r.gone) gone.add(lc(r.id)); else add(customTuneById(r.id), r.created); }
+    P.liked.forEach((id) => { if (lc(id).startsWith('custom-')) add(customTuneById(id)); });
+    for (const k of past.keys()) { const t = customTuneByTitle(k); if (t && !gone.has(lc(t.id))) add(t); }
+    return Array.from(out.values()).sort((a, b) => (Date.parse(b.created) || 0) - (Date.parse(a.created) || 0));
   }
 
   // ⏮ / ⏭ step through the Tune Library in the order its tabs show it.
@@ -407,7 +546,7 @@ const Audio = (() => {
 
   function emptyPlayerState() {
     return { v: 1, source: '', trackID: null, positionSec: 0, savedAt: null, history: [], plays: {}, earlySkips: {},
-      liked: [], hidden: [], counter: 0, volByGenre: {} };
+      liked: [], hidden: [], counter: 0, volByGenre: {}, mix: null };
   }
 
   function loadPlayerState() {
@@ -426,6 +565,7 @@ const Audio = (() => {
         }
         if (Array.isArray(raw.liked)) out.liked = raw.liked.filter((x) => typeof x === 'string');
         if (Array.isArray(raw.hidden)) out.hidden = raw.hidden.filter((x) => typeof x === 'string');
+        if (raw.mix && typeof raw.mix.id === 'string' && raw.mix.vols && typeof raw.mix.vols === 'object') out.mix = { id: raw.mix.id, vols: raw.mix.vols };
         if (Number.isFinite(raw.counter)) out.counter = Math.max(0, Math.floor(raw.counter));
         if (raw.volByGenre && typeof raw.volByGenre === 'object') {
           for (const [k, v] of Object.entries(raw.volByGenre)) if (Number.isFinite(v)) out.volByGenre[k] = clamp01(v);
@@ -710,7 +850,7 @@ const Audio = (() => {
       if (d.pendingSeek != null) { const t = d.pendingSeek; d.pendingSeek = null; try { el.currentTime = t; } catch (_) {} }
       if (d === activeDeck() && d.track) emitProgress(true);
     });
-    el.addEventListener('ended', () => { if (d.el === el && d.track && d === activeDeck() && M.playing && !M.transition) onDeckEnded(); });
+    el.addEventListener('ended', () => { if (d.el === el && d.mix) { mixMusicEnded(d); return; } if (d.el === el && d.track && d === activeDeck() && M.playing && !M.transition) onDeckEnded(); });
     el.addEventListener('error', () => {
       if (d.el !== el || !d.track || !el.getAttribute('src') || el.getAttribute('src') === SILENT_WAV) return;
       onDeckError(d);
@@ -724,7 +864,7 @@ const Audio = (() => {
   }
 
   function makeDeck(i) {
-    const d = { i, el: null, node: null, norm: null, fade: null, normLin: 1, pf: 1, pfTimer: 0, track: null, primed: false, pendingSeek: null };
+    const d = { i, el: null, node: null, norm: null, fade: null, normLin: 1, pf: 1, pfTimer: 0, track: null, primed: false, pendingSeek: null, mix: null, mixVol: 1, mixOff: 0 };
     d.el = newDeckEl(d);
     return d;
   }
@@ -740,9 +880,13 @@ const Audio = (() => {
     return PFSound.dbToGain(PFSound.deckGainDb(track || {}, g, { normalize: s.musicNormalize !== false }));
   }
 
-  function loadDeck(d, track, atSec) {
+  // `layer`: the deck plays a custom tune's music layer (see mixMusic), not the library itself.
+  function loadDeck(d, track, atSec, layer) {
+    clearTimeout(d.mixOff); d.mixOff = 0;
+    d.mix = layer || null;
+    d.mixVol = layer ? PFSound.sliderToGain(layer.vol) : 1;
     d.track = track;
-    d.normLin = deckGainLin(track);
+    d.normLin = deckGainLin(track) * d.mixVol;
     if (d.norm) setParamNow(d.norm.gain, d.normLin);
     let want = track.src;
     try { want = new URL(track.src, location.href).href; } catch (_) {}
@@ -774,6 +918,7 @@ const Audio = (() => {
     if (d !== activeDeck() || !M.playing) return;
     if (err && err.name === 'NotAllowedError') {       // autoplay policy: wait for the next gesture
       pendingStart.music = true;
+      if (d.mix && voiceOn()) return;                  // the rest of the mix is sounding; its music joins in then
       M.deferred = true;
       stopProgress();
       setStatus('blocked', 'Click anywhere to start the music');
@@ -863,7 +1008,9 @@ const Audio = (() => {
     W.lastTick = now;
     if (!M.playing || M.deferred || !M.track) return;
     if (isTune(M.track)) {
-      if (!voice) return;                          // still loading
+      if (!voiceOn()) return;                      // still loading
+      const l = voice.mix && voice.mix.get('music');
+      if (l && l.deck && l.deck.el.paused && !l.deck.el.ended && !pendingStart.music) playEl(l.deck);   // paused behind our back
       if (ctx.state === 'running') { W.notRunningMs = 0; setStatus('playing'); return; }
       W.notRunningMs += dt;
       resumeCtx();
@@ -974,7 +1121,7 @@ const Audio = (() => {
     next: null, plan: null, transition: null, preloaded: false,
     armTimer: 0, fineTimer: 0, pauseTimer: 0, stopTimer: 0, progressTimer: 0, saveAt: 0,
     trackStartWall: 0, back: [], pendingResume: null, pendingFade: null, pendingAmbFade: null,
-    tuneSec: 0, tuneSince: 0, deckOff: 0, tuneFade: 0,
+    tuneSec: 0, tuneSince: 0, deckOff: 0, tuneFade: 0, mixPos: null, mixSave: 0,
     lastExplicit: 0, errorRun: 0, seekToken: 0, fadeToken: 0, delayed: 0, armDue: 0, seeking: false, fineLast: 0,
   };
   const pendingStart = { music: false, amb: false };
@@ -1111,26 +1258,17 @@ const Audio = (() => {
   let tuneUrls = [];          // decoded presets kept in memory (≈ 23 MB each)
 
   function startVoice(track, fadeSec) {
-    if (voice && voice.track.id === track.id) { rampParam(voice.fade.gain, 1, fadeSec, 'sine'); setStatus('playing'); return; }
+    if (voice && voice.track.id === track.id) { rampParam(voice.fade.gain, 1, fadeSec, 'sine'); if (voice.mix) syncMix(voice, fadeSec); if (voiceOn()) setStatus('playing'); return; }
     stopVoice(fadeSec);
     const token = ++voiceToken;
     if (!ensureGraph()) { tuneFailed('This browser can’t play Focus Tones.'); return; }
     resumeCtx();
-    if (track.custom) { sound(track, oscillators(track.spec)); return; }
+    if (track.custom) { startMix(track, fadeSec); return; }
     setStatus('loading');
-    tuneUrls = tuneUrls.filter((u) => u !== track.src).concat(track.src);
-    while (tuneUrls.length > 2) buffers.delete(tuneUrls.shift());
-    decode(track.src).then((buf) => {
+    decodeTune(track.src, 2).then((buf) => {
       if (token !== voiceToken) return;
       if (!buf) { tuneFailed(navigator.onLine === false ? 'You’re offline — this tune couldn’t load.' : 'This tune couldn’t load.'); return; }
-      const src = ctx.createBufferSource();
-      src.buffer = buf;
-      src.loop = true;
-      if (track.loopSec > 0 && track.loopStartSec + track.loopSec <= buf.duration) {
-        src.loopStart = track.loopStartSec;      // the audio repeats exactly every loopSec: no seam
-        src.loopEnd = track.loopStartSec + track.loopSec;
-      }
-      sound(track, { out: src, start: () => src.start(0, src.loopStart), stop: () => src.stop() });
+      sound(track, loopSource(track, buf));
     });
 
     function sound(t, gen) {
@@ -1148,26 +1286,256 @@ const Audio = (() => {
     }
   }
 
-  function oscillators(spec) {
-    // Peak levels that sit at the library's −16 LUFS; the brighter waves carry more energy.
-    const level = (spec.mode === 'isochronic' ? 0.28 : 0.2) * ({ sine: 1, triangle: 1, square: 0.5, sawtooth: 0.6 })[spec.wave];
-    const out = gain(level);
+  // Decode a preset, keeping at most `keep` of them in memory.
+  function decodeTune(url, keep) {
+    tuneUrls = tuneUrls.filter((u) => u !== url).concat(url);
+    while (tuneUrls.length > keep) buffers.delete(tuneUrls.shift());
+    return decode(url);
+  }
+
+  function loopSource(track, buf) {
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    src.loop = true;
+    if (track.loopSec > 0 && track.loopStartSec + track.loopSec <= buf.duration) {
+      src.loopStart = track.loopStartSec;      // the audio repeats exactly every loopSec: no seam
+      src.loopEnd = track.loopStartSec + track.loopSec;
+    }
+    return { out: src, start: () => src.start(0, src.loopStart), stop: () => src.stop() };
+  }
+
+  // Peak levels that sit at the library's −16 LUFS; the brighter waves carry more energy.
+  const toneLevel = (l) => (l.type === 'isochronic' ? 0.28 : 0.2) * ({ sine: 1, triangle: 1, square: 0.5, sawtooth: 0.6 })[l.wave];
+
+  // A tone layer. set(l) retunes it while it sounds.
+  function oscillators(l) {
+    const out = gain(toneLevel(l));
     const oscs = [];
     const osc = (type, f) => { const o = ctx.createOscillator(); o.type = type; o.frequency.value = f; oscs.push(o); return o; };
-    if (spec.mode === 'binaural') {
+    let set;
+    if (l.type === 'binaural') {
       const merger = ctx.createChannelMerger(2);
-      osc(spec.wave, spec.freq).connect(merger, 0, 0);
-      osc(spec.wave, spec.freq + spec.beat).connect(merger, 0, 1);
+      const left = osc(l.wave, l.freq), right = osc(l.wave, l.freq + l.beat);
+      left.connect(merger, 0, 0);
+      right.connect(merger, 0, 1);
       merger.connect(out);
-    } else if (spec.mode === 'isochronic') {
+      set = (n) => { left.type = right.type = n.wave; smoothParam(left.frequency, n.freq); smoothParam(right.frequency, n.freq + n.beat); };
+    } else if (l.type === 'isochronic') {
       const gate = gain(0.5);                     // 0.5 ± 0.5·sin: fades fully in and out, no clicks
       const depth = gain(0.5);
-      osc('sine', spec.beat).connect(depth);
+      const pulse = osc('sine', l.beat), tone = osc(l.wave, l.freq);
+      pulse.connect(depth);
       depth.connect(gate.gain);
-      osc(spec.wave, spec.freq).connect(gate);
+      tone.connect(gate);
       gate.connect(out);
-    } else osc(spec.wave, spec.freq).connect(out);
-    return { out, start: () => oscs.forEach((o) => o.start()), stop: () => oscs.forEach((o) => o.stop()) };
+      set = (n) => { tone.type = n.wave; smoothParam(tone.frequency, n.freq); smoothParam(pulse.frequency, n.beat); };
+    } else {
+      const tone = osc(l.wave, l.freq);
+      tone.connect(out);
+      set = (n) => { tone.type = n.wave; smoothParam(tone.frequency, n.freq); };
+    }
+    return { out, start: () => oscs.forEach((o) => o.start()), stop: () => oscs.forEach((o) => o.stop()),
+      set: (n) => { set(n); smoothParam(out.gain, toneLevel(n)); } };
+  }
+
+  // ── custom tunes: several layers in one voice ──
+  /* voice.mix holds the sounding layers by key. syncMix makes them match the tune, so adding, removing
+     or retuning one layer never interrupts the others. Tones and soundscapes run through voice.fade; the
+     music layer plays on a deck, which brings its own volume, mute and Safari handling. */
+  function voiceOn() { return !!voice && voice.ready !== false; }
+  function layerGain(l) { return PFSound.sliderToGain(l.vol) * (l.track ? deckGainLin(l.track) : 1); }
+
+  function startMix(track, fadeSec) {
+    const v = { track, norm: gain(1), fade: gain(0), mix: new Map(), ready: false };
+    v.norm.connect(v.fade);
+    v.fade.connect(G.musicSum);
+    v.stop = () => { for (const l of v.mix.values()) endLayer(l); try { v.fade.disconnect(); } catch (_) {} };
+    voice = v;
+    setStatus('loading');
+    rampParam(v.fade.gain, 1, fadeSec, 'sine');
+    syncMix(v, fadeSec);
+  }
+
+  function endLayer(l) {
+    if (!l.gen) return;
+    try { l.gen.stop(); } catch (_) {}
+    try { l.gen.out.disconnect(); l.gain.disconnect(); } catch (_) {}
+    l.gen = null;
+  }
+
+  function syncMix(v, sec) {
+    const want = new Map(v.track.layers.map((l) => [l.key, l]));
+    for (const [key, l] of Array.from(v.mix)) {
+      const n = want.get(key);
+      if (n && l.state !== 'error' && (l.type !== 'music' || l.token === n.token)) continue;
+      v.mix.delete(key);
+      if (l.type === 'music') { releaseMusic(l, sec); continue; }
+      if (!l.gen) continue;
+      rampParam(l.gain.gain, 0, sec, 'sine');
+      setTimeout(() => endLayer(l), sec * 1000 + 60);
+    }
+    const scapes = v.track.layers.filter((l) => l.type === 'scape').length;
+    for (const n of want.values()) {
+      const old = v.mix.get(n.key);
+      if (old) {
+        const moved = old.token !== n.token;
+        Object.assign(old, n);
+        if (moved && old.gen && old.gen.set) old.gen.set(old);
+        setLayerLevel(old);
+        if (old.type === 'music' && old.deck && old.deck.el.paused) playEl(old.deck);
+        continue;
+      }
+      const l = Object.assign({}, n, { state: 'loading', gen: null, gain: null, deck: null, tries: 0 });
+      v.mix.set(l.key, l);
+      const live = () => voice === v && v.mix.get(l.key) === l;
+      if (l.type === 'music') mixMusic(v, l, sec);
+      else if (l.type === 'scape') {
+        decodeTune(l.track.src, Math.max(2, scapes)).then((buf) => {
+          if (!live()) return;
+          if (buf) soundLayer(v, l, loopSource(l.track, buf), sec); else layerFailed(v, l);
+        });
+      } else soundLayer(v, l, oscillators(l), sec);
+    }
+    emit('music', musicPayload());
+  }
+
+  function soundLayer(v, l, gen, sec) {
+    l.gen = gen;
+    l.gain = gain(0);
+    gen.out.connect(l.gain);
+    l.gain.connect(v.norm);
+    gen.start();
+    rampParam(l.gain.gain, layerGain(l), Math.max(0.3, sec), 'sine');
+    layerOn(v, l);
+  }
+
+  function layerOn(v, l) {
+    l.state = 'on';
+    if (!v.ready) {
+      accrueLog();                                // loading time isn't listening time
+      v.ready = true;
+      M.tuneSince = Date.now();
+      setStatus('playing');
+    }
+    emit('music', musicPayload());
+  }
+
+  function layerFailed(v, l) {
+    l.state = 'error';
+    if (Array.from(v.mix.values()).every((x) => x.state === 'error')) {
+      stopVoice(0.05);
+      tuneFailed(navigator.onLine === false ? 'You’re offline — this mix couldn’t load.' : 'This mix couldn’t load.');
+    }
+    emit('music', musicPayload());
+  }
+
+  function setLayerLevel(l) {
+    if (l.gain) smoothParam(l.gain.gain, layerGain(l));
+    const d = l.deck;
+    if (!d || d.mix !== l) return;
+    d.mixVol = PFSound.sliderToGain(l.vol);
+    d.normLin = deckGainLin(d.track) * d.mixVol;
+    if (d.norm) smoothParam(d.norm.gain, d.normLin);
+    fallbackVolume(d);
+  }
+
+  // The tracks a music layer can play on this plan: its one track, or its whole genre.
+  function layerTracks(l) { return l.genre ? tracksOfGenre(l.genre) : catalogue.filter((t) => t.id === l.id); }
+
+  function mixMusic(v, l, sec) {
+    const pool = layerTracks(l);
+    const from = M.mixPos && M.mixPos.token === l.token ? M.mixPos : null;
+    const t = (from && pool.find((x) => x.id === from.id)) || pool[Math.floor(Math.random() * pool.length)];
+    // Not on this plan: say so once the rest of the mix has been started.
+    if (!t) { setTimeout(() => { if (voice === v && v.mix.get(l.key) === l) layerFailed(v, l); }, 0); return; }
+    M.active = 1 - M.active;                      // the active deck may still be fading out
+    l.deck = activeDeck();
+    playLayerTrack(v, l, t, from ? from.sec : t.inSec || 0, sec);
+  }
+
+  function playLayerTrack(v, l, t, atSec, sec) {
+    const d = l.deck;
+    if (d.fade) setParamNow(d.fade.gain, 0);
+    clearInterval(d.pfTimer); d.pfTimer = 0; d.pf = MG() ? 1 : 0;
+    loadDeck(d, t, atSec, l);
+    whenSounding(d, () => d.mix === l && voice === v, () => { deckFade(d, 1, sec, 'sine'); l.tries = 0; layerOn(v, l); });
+    playEl(d);
+  }
+
+  function mixMusicEnded(d) {
+    const l = d.mix;
+    if (!voice || !voice.mix || voice.mix.get('music') !== l) return;
+    const pool = layerTracks(l);
+    const rest = pool.filter((t) => t.id !== d.track.id);
+    const t = l.genre && rest.length ? rest[Math.floor(Math.random() * rest.length)] : d.track;
+    playLayerTrack(voice, l, t, t.inSec || 0, 0.3);
+  }
+
+  // Try again (another track of the genre, if it is one) a few times before giving the layer up.
+  function mixMusicFailed(d) {
+    const l = d.mix, v = voice;
+    const live = () => voice === v && !!v && !!v.mix && v.mix.get('music') === l && d.mix === l;
+    if (!live()) return;
+    l.tries += 1;
+    if (l.tries > 3) { d.mix = null; d.track = null; l.deck = null; layerFailed(v, l); return; }
+    l.state = 'loading';
+    setTimeout(() => {
+      if (!live()) return;
+      const pool = layerTracks(l);
+      const t = l.genre ? pool[Math.floor(Math.random() * pool.length)] : d.track;
+      d.el.removeAttribute('src');
+      playLayerTrack(v, l, t, t.inSec || 0, 0.6);
+    }, 800 * l.tries);
+  }
+
+  // Fade a mix's music out and give its deck back; the library starts on the other one.
+  function releaseMusic(l, sec) {
+    const d = l.deck;
+    l.deck = null;
+    if (!d || d.mix !== l) return;
+    M.mixPos = { token: l.token, id: d.track.id, sec: d.pendingSeek != null ? d.pendingSeek : d.el.currentTime || 0 };
+    if (d === activeDeck()) M.active = 1 - M.active;
+    deckFade(d, 0, sec, 'sine');
+    clearTimeout(d.mixOff);
+    d.mixOff = setTimeout(() => {
+      d.mixOff = 0;
+      if (d.mix !== l) return;
+      d.mix = null; d.track = null; d.mixVol = 1;
+      try { d.el.pause(); } catch (_) {}
+    }, sec * 1000 + 60);
+  }
+
+  // How each layer of the playing custom tune is doing: {key: 'loading' | 'on' | 'error'}.
+  function mixState() { return voice && voice.mix ? Object.fromEntries(Array.from(voice.mix.values(), (l) => [l.key, l.state])) : {}; }
+
+  /* Play a mix. If a custom tune is already playing, it turns into this one: only what differs changes. */
+  function playCustom(spec, fadeSec) {
+    const t = customTune(spec);
+    if (!t) return null;
+    P.mix = { id: t.id, vols: volsOf(t) };
+    playTune(t.id, fadeSec);
+    return t;
+  }
+
+  // Set one layer's volume, heard at once if that tune is loaded.
+  function setMixVolume(spec, key, vol) {
+    const t = customTune(spec);
+    const l = t && t.layers.find((x) => x.key === key);
+    if (!l) return;
+    l.vol = clamp01(vol);
+    P.mix = { id: t.id, vols: volsOf(t) };
+    if (M.track && M.track.id === t.id) {
+      const cur = M.track.layers.find((x) => x.key === key);
+      if (cur) cur.vol = l.vol;
+      const on = voice && voice.mix && voice.mix.get(key);
+      if (on) { on.vol = l.vol; setLayerLevel(on); }
+    }
+    clearTimeout(M.mixSave);
+    M.mixSave = setTimeout(() => {
+      savePlayerState();
+      const r = savedRec(t.id);
+      if (r && !r.gone) Store.setSetting('customFocus', savedList().map((x) => (x === r ? Object.assign({}, r, { vols: volsOf(t) }) : x)));
+    }, 600);
   }
 
   function stopVoice(fadeSec) {
@@ -1176,6 +1544,7 @@ const Audio = (() => {
     const v = voice;
     if (!v) return;
     voice = null;
+    if (v.mix && v.mix.get('music')) releaseMusic(v.mix.get('music'), fadeSec);
     rampParam(v.fade.gain, 0, fadeSec, 'sine');
     setTimeout(() => { v.stop(); scheduleIdleSuspend(); }, fadeSec * 1000 + 60);
   }
@@ -1188,14 +1557,21 @@ const Audio = (() => {
 
   // Fade the decks out while a tune takes over.
   function quietDecks(sec) {
-    for (const d of decks) deckFade(d, 0, sec, 'sine');
+    for (const d of decks) if (!d.mix) deckFade(d, 0, sec, 'sine');
     clearTimeout(M.deckOff);
-    M.deckOff = setTimeout(() => { M.deckOff = 0; for (const d of decks) { try { d.el.pause(); } catch (_) {} } }, sec * 1000 + 60);
+    M.deckOff = setTimeout(() => { M.deckOff = 0; for (const d of decks) { if (!d.mix) try { d.el.pause(); } catch (_) {} } }, sec * 1000 + 60);
   }
 
   // Swap between a tune and anything else, while music is playing.
   function swapTune(track, atSec, sec) {
     if (M.transition) finishTransition(true);
+    if (track.custom && voice && voice.mix) {       // one custom tune turns into another
+      M.track = track;
+      voice.track = track;
+      syncMix(voice, sec);
+      savePlayerState();
+      return;
+    }
     if (isTune(M.track)) stopVoice(sec);
     else quietDecks(sec);
     setCurrent(track, atSec);
@@ -1356,6 +1732,7 @@ const Audio = (() => {
   /* A deck failed to load/decode. The incoming deck of a crossfade → abandon that
      transition; the active deck → reload once at its position, then the next track. */
   function onDeckError(d) {
+    if (d.mix) { mixMusicFailed(d); return; }
     dlog('deck error', d.track && d.track.id, d.el.error && d.el.error.code);
     if (M.transition && M.transition.inc === d && !M.transition.swapped) { abandonTransition(M.transition, 'load error'); return; }
     if (d !== activeDeck()) { d.track = null; if (M.preloaded) { M.preloaded = false; M.next = null; M.plan = null; } return; }
@@ -1527,7 +1904,7 @@ const Audio = (() => {
       return;
     }
     if (isTune(M.track) && voice) stopVoice(0.05);
-    if (M.deckOff) { clearTimeout(M.deckOff); M.deckOff = 0; try { otherDeck().el.pause(); } catch (_) {} }
+    if (M.deckOff) { clearTimeout(M.deckOff); M.deckOff = 0; if (!otherDeck().mix) try { otherDeck().el.pause(); } catch (_) {} }
     const d = activeDeck();
     if (d.fade) setParamNow(d.fade.gain, 0);
     if (!MG()) { clearInterval(d.pfTimer); d.pf = 0; }
@@ -1792,7 +2169,7 @@ const Audio = (() => {
   function hiddenTracks() { return (P.hidden || []).map((id) => trackById(id)).filter(Boolean); }
 
   function clearHistory() {
-    const keep = { source: P.source, trackID: P.trackID, positionSec: P.positionSec, volByGenre: P.volByGenre };
+    const keep = { source: P.source, trackID: P.trackID, positionSec: P.positionSec, volByGenre: P.volByGenre, mix: P.mix };
     P = Object.assign(emptyPlayerState(), keep);
     M.back = [];
     savePlayerState();
@@ -1820,8 +2197,9 @@ const Audio = (() => {
     if (prev.musicVolume !== s.musicVolume) smoothParam(G.musicVol.gain, PFSound.sliderToGain(s.musicVolume));
     if (prev.ambienceVolume !== s.ambienceVolume) smoothParam(G.ambVol.gain, PFSound.sliderToGain(s.ambienceVolume));
     if (prev.musicNormalize !== s.musicNormalize) {
-      for (const d of decks) if (d.track && d.norm) { d.normLin = deckGainLin(d.track); rampParam(d.norm.gain, d.normLin, 0.3, 'sine'); }
+      for (const d of decks) if (d.track && d.norm) { d.normLin = deckGainLin(d.track) * d.mixVol; rampParam(d.norm.gain, d.normLin, 0.3, 'sine'); }
       if (voice) rampParam(voice.norm.gain, deckGainLin(voice.track), 0.3, 'sine');
+      if (voice && voice.mix) for (const l of voice.mix.values()) if (l.gain) rampParam(l.gain.gain, layerGain(l), 0.3, 'sine');
     }
     if (prev.musicCrossfade !== s.musicCrossfade && !M.transition) { M.plan = null; clearSchedule(); armSchedule(); }
   }
@@ -1849,21 +2227,29 @@ const Audio = (() => {
   // ── session genre log (v2-sound §5.6) ──
 
   let sessionLog = new Map();
+  let autoSaved = new Set();      // custom tunes saved, or deleted, during this session
   let lastAccrue = 0;
   let logOn = true;      // off while the timer is paused: listening then isn't focusing
 
   // Seconds per category: a genre id for library tracks, the tune's own title for a tune.
   function accrueLog() {
     const now = Date.now();
-    const audible = M.playing && !M.deferred && M.track && (!isTune(M.track) || voice);
+    const audible = M.playing && !M.deferred && M.track && (!isTune(M.track) || voiceOn());
     if (audible && logOn && lastAccrue) {
       const dt = Math.min(120, Math.max(0, (now - lastAccrue) / 1000));
       if (dt > 0) sessionLog.set(M.track.genre, (sessionLog.get(M.track.genre) || 0) + dt);
+      // It is about to be a category, so it belongs in "My custom focus beats" too.
+      if (M.track.custom && !autoSaved.has(M.track.title) && sessionLog.get(M.track.genre) > CUSTOM_MIN_SEC && timerFocusRunning()) {
+        const t = M.track;
+        autoSaved.add(t.title);
+        const r = savedRec(t.id);
+        if (!r || r.gone) setTimeout(() => saveCustom(t), 0);
+      }
     }
     lastAccrue = now;
   }
 
-  function resetSessionLog() { accrueLog(); sessionLog = new Map(); lastAccrue = Date.now(); logOn = true; }
+  function resetSessionLog() { accrueLog(); sessionLog = new Map(); autoSaved = new Set(); lastAccrue = Date.now(); logOn = true; }
 
   function sessionMusicStats() {
     accrueLog();
@@ -2439,7 +2825,8 @@ const Audio = (() => {
     setMusicVolume, setAmbienceVolume,
     setEnabled, isEnabled,
     // extras for the player UI
-    tunes: () => tuneList, customTune, customTunes, playTune, isTuneKey, musicTitle,
+    tunes: () => tuneList, customTune, customTunes, playTune, playCustom, setMixVolume, mixState, saveCustom, removeCustom, restoreCustom,
+    isSavedCustom: (id) => { const r = savedRec(id); return !!r && !r.gone; }, lastMix: () => (P.mix ? customTuneById(P.mix.id) : null), isTuneKey, musicTitle,
     genreInfo, stationInfo, sourceInfo, clearHistory, stopPreview,
     isLoading: () => loading,
     isPlain: () => plain,
@@ -2453,6 +2840,7 @@ const Audio = (() => {
       decks: decks.map((d) => ({ track: d.track && d.track.id, paused: d.el.paused, t: d.el.currentTime, fade: d.fade ? d.fade.gain.value : d.pf, vol: d.el.volume, norm: d.normLin })),
       musicVol: G ? G.musicVol.gain.value : null, duck: G ? G.musicDuck.gain.value : null, master: G ? G.master.gain.value : null,
       bed: bed ? { id: bed.id, k: bed.k, nodes: bed.nodes.length } : null, log: Array.from(sessionLog.entries()),
+      mix: voice && voice.mix ? Array.from(voice.mix.values(), (l) => ({ key: l.key, state: l.state, gain: l.gain ? l.gain.gain.value : null, deck: l.deck ? l.deck.i : null })) : null,
       voice: voice ? { id: voice.track.id, fade: voice.fade.gain.value, norm: voice.norm.gain.value } : null,
       rms: lastRmsReport, rmsDb: G ? rmsDb() : null, player: JSON.parse(JSON.stringify(P)),
     }),

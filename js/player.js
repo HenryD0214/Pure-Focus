@@ -267,6 +267,7 @@ const Player = (() => {
     else if (t) { l1 = t.title || 'Untitled'; l2 = [t.artist, src].filter(Boolean).join(' · '); }
     else if (src) { l1 = src; l2 = playing ? 'Starting…' : 'Press play to start'; }
     else { l1 = 'Music off'; l2 = 'Press play for the Flow station'; }
+    dock.text.classList.toggle('is-full', !!(tune && tune.custom));
     swapText(dock.text, [l1, l2], animate);
     setArt(dock.art, t, animate, tune);
     dock.seg.classList.toggle('is-off', !t && !src && !tune);
@@ -670,6 +671,7 @@ const Player = (() => {
     const tune = tuneInfo();
     const playing = tune ? !tune.paused : Audio.isMusicPlaying();
     c.root.classList.toggle('is-empty', !t && !tune);
+    c.titles.classList.toggle('is-full', !!(tune && tune.custom));
     if (tune) {
       swapText(c.titles, [tune.title, tuneMeta(tune)], animate);
       setArt(c.art, t, animate, tune);
