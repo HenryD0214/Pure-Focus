@@ -12,7 +12,8 @@
    drift totals (focus_ratio 3 decimals) · 26 factors joined with ';', the
    literal 'none' for [] and empty for null · 27 'true' on a run cut short
    · 28–32 tasks: picked-by-hand estimate, event length, when it was done,
-   notes, subtasks as JSON. A file with 27 columns imports the same as ever.
+   notes, subtasks as JSON · 33: seconds away from the page that
+   Focus Guard could not check. A file with 27 columns imports the same as ever.
 
    Parsing is positional and tolerant: a missing trailing column is empty,
    unknown record kinds and extra columns are ignored, instants are accepted
@@ -39,9 +40,9 @@ const Csv = (() => {
   const COLUMNS = Object.freeze(['record', 'id', 'title', 'estimate', 'completed', 'is_done', 'created_at', 'location', 'category',
     'scheduled_minutes', 'actual_minutes', 'mode', 'start', 'end', 'rating', 'ambience', 'alarm', 'task_id', 'task_title', 'music',
     'goal_minutes', 'due_date', 'focus_ratio', 'idle_sec', 'distract_sec', 'switch_count', 'factors',
-    'skipped', 'estimate_set', 'event_minutes', 'completed_at', 'notes', 'subtasks']);
+    'skipped', 'estimate_set', 'event_minutes', 'completed_at', 'notes', 'subtasks', 'away_sec']);
   const HEADER = COLUMNS.join(',');
-  const N = COLUMNS.length;   // 33
+  const N = COLUMNS.length;   // 34
   const MAX_MINUTES = 24 * 60;  // imported minutes are clamped to one day (Mac parity)
   const MODES = ['focus', 'shortBreak', 'longBreak'];
   const FACTORS = ['phoneAway', 'friends', 'notes.handwritten', 'notes.typed', 'notes.flashcards', 'notes.practice',
@@ -86,9 +87,10 @@ const Csv = (() => {
     c[17] = s.taskID || ''; c[18] = s.taskTitle || ''; c[19] = s.music || ''; c[20] = int(s.goalMinutes);
     const d = s.drift;
     if (d && typeof d === 'object') {
-      const r = Number(d.focusRatio);
+      const r = d.focusRatio == null ? NaN : Number(d.focusRatio);
       c[22] = Number.isFinite(r) ? r.toFixed(3) : '';
       c[23] = int(d.idleSec || 0); c[24] = int(d.distractSec || 0); c[25] = int(d.switchCount || 0);
+      c[33] = int(d.awaySec || 0);
     }
     c[26] = factorsCell(s.factors);
     c[27] = s.skipped ? 'true' : '';
@@ -250,16 +252,17 @@ const Csv = (() => {
         if (goal != null) session.goalMinutes = goal;
         if (cell(cols, 27).toLowerCase() === 'true') session.skipped = true;
         const ratio = numOrNull(cell(cols, 22));
-        if (ratio != null) {
+        const awaySec = Math.max(0, intOrNull(cell(cols, 33)) || 0);
+        if (ratio != null || awaySec > 0) {
           session.drift = {
             v: 1, signals: ['import'], activeSec: Math.round(minutes * 60),
             idleSec: Math.max(0, intOrNull(cell(cols, 23)) || 0),
             distractSec: Math.max(0, intOrNull(cell(cols, 24)) || 0),
-            awaySec: 0,
+            awaySec,
             switchCount: Math.max(0, intOrNull(cell(cols, 25)) || 0),
             distractCount: 0, nudges: 0, nudgeReturns: 0, autoPaused: 0, blockedHits: 0, escapes: 0, offline: false,
             top: [],
-            focusRatio: Math.min(1, Math.max(0, Math.round(ratio * 1000) / 1000)),
+            focusRatio: ratio == null ? null : Math.min(1, Math.max(0, Math.round(ratio * 1000) / 1000)),
           };
         }
         sessions.push(session);

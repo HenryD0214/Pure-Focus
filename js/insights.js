@@ -41,7 +41,7 @@ const Insights = (() => {
     byCourse: 'Where your focus time went in this period.',
     helps: 'Compares session scores (1–10) with and without each thing. Unrated sessions use an estimated score; clear differences are shown first.',
     estimates: 'How many pomodoros finished tasks really took, compared with your estimate. ×1.0 = spot on, ×1.5 = took half again as long.',
-    zone: 'The share of each day’s focus time you were active on this page. Only sessions with Focus Guard on.',
+    zone: 'How much of your focus time you stayed on task. Time away from the page only counts once you say you were working. Only sessions with Focus Guard on.',
     distractions: 'Sites from your distraction list you spent time on during focus.',
     breaks: 'How often you took a real break (3 minutes or more) between two focus sessions on the same day.',
     deepWork: 'Long stretches of focus: 50+ minutes with only short gaps.',
@@ -351,9 +351,9 @@ const Insights = (() => {
         tip: 'Pomodoros a finished task really took ÷ the pomodoros you estimated (typical task).' });
     }
     if (c.drift.guarded >= 1 && c.drift.totals.focusRatio != null) {
-      tiles.push({ label: 'In the zone', value: pct(c.drift.totals.focusRatio), caption: 'of focus time you were active',
+      tiles.push({ label: 'In the zone', value: fmtMin(c.drift.totals.zoneSec / 60), caption: `${pct(c.drift.totals.focusRatio)} of the time Focus Guard could check`,
         delta: delta(c.drift.totals.focusRatio, c.prevDrift.totals.focusRatio, (x) => Math.round(x * 100) + ' pts', word),
-        tip: 'Focus Guard sessions only: the share of focus time that wasn’t idle or on a listed site.' });
+        tip: 'Focus Guard sessions only: focus time minus the time you drifted. Time away that you didn’t answer for is left out.' });
     }
     if (c.breaks.pairs >= 1) {
       tiles.push({ label: 'Real breaks', value: `${c.breaks.taken} of ${c.breaks.pairs}`, caption: 'between sessions',
@@ -890,13 +890,19 @@ const Insights = (() => {
 
   function renderZone(c) {
     const k = card('zone', NAMES.zone, { table: true });
+    const t = c.drift.totals;
+    const stats = h('div', 'ins-inline-stats');
+    const add = (v, l) => { const s = h('div', 'ins-stat'); s.append(h('span', 'ins-stat-value', v), h('span', 'ins-stat-label', l)); stats.appendChild(s); };
+    add(fmtMin(t.zoneSec / 60), t.focusRatio == null ? 'in the zone' : `in the zone · ${pct(t.focusRatio)} of checked time`);
+    add(fmtMin(t.driftSec / 60), t.distractSec >= 30 ? `drifted · ${fmtMin(t.distractSec / 60)} on listed sites` : 'drifted');
+    if (t.uncheckedSec >= 30) add(fmtMin(t.uncheckedSec / 60), 'not checked · away, no answer');
+    k.body.appendChild(stats);
     const data = c.drift.days.map((d) => ({ label: keyToDate(d.key).toLocaleDateString([], { month: 'short', day: 'numeric' }),
       value: d.focusRatio == null ? null : d.focusRatio * 100, tipLabel: 'in the zone' }));
     chartBox(k.body, (box) => Charts.line(box, { data, color: 'var(--chart-1)', min: 0, max: 100, area: true, height: 160, ticks: [0, 50, 100], tickFormat: (v) => v + '%',
       valueFormat: (v) => Math.round(v) + ' %', ariaLabel: 'Share of focus time in the zone, by day' }));
-    const t = c.drift.totals;
-    k.body.appendChild(h('p', 'ins-caption', `Idle ${fmtMin(t.idleSec / 60)} · On listed sites ${fmtMin(t.distractSec / 60)} · Away from the page ${fmtMin(t.awaySec / 60)}`));
-    Charts.table(k.tableEl, [{ label: 'Day' }, { label: 'In the zone' }], data.map((d) => [d.label, d.value == null ? '—' : Math.round(d.value) + ' %']));
+    Charts.table(k.tableEl, [{ label: 'Day' }, { label: 'In the zone' }, { label: 'Drifted' }, { label: 'Not checked' }, { label: 'Share in the zone' }],
+      c.drift.days.map((d, i) => [data[i].label, fmtMin(d.zoneSec / 60), fmtMin(d.driftSec / 60), fmtMin(d.uncheckedSec / 60), d.focusRatio == null ? '—' : pct(d.focusRatio)]));
     return k.el;
   }
 

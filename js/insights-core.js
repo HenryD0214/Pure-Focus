@@ -34,6 +34,7 @@ const InsightsCore = (() => {
     // effects (factors + in-app methods)
     EFFECT_DAYS: 90, EFFECT_MIN_EACH: 5, EFFECT_MIN_DIFF: 0.5, T_CLEAR: 2.0, T_HINT: 1.2,
     // guard
+    ZONE_MIN_CHECKED: 0.5,
     NUDGE_MIN_ELAPSED: 60, NUDGE_MIN_REMAINING: 60, NUDGE_MAX: 2, NUDGE_GAP: 300, RETURN_WINDOW: 60,
     SWITCH_MIN_SEC: 5,  /* platform-side debounce: a web hidden/blur episode counts as a switch once it lasts 5 s */ TOP_N: 3,
   });
@@ -68,6 +69,24 @@ const InsightsCore = (() => {
     if (a.length < 2) return 0;
     const m = mean(a);
     return a.reduce((s, x) => s + (x - m) * (x - m), 0) / (a.length - 1);
+  }
+
+  /* ── time in the zone ──
+     A Guard record splits the session into: drifted (idle or on a listed site), away (off the page
+     and nobody said what for, so nothing is known about it) and the rest, which is in the zone.
+     Away time is never guessed: it is left out of the share and shown as "not checked". */
+  const sec0 = (x) => Math.max(0, Number(x) || 0);
+  function zoneParts(d) {
+    const active = sec0(d && d.activeSec);
+    const unchecked = Math.min(active, sec0(d && d.awaySec));
+    const checked = active - unchecked;
+    const drifted = Math.min(checked, sec0(d && d.idleSec) + sec0(d && d.distractSec));
+    return { active, unchecked, checked, drifted, zone: checked - drifted };
+  }
+  /* Share in the zone, or null when less than half of the time was checked (too little to judge by). */
+  function zoneRatio(d) {
+    const p = zoneParts(d);
+    return p.checked > 0 && p.checked >= p.active * C.ZONE_MIN_CHECKED ? r3(p.zone / p.checked) : null;
   }
 
   // ── per-session derivation (identical qualification to the engine) ──
@@ -115,7 +134,7 @@ const InsightsCore = (() => {
       checkedIn: Array.isArray(s.factors),
       planned: s.planned == null ? null : !!s.planned,
       drift: dr,
-      focusRatio: dr && Number.isFinite(Number(dr.focusRatio)) ? Number(dr.focusRatio) : null,
+      focusRatio: dr ? zoneRatio(dr) : null,
       blocker: dr && Array.isArray(dr.signals) ? dr.signals.indexOf('block') >= 0 : null,
     };
   }
@@ -420,10 +439,17 @@ const InsightsCore = (() => {
         cur.sec += Math.max(0, Number(t.sec) || 0); top.set(t.key, cur);
       }
     }
-    const ratio = (o) => (o.activeSec > 0 ? r3(Math.max(0, 1 - (o.idleSec + o.distractSec) / o.activeSec)) : null);
-    const days = [...perDay.values()].sort((a, b) => (a.key < b.key ? -1 : 1)).map((o) => Object.assign(o, { focusRatio: ratio(o) }));
+    // Seconds are added up session by session, so one odd record can't eat into another's time.
+    const zone = (o, list) => {
+      const z = { zoneSec: 0, checkedSec: 0, driftSec: 0, uncheckedSec: 0 };
+      for (const d of list) { const p = zoneParts(d.drift); z.zoneSec += p.zone; z.checkedSec += p.checked; z.driftSec += p.drifted; z.uncheckedSec += p.unchecked; }
+      const all = z.checkedSec + z.uncheckedSec;
+      z.focusRatio = z.checkedSec > 0 && z.checkedSec >= all * C.ZONE_MIN_CHECKED ? r3(z.zoneSec / z.checkedSec) : null;
+      return Object.assign(o, z);
+    };
+    const days = [...perDay.values()].sort((a, b) => (a.key < b.key ? -1 : 1)).map((o) => zone(o, g.filter((d) => d.key === o.key)));
     return { sessions: ds.length, guarded: g.length, coverage: ds.length ? r3(g.length / ds.length) : null,
-      totals: Object.assign(tot, { focusRatio: ratio(tot) }), days,
+      totals: zone(tot, g), days,
       top: [...top.values()].sort((a, b) => b.sec - a.sec || (a.key < b.key ? -1 : 1)).slice(0, 5) };
   }
 
@@ -605,18 +631,32 @@ const InsightsCore = (() => {
                 remaining: seconds left, idleSec: seconds since last input or null (unknown), locked: bool,
                 distractKey: key of the guard-list item in front or null, distractName,
                 away: bool (web only: page hidden/blurred, destination unknown), switched: bool (a front change happened) }
-     s = settings subset { guardIdleSeconds, guardNudge, guardNudgeAfter, guardAutoPause, guardAutoPauseAfter } */
+     s = settings subset { guardIdleSeconds, guardNudge, guardNudgeAfter, guardAutoPause, guardAutoPauseAfter, guardAway }
+     A stretch off task (idle on the page, or away from it) is a gap. Once one of guardIdleSeconds or more ends,
+     guardStep returns 'return' and the stretch waits in acc.ask until the person says what it was (guardAnswer).
+     Unanswered, idle time counts as drifting and away time stays unchecked. */
   function guardInit(signals) {
     return { v: 1, signals: (signals || []).slice().sort(), activeSec: 0, idleSec: 0, distractSec: 0, awaySec: 0,
       switchCount: 0, distractCount: 0, nudges: 0, nudgeReturns: 0, autoPaused: 0, blockedHits: 0, escapes: 0,
       offline: false, topMap: {}, names: {}, run: { kind: 'on', sec: 0 }, lastNudgeAt: null, pendingReturnAt: null,
-      snoozeUntil: null };
+      snoozeUntil: null, gap: null, ask: null };
+  }
+  const gapSec = (g) => (g ? g.idle + g.away : 0);
+  function addGap(acc, kind, sec) { const g = acc.gap || (acc.gap = { idle: 0, away: 0 }); g[kind] += sec; }
+  /* The open gap ends: keep it for the question when it was long enough. True when it was. */
+  function closeGap(acc, minSec) {
+    const g = acc.gap;
+    acc.gap = null;
+    if (!g || gapSec(g) < minSec) return false;
+    const a = acc.ask || { idle: 0, away: 0 };
+    acc.ask = { idle: a.idle + g.idle, away: a.away + g.away };
+    return true;
   }
   function classify(acc, x, s) {
     if (x.locked && !acc.offline) return 'idle';
     if (x.distractKey) return 'distract';
     if (x.idleSec != null && x.idleSec >= s.guardIdleSeconds && !acc.offline) return 'idle';
-    if (x.away) return 'away';
+    if (x.away) return acc.offline || s.guardAway === 'work' ? 'on' : 'away';
     return 'on';
   }
   function guardStep(acc, x, s) {
@@ -630,8 +670,16 @@ const InsightsCore = (() => {
     else if (kind === 'away') acc.awaySec += dt;
     if (x.switched) acc.switchCount++;
     const prevRun = acc.run;
-    if (prevRun.kind === kind) acc.run = { kind, sec: prevRun.sec + dt };
+    if (prevRun.kind === kind) acc.run = Object.assign({}, prevRun, { sec: prevRun.sec + dt });
     else { acc.run = { kind, sec: dt }; if (kind === 'distract') acc.distractCount++; }
+    if (kind === 'idle' || kind === 'away') addGap(acc, kind, dt);
+    if (kind === 'idle' && (prevRun.kind === 'on' || prevRun.kind === 'away') && x.idleSec != null) {
+      // Nothing has happened since the last input, so the wait before "idle" was idle time too.
+      const grace = Math.min(prevRun.sec, Math.max(0, x.idleSec - dt), acc.activeSec - dt);
+      acc.idleSec += grace; acc.run.grace = grace; addGap(acc, 'idle', grace);
+      if (prevRun.kind === 'away') { const a = Math.min(grace, acc.awaySec); acc.awaySec -= a; acc.gap.away = Math.max(0, acc.gap.away - a); }
+    }
+    if (kind === 'on' && acc.gap && closeGap(acc, s.guardIdleSeconds)) actions.push('return');
     // a nudge "worked" if the person is back on task within RETURN_WINDOW seconds
     if (acc.pendingReturnAt != null) {
       if (kind === 'on' && x.t - acc.pendingReturnAt <= C.RETURN_WINDOW) { acc.nudgeReturns++; acc.pendingReturnAt = null; }
@@ -641,19 +689,58 @@ const InsightsCore = (() => {
     const snoozed = acc.snoozeUntil != null && x.t < acc.snoozeUntil;
     const eligible = s.guardNudge && !snoozed && x.t >= C.NUDGE_MIN_ELAPSED && x.remaining >= C.NUDGE_MIN_REMAINING &&
       acc.nudges < C.NUDGE_MAX && (acc.lastNudgeAt == null || x.t - acc.lastNudgeAt >= C.NUDGE_GAP);
-    if ((kind === 'distract' || kind === 'idle') && eligible && crossed(s.guardNudgeAfter)) {
+    const nudgeAt = kind === 'away' ? s.guardIdleSeconds + s.guardNudgeAfter : s.guardNudgeAfter;   // "idle" starts after its own wait
+    if (kind !== 'on' && eligible && crossed(nudgeAt)) {
       acc.nudges++; acc.lastNudgeAt = x.t; acc.pendingReturnAt = x.t; actions.push('nudge:' + kind);
     }
     if (kind === 'idle' && s.guardAutoPause && crossed(s.guardAutoPauseAfter)) {
       const rewind = Math.min(acc.activeSec, acc.run.sec + s.guardIdleSeconds);
-      acc.activeSec -= rewind; acc.idleSec = Math.max(0, acc.idleSec - acc.run.sec); acc.autoPaused++;
+      acc.activeSec -= rewind; acc.idleSec = Math.max(0, acc.idleSec - acc.run.sec - (acc.run.grace || 0)); acc.autoPaused++;
+      acc.gap = null;                                            // that time is off the clock, so there is nothing to ask
       acc.run = { kind: 'on', sec: 0 };
       actions.push('autoPause:' + rewind);
     }
     return { acc, actions, kind };
   }
-  /* User responses to a nudge card: 'back' | 'offline' (On paper) | 'snooze' (Need 5 min) | 'pause' */
+  /* What a stretch off task was: working → in the zone; not → drifted. d is an accumulator or a saved record. */
+  function guardAnswer(d, ask, working) {
+    const idle = Math.min(sec0(ask && ask.idle), sec0(d.idleSec)), away = Math.min(sec0(ask && ask.away), sec0(d.awaySec));
+    d.awaySec = sec0(d.awaySec) - away;
+    d.idleSec = sec0(d.idleSec) + (working ? -idle : away);
+    return d;
+  }
+  /* Everything still unanswered, with the open gap; null when it is too short to ask about. */
+  function guardPending(acc, minSec) {
+    closeGap(acc, minSec);
+    return gapSec(acc.ask) >= minSec ? acc.ask : null;
+  }
+  /* Make the record cover exactly `sec` seconds, the length of the session. Time nobody saw (a sleeping
+     laptop, a closed tab, a frozen phone page) is unchecked; anything past the end of the timer comes off. */
+  function guardFit(acc, sec, s) {
+    let d = sec - acc.activeSec;
+    if (d > 0) {
+      acc.activeSec += d;
+      if (d > 2 && !acc.offline && s.guardAway !== 'work') { acc.awaySec += d; addGap(acc, 'away', d); }
+    } else if (d < 0) {
+      d = -d;
+      acc.activeSec = Math.max(0, acc.activeSec - d);
+      const kind = acc.run.kind === 'away' ? 'away' : acc.run.kind === 'idle' ? 'idle' : null;
+      if (kind) {
+        const cut = Math.min(d, acc[kind + 'Sec']);
+        acc[kind + 'Sec'] -= cut;
+        if (acc.gap) acc.gap[kind] = Math.max(0, acc.gap[kind] - cut);
+      }
+    }
+    return acc;
+  }
+  /* User responses to a check-in: 'work' (I was working) | 'drift' (I drifted) | 'offline' (working elsewhere
+     for the rest of the session) | 'back' | 'snooze' (Need 5 min) | 'pause' */
   function guardRespond(acc, response, t) {
+    if (response === 'work' || response === 'drift' || response === 'offline') {
+      closeGap(acc, 0);
+      if (acc.ask) guardAnswer(acc, acc.ask, response !== 'drift');
+      acc.ask = null;
+    }
     if (response === 'offline') acc.offline = true;
     if (response === 'snooze') acc.snoozeUntil = t + 300;      // escapes count only block-page passes
     acc.run = { kind: acc.run.kind, sec: 0 };
@@ -668,11 +755,12 @@ const InsightsCore = (() => {
       awaySec: R(acc.awaySec), switchCount: acc.switchCount, distractCount: acc.distractCount, nudges: acc.nudges,
       nudgeReturns: acc.nudgeReturns, autoPaused: acc.autoPaused, blockedHits: acc.blockedHits, escapes: acc.escapes,
       offline: acc.offline, top,
-      focusRatio: r3(Math.max(0, 1 - (R(acc.idleSec) + R(acc.distractSec)) / Math.max(1, active))) };
+      focusRatio: zoneRatio(acc) };
   }
 
   return { C, FACTORS, DIMENSIONS, derive, prepare, quality, bestWindows, startLatency, headStart, estimateAccuracy,
     breakCompliance, deepWork, driftSummary, compareRatings, factorEffects, methodEffects, planAdherence, planningLead,
     planBySource, topEffect, worstEffect, inferredRating, byCourse,
-    courseKey, sourceKey, guardInit, guardStep, guardRespond, guardSnapshot };
+    courseKey, sourceKey, zoneParts, zoneRatio,
+    guardInit, guardStep, guardAnswer, guardPending, guardFit, guardRespond, guardSnapshot };
 })();

@@ -151,6 +151,7 @@ const Store = (() => {
     guardNotify: false,
     guardAutoPause: false,
     guardAutoPauseAfter: 300,
+    guardAway: 'ask',         // time off the page: 'ask' | 'drift' | 'work'
     guardList: [],
     blockEnabled: false,
     blockPasses: 3,
@@ -340,6 +341,7 @@ const Store = (() => {
     guardIdleSeconds: (v) => oneOf(Number(v), [60, 120, 180, 300], 120),
     guardNudgeAfter: (v) => oneOf(Number(v), [60, 120, 180, 300], 120),
     guardAutoPauseAfter: (v) => oneOf(Number(v), [180, 300, 600], 300),
+    guardAway: (v) => oneOf(v, ['ask', 'drift', 'work'], 'ask'),
     guardList: normalizeGuardList,
     blockPasses: (v) => intIn(v, 0, 5, 3),
     factorsPrompt: (v) => oneOf(v, ['every', 'daily', 'off'], 'every'),
@@ -451,7 +453,7 @@ const Store = (() => {
     const n = (v) => (Number.isFinite(Number(v)) ? Math.max(0, Math.round(Number(v))) : 0);
     const top = Array.isArray(d.top) ? d.top.filter((x) => isObj(x) && typeof x.key === 'string')
       .map((x) => ({ key: x.key, name: typeof x.name === 'string' ? x.name : x.key, sec: n(x.sec) })).slice(0, 3) : [];
-    const ratio = Number(d.focusRatio);
+    const ratio = d.focusRatio == null ? NaN : Number(d.focusRatio);   // null: too little of it was checked to say
     return {
       ...d,
       v: 1,
@@ -460,7 +462,7 @@ const Store = (() => {
       switchCount: n(d.switchCount), distractCount: n(d.distractCount), nudges: n(d.nudges), nudgeReturns: n(d.nudgeReturns),
       autoPaused: n(d.autoPaused), blockedHits: n(d.blockedHits), escapes: n(d.escapes), offline: !!d.offline,
       top,
-      focusRatio: Number.isFinite(ratio) ? Math.min(1, Math.max(0, Math.round(ratio * 1000) / 1000)) : 0,
+      focusRatio: Number.isFinite(ratio) ? Math.min(1, Math.max(0, Math.round(ratio * 1000) / 1000)) : null,
     };
   }
 
@@ -1019,6 +1021,15 @@ const Store = (() => {
     return true;
   }
 
+  /* setSessionDrift(id, drift) — Focus Guard's totals, after the person says what their time away was. */
+  function setSessionDrift(id, drift) {
+    const s = state.sessions.find((x) => sameID(x.id, id));
+    if (!s) return false;
+    s.drift = normalizeDrift(drift);
+    commit('sessions');
+    return true;
+  }
+
   /* updateSessionLocations(id, locations) — where this session happened. Several
      places are allowed; `location` mirrors the first for older readers. */
   function updateSessionLocations(id, locations) {
@@ -1481,7 +1492,7 @@ const Store = (() => {
     setActiveTask, incrementPomodoro, toggleSubtask, reorderTasks,
     templates, addTemplate, deleteTemplate,
     categories, addCategory, locations, categoryColor,
-    sessions, logSession, rateSession, setSessionFactors, updateSessionLocations, repairSessionData,
+    sessions, logSession, rateSession, setSessionFactors, setSessionDrift, updateSessionLocations, repairSessionData,
     settings, setSetting, theme,
     blocks, setBlocks, calendar, updateCalendar, courses, upsertCourse, removeCourse,
     bulk, migrate, migrations, cloudSnapshot, cloudGet, applyCloud, cloudDedupe, mergeFrom,

@@ -8,8 +8,10 @@
    session, and Guard is off for every install.
 
    Web signals (v2-guard §3.3): page-level input (no input while the page is
-   visible and focused), Page Visibility + window blur ("away", which is NOT
-   drift: the student may be writing in Google Docs), and — P1 — the Idle
+   visible and focused), Page Visibility + window blur ("away": the student may be
+   writing in Google Docs or scrolling, and the page can't tell, so it asks when they
+   come back and again when the session ends; settings.guardAway can skip the question)
+   and — P1 — the Idle
    Detection API and the "Pure Focus Blocker" extension.
 
    Public API (v2-guard §8.2; SPEC-V2 §4.8):
@@ -17,7 +19,7 @@
      Guard.onTimer({type, runID}) 'start' | 'pause' | 'resume' | 'stop' | 'log' | 'discard'
      Guard.snapshot()             → DriftStats | null   (v2-guard §2.3)
      Guard.liveRatio()            → 0…1 | null (this session so far)
-     Guard.respond(kind)          'back' | 'offline' | 'snooze' | 'pause'
+     Guard.respond(kind)          'work' | 'drift' | 'back' | 'offline' | 'snooze' | 'pause'
      Guard.blocker                {present, version, state}
      Guard.sendFocus() · Guard.sendStop()
      Guard.titleCue()             → "• Still with it? · 14:02" while a check-in is up, else null
@@ -28,8 +30,9 @@ const Guard = (() => {
 
   const RUN_KEY = 'purefocus.running.guard';   // {runID, acc, savedAt}; restored with the timer
   const SAVE_EVERY_MS = 5000;
-  const GAP_SKIP_SEC = 900;                     // a laptop asleep with the tab open: not classified
+  const GAP_SKIP_SEC = 4 * 3600;                // longer than any session: not classified (guardFit squares the total)
   const NUDGE_HIDE_MS = 20000;
+  const RETURN_HIDE_MS = 60000;                 // the question when you come back; unanswered, it returns at the end
   const IDLE_TITLES = ['Still with it?', 'Quick check-in', 'Drifted for a moment?'];
   const DISTRACT_TITLES = ['Still with it?', 'Quick check-in', 'Back to it?'];
 
@@ -74,7 +77,8 @@ const Guard = (() => {
 
   function reducerSettings(s) {
     return { guardIdleSeconds: s.guardIdleSeconds, guardNudge: !!s.guardNudge, guardNudgeAfter: s.guardNudgeAfter,
-      guardAutoPause: !!(s.guardAutoPause && s.guardIdle), guardAutoPauseAfter: s.guardAutoPauseAfter };
+      guardAutoPause: !!(s.guardAutoPause && s.guardIdle), guardAutoPauseAfter: s.guardAutoPauseAfter,
+      guardAway: s.guardAway };
   }
 
   function idleAPIActive() { return sysIdle.active; }
@@ -96,6 +100,7 @@ const Guard = (() => {
     if (s.guardIdle) {
       if (idleAPIActive()) idleSec = sysIdleSince != null && at >= sysIdleSince ? (at - sysIdleSince) / 1000 : 0;
       else if (!away) idleSec = Math.max(0, (at - lastInputAt) / 1000);
+      else if (s.guardAway === 'drift' && awaySince != null) idleSec = Math.max(0, (at - awaySince) / 1000);
     }
     let switched = false;
     if (away && awaySince != null && !awayCounted && at - awaySince >= IC().C.SWITCH_MIN_SEC * 1000) {
@@ -110,14 +115,14 @@ const Guard = (() => {
   /* Classifies the time since the last tick. Throttled hidden tabs tick late, so a
      long gap is fed as one-second samples with the state held since then (state
      changes flush a tick first, so "held" is exact); gaps over 900 s are skipped. */
-  function tick() {
+  function tick(final) {
     if (!sampling || !acc) return;
     const now = env.now();
     const dt = (now - lastTickAt) / 1000;
     lastTickAt = now;
     if (!(dt > 0) || dt > GAP_SKIP_SEC) return;
     const st = env.timer();
-    if (st.mode !== 'focus' || !st.running) return;
+    if (st.mode !== 'focus' || (!st.running && final !== true)) return;   // a pause still classifies the seconds before it
     const s = settings();
     const rs = reducerSettings(s);
     const n = dt > 1.5 ? Math.floor(dt) : 1;
@@ -130,7 +135,8 @@ const Guard = (() => {
       x.dt = step;
       const r = IC().guardStep(acc, x, rs);
       for (const a of r.actions) {
-        if (a.startsWith('nudge:')) showNudge(a.slice(6));
+        if (a === 'return') showReturn();
+        else if (a.startsWith('nudge:')) showNudge(a.slice(6));
         else if (a.startsWith('autoPause:')) { autoPause(Number(a.slice(10)) || 0); return; }
       }
     }
@@ -155,7 +161,7 @@ const Guard = (() => {
 
   function stopSampling() {
     if (!sampling) return;
-    safe(tick, 'final tick');               // classify up to this moment
+    safe(() => tick(true), 'final tick');               // classify up to this moment
     stopSamplingQuiet();
     persist();
   }
@@ -209,6 +215,7 @@ const Guard = (() => {
 
   function newAcc(runID) {
     acc = IC().guardInit(activeSignals());
+    acc.t0 = env.timer().activeElapsed || 0;   // Guard may be switched on part-way through
     accRunID = runID || null;
   }
 
@@ -261,6 +268,7 @@ const Guard = (() => {
     const m = mode || env.timer().mode;
     switch (type) {
       case 'start':
+        if (m === 'focus') closeEndAsk();
         clearZoneStat();
         hideNudge();
         if (acc && accRunID !== runID) discard();
@@ -279,16 +287,19 @@ const Guard = (() => {
         stopSampling();
         if (nudge && nudge.kind !== 'autoPause') hideNudge();
         break;
-      case 'log':
+      case 'log': {
         if (m !== 'focus') break;
+        const left = acc ? IC().guardPending(acc, settings().guardIdleSeconds) : null;
         acc = null;
         accRunID = null;
         clearSaved();
         hideNudge();
         renderZoneStat(session);
+        if (left && session) safe(() => showEndAsk(session, left), 'end question');
         // The optional check-in belongs to the session, not to whether it was rated.
         safe(() => maybeCheckIn(session && session.id), 'check-in');
         break;
+      }
       case 'discard':
         if (m === 'focus' || acc) discard();
         break;
@@ -375,7 +386,7 @@ const Guard = (() => {
     close.setAttribute('aria-label', 'Dismiss');
     close.title = 'Dismiss';
     close.appendChild(svg('0 0 12 12', [{ d: 'M3 3l6 6M9 3 3 9', ...STROKE }]));
-    close.addEventListener('click', () => (kind === 'autoPause' ? hideNudge() : respond('back')));
+    close.addEventListener('click', () => (kind === 'autoPause' || isGap(kind) ? hideNudge() : respond('back')));
     head.appendChild(close);
     el.appendChild(head);
     el.appendChild(h('p', 'nudge-body', body));
@@ -389,18 +400,90 @@ const Guard = (() => {
     if (!acc) return;
     const i = Math.max(0, acc.nudges - 1) % 3;
     const title = (kind === 'distract' ? DISTRACT_TITLES : IDLE_TITLES)[i];
-    const why = kind === 'distract' ? 'You’ve been on a site from your list.' : 'No activity on this page for a few minutes.';
-    const body = why + ' ' + minutesLeft() + ' min left in this session.';
+    const body = kind === 'distract' ? 'You’ve been on a site from your list. ' + minutesLeft() + ' min left in this session.' : gapText();
     const buttons = kind === 'distract'
       ? [nudgeButton('Back to focus', true, () => { respond('back'); try { App.showView('focus'); } catch (_) {} }),
         nudgeButton('Need 5 min', false, () => respond('snooze')),
         nudgeButton('Pause timer', false, () => respond('pause'))]
-      : [nudgeButton("I'm back", true, () => respond('back')),
-        nudgeButton('Working on paper', false, () => respond('offline'), 'I’m working away from the screen — don’t check in again this session'),
-        nudgeButton('Pause timer', false, () => respond('pause'))];
+      : gapButtons();
     mountNudge({ kind, title, el: buildNudge(kind, title, body, buttons) });
     chime();
-    if (env.hidden() || !env.focused()) setTitleCue();
+    if (env.hidden() || !env.focused()) { setTitleCue(); notifyAway(title, body); }
+  }
+
+  // ── the question: what was that time? ──
+
+  const isGap = (kind) => kind === 'idle' || kind === 'away' || kind === 'return';
+  function gapSeconds() {
+    const sum = (g) => (g ? g.idle + g.away : 0);
+    return acc ? sum(acc.ask) + sum(acc.gap) : 0;
+  }
+  function gapText() {
+    const n = Math.max(1, Math.round(gapSeconds() / 60));
+    const off = away || (acc && ((acc.ask && acc.ask.away) || (acc.gap && acc.gap.away)));
+    return (off ? `You’ve been off this page for ${n} min.` : `No activity here for ${n} min.`) + ' Were you working on your task?';
+  }
+  function gapButtons() {
+    return [nudgeButton('I was working', true, () => respond('work'), 'Counts that time as in the zone'),
+      nudgeButton('I drifted', false, () => respond('drift'), 'Leaves that time out of your time in the zone'),
+      nudgeButton('Working elsewhere', false, () => respond('offline'), 'I’m working in another tab, app or on paper. Count it, and don’t ask again this session')];
+  }
+
+  /* Back after a stretch off task. A check-in already on screen only gets its text updated: replacing it
+     could swallow the click that is landing on it. */
+  function showReturn() {
+    if (!acc || !acc.ask) return;
+    if (nudge && isGap(nudge.kind)) {
+      const b = nudge.el.querySelector('.nudge-body');
+      if (b) b.textContent = gapText();
+      nudge.kind = 'return';
+      armNudgeHide();
+      return;
+    }
+    mountNudge({ kind: 'return', title: 'Welcome back', el: buildNudge('return', 'Welcome back', gapText(), gapButtons()) });
+  }
+
+  /* A system notification for a check-in, when the student turned them on and the browser allows it. */
+  function notifyAway(title, body) {
+    safe(() => {
+      if (!settings().guardNotify || typeof Notification === 'undefined' || Notification.permission !== 'granted') return;
+      const n = new Notification(title, { body, tag: 'purefocus-guard', silent: true });
+      n.onclick = () => { try { window.focus(); } catch (_) {} n.close(); };
+    }, 'notification');
+  }
+
+  /* The session ended with time nobody accounted for: ask once more, beside the rating. */
+  let endAsk = null;           // {el, id, ask}
+  function closeEndAsk() {
+    if (!endAsk) return;
+    const e = endAsk;
+    endAsk = null;
+    e.el.remove();
+    safe(() => Timer.render(), 'render');
+  }
+  function showEndAsk(session, ask) {
+    closeEndAsk();
+    const root = zoneRoot();
+    if (!root || !session.drift) return;
+    const n = Math.max(1, Math.round((ask.idle + ask.away) / 60));
+    const el = h('div', 'guard-end-ask');
+    el.setAttribute('role', 'group');
+    el.setAttribute('aria-label', 'Time away this session');
+    el.appendChild(h('p', 'guard-end-ask-text', (ask.away ? `You were off this page for ${n} min.` : `There was no activity here for ${n} min.`) + ' Were you working?'));
+    const row = h('div', 'guard-end-ask-row');
+    const answer = (working) => {
+      const d = IC().guardAnswer({ ...session.drift }, ask, working);
+      d.focusRatio = IC().zoneRatio(d);
+      Store.setSessionDrift(session.id, d);
+      renderZoneStat({ drift: d });
+      closeEndAsk();
+    };
+    row.append(nudgeButton('I was working', true, () => answer(true), 'Counts that time as in the zone'),
+      nudgeButton('I drifted', false, () => answer(false), 'Leaves that time out of your time in the zone'));
+    el.appendChild(row);
+    endAsk = { el, id: session.id, ask };
+    root.prepend(el);
+    safe(() => Timer.render(), 'render');
   }
 
   function mountNudge(n) {
@@ -417,7 +500,7 @@ const Guard = (() => {
   function armNudgeHide() {
     if (!nudge) return;
     clearTimeout(nudge.hideTimer);
-    nudge.hideTimer = setTimeout(() => hideNudge(), NUDGE_HIDE_MS);
+    nudge.hideTimer = setTimeout(() => hideNudge(), nudge.kind === 'return' ? RETURN_HIDE_MS : NUDGE_HIDE_MS);
   }
 
   function hideNudge(instant) {
@@ -434,7 +517,7 @@ const Guard = (() => {
 
   function onNudgeKey(e) {
     if (e.key !== 'Escape' || !nudge) return;
-    if (nudge.kind === 'autoPause') hideNudge();
+    if (nudge.kind === 'autoPause' || isGap(nudge.kind)) hideNudge();
     else respond('back');
   }
 
@@ -447,12 +530,13 @@ const Guard = (() => {
     }, 'chime');
   }
 
-  /* respond('back' | 'offline' | 'snooze' | 'pause') — the check-in's answers. */
+  /* respond('work' | 'drift' | 'back' | 'offline' | 'snooze' | 'pause') — the check-in's answers. */
   function respond(kind) {
+    safe(tick, 'flush');                    // the time up to this answer belongs to it
     const t = env.timer().activeElapsed || 0;
-    if (acc && ['back', 'offline', 'snooze', 'pause'].includes(kind)) IC().guardRespond(acc, kind, t);
+    if (acc && ['work', 'drift', 'back', 'offline', 'snooze', 'pause'].includes(kind)) IC().guardRespond(acc, kind, t);
     hideNudge();
-    if (kind === 'offline') safe(() => App.toast('Got it. Idle check-ins are off for this session.'), 'toast');
+    if (kind === 'offline') safe(() => App.toast('Got it. That counts as work, and there are no more check-ins this session.'), 'toast');
     if (kind === 'pause') safe(() => Timer.pause(), 'pause');
     persist();
   }
@@ -643,8 +727,8 @@ const Guard = (() => {
   function nudgeSummary(s) {
     if (!s.guardNudge && !s.guardAutoPause) return 'Off — no check-ins';
     const parts = [];
-    if (s.guardNudge) parts.push('After ' + Math.round((s.guardIdleSeconds + s.guardNudgeAfter) / 60) + ' min with no activity here');
-    if (s.guardAutoPause) parts.push('pauses if you leave');
+    if (s.guardNudge) parts.push('After ' + Math.round((s.guardIdleSeconds + s.guardNudgeAfter) / 60) + ' min idle or off this page');
+    if (s.guardAutoPause) parts.push('pauses if you go quiet');
     return parts.join(' · ');
   }
 
@@ -659,8 +743,8 @@ const Guard = (() => {
     box.appendChild(h('p', 'gp-caption', 'Helps you stay on task while a focus session runs:'));
     const ul = h('ul', 'gp-points');
     for (const line of [
-      'If this page sees no activity for a few minutes, it asks “Still with it?”',
-      'It can pause the timer while you’re away, so away time doesn’t count.',
+      'If you leave this page or go quiet for a few minutes, it asks if you were working.',
+      'Your answer keeps your time in the zone accurate.',
       'Site blocking is coming soon.',
     ]) ul.appendChild(h('li', null, line));
     box.appendChild(ul);
@@ -793,7 +877,7 @@ const Guard = (() => {
     heroIcon.appendChild(svg('0 0 24 24', CHIP_ICONS.on));
     const heroText = h('div', 'pref-text');
     heroText.append(h('span', 'guard-hero-title', 'Focus Guard'),
-      h('span', 'pref-hint', 'While a focus session runs, it gently checks in if you stop using this page and can pause the timer. Site blocking is coming soon. Off the rest of the time.'));
+      h('span', 'pref-hint', 'While a focus session runs, it notices when you leave this page or go quiet, and asks if you were working. Site blocking is coming soon. Off the rest of the time.'));
     hero.append(heroIcon, heroText, heroSw.el);
     card.appendChild(hero);
     syncs.push(() => { heroSw.input.checked = !!settings().guardEnabled; });
@@ -809,11 +893,34 @@ const Guard = (() => {
     syncs.push(() => {
       const s = settings();
       nudgeSw.input.checked = !!s.guardNudge;
-      r2.hint.textContent = 'After ' + Math.round((s.guardIdleSeconds + s.guardNudgeAfter) / 60) + ' min with no activity on this page · at most 2 per session';
+      r2.hint.textContent = 'After ' + Math.round((s.guardIdleSeconds + s.guardNudgeAfter) / 60) + ' min idle or off this page · at most 2 per session';
     });
 
-    const apSw = switchInput(s0.guardAutoPause, "Pause the timer if I'm away", (on) => Store.setSetting('guardAutoPause', on));
-    inner.appendChild(prefRow("Pause the timer if I'm away", "Away minutes won't count toward the session.", apSw.el).row);
+    const segAway = segmented('When I leave this page', [['ask', 'Ask me'], ['drift', 'Drifting'], ['work', 'Working']],
+      () => settings().guardAway, (v) => Store.setSetting('guardAway', v));
+    const rAway = prefRow('When I leave this page', '', segAway.el);
+    rAway.row.id = 'gs-away';
+    inner.appendChild(rAway.row);
+    const AWAY_HINT = { ask: 'Asks when you come back, so only real work counts as in the zone',
+      drift: 'Time away counts as drifting. Best if you work on paper beside this page', work: 'Time away counts as work. Best if you always study in other tabs or apps' };
+    syncs.push(() => { segAway.sync(); rAway.hint.textContent = AWAY_HINT[settings().guardAway]; });
+
+    const canNotify = typeof Notification !== 'undefined';
+    const noteSw = switchInput(false, 'Show check-ins as notifications', (on) => {
+      if (!on || !canNotify || Notification.permission === 'granted') { Store.setSetting('guardNotify', on && canNotify); return; }
+      Promise.resolve(Notification.requestPermission()).then((p) => { Store.setSetting('guardNotify', p === 'granted'); });
+    });
+    const rNote = prefRow('Show check-ins as notifications', '', noteSw.el);
+    inner.appendChild(rNote.row);
+    syncs.push(() => {
+      const denied = canNotify && Notification.permission === 'denied';
+      noteSw.input.checked = canNotify && !!settings().guardNotify && Notification.permission === 'granted';
+      noteSw.input.disabled = !canNotify || denied;
+      rNote.hint.textContent = !canNotify ? 'This browser can’t show them' : denied ? 'Your browser is blocking notifications for this site' : 'So you see them while you’re in another tab or app';
+    });
+
+    const apSw = switchInput(s0.guardAutoPause, "Pause the timer if I go quiet", (on) => Store.setSetting('guardAutoPause', on));
+    inner.appendChild(prefRow("Pause the timer if I go quiet", "Those minutes won't count toward the session.", apSw.el).row);
     syncs.push(() => { apSw.input.checked = !!settings().guardAutoPause; });
 
     const blkSw = switchInput(false, 'Block listed sites during focus', () => {});
@@ -852,10 +959,10 @@ const Guard = (() => {
     const segAfter = segmented('Then check in after', MIN4, () => settings().guardNudgeAfter, (v) => Store.setSetting('guardNudgeAfter', v));
     const segIdle = segmented('Count me idle after', MIN4, () => settings().guardIdleSeconds, (v) => Store.setSetting('guardIdleSeconds', v));
     mb.appendChild(prefRow('Count me idle after', 'With no key press, click or scroll on this page', segIdle.el).row);
-    mb.appendChild(prefRow('Then check in after', 'More minutes of being idle', segAfter.el).row);
+    mb.appendChild(prefRow('Then check in after', 'More minutes of being idle or off this page', segAfter.el).row);
     const segPause = segmented('Pause after', [[180, '3 min'], [300, '5 min'], [600, '10 min']], () => settings().guardAutoPauseAfter,
       (v) => Store.setSetting('guardAutoPauseAfter', v));
-    mb.appendChild(prefRow('Pause the timer after', 'Of being away, if “Pause the timer if I’m away” is on', segPause.el).row);
+    mb.appendChild(prefRow('Pause the timer after', 'Of being idle, if “Pause the timer if I go quiet” is on', segPause.el).row);
     syncs.push(segAfter.sync, segIdle.sync, segPause.sync);
 
     const chimeSw = switchInput(s0.guardNudgeSound, 'Soft chime', (on) => Store.setSetting('guardNudgeSound', on));
@@ -1528,6 +1635,7 @@ const Guard = (() => {
     Timer.addSessionExtra((ctx) => {
       if (!ctx || ctx.mode !== 'focus' || !acc) return null;
       if (ctx.runID && accRunID && ctx.runID !== accRunID) return null;
+      if (acc.t0 != null && ctx.minutes > 0) IC().guardFit(acc, Math.max(0, ctx.minutes * 60 - acc.t0), settings());
       return { drift: snapshot() };
     });
     document.addEventListener('visibilitychange', onVisibility);
@@ -1556,6 +1664,7 @@ const Guard = (() => {
     setEnv(partial) { env = { ...env, ...(partial || {}) }; },
     resetEnv() { env = { ...realEnv }; },
     tick() { tick(); },
+    endAsk: () => (endAsk ? { id: endAsk.id, ask: endAsk.ask, text: endAsk.el.textContent } : null),
     ticks: () => ticks,
     sampling: () => sampling,
     intervalActive: () => intervalID != null,

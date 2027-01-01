@@ -70,7 +70,7 @@ const CloudRef = (() => {
       // v2-guard: synced settings (guardIdleAPI/guardNotify are device capabilities but still sync preferences)
       'guardEnabled', 'guardIdle', 'guardIdleSeconds', 'guardNudge', 'guardNudgeAfter', 'guardNudgeSound',
       'guardIdleAPI', 'guardNotify',
-      'guardAutoPause', 'guardAutoPauseAfter', 'guardList', 'blockEnabled', 'blockPasses', 'blockDuringBreaks',
+      'guardAutoPause', 'guardAutoPauseAfter', 'guardAway', 'guardList', 'blockEnabled', 'blockPasses', 'blockDuringBreaks',
       'factorsPrompt', 'insightsHidden',
       // v2-ai: synced preferences
       'coachTier', 'coachRealisticDays', 'coachSendEventTitles',

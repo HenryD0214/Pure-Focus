@@ -94,6 +94,11 @@
 }
 .guard-zone-stat svg { width: 12px; height: 12px; flex: none; }
 
+/* ── "were you working?" at the end of a session ── */
+.guard-end-ask { width: 100%; max-width: 420px; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.guard-end-ask-text { margin: 0; font-size: 12.5px; font-weight: 500; line-height: 1.4; text-align: center; color: var(--text-primary); }
+.guard-end-ask-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+
 /* ── focus-factor check-in, inside the rating zone (v2-guard §6.6) ── */
 .factor-checkin { width: 100%; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 8px; animation: pf-fade-in var(--dur-quick, 160ms) ease-out both; }
 .fc-title { margin: 0; font-size: 11px; font-weight: 500; letter-spacing: 0.01em; color: var(--text-secondary); }
