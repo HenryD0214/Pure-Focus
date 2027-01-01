@@ -1599,11 +1599,11 @@ const Guard = (() => {
     const st = Timer.state();
     sentEnd = st.endAt || 0;
     postExt({ type: 'focus', phase: st.mode === 'focus' ? 'focus' : 'break', runID: st.runID || null, endsAt: new Date(Date.now() + Math.max(0, st.remaining || 0) * 1000).toISOString(),
-      list: blockList(), passes: settings().blockPasses, theme: themeColors() });
+      list: blockList(), passes: settings().blockPasses, theme: themeColors(), on: true });
   }
   function sendStop() {
     if (!blocker.present) return;
-    postExt({ type: 'stop', runID: (Timer.state() || {}).runID || null, list: blockList() });   // the list is for its popup
+    postExt({ type: 'stop', runID: (Timer.state() || {}).runID || null, list: blockList(), on: !!(settings().guardEnabled && settings().blockEnabled) });   // for its popup
   }
   function sendBlockerState() {
     if (!blocker.present) return;
@@ -1620,6 +1620,19 @@ const Guard = (() => {
     acc.blockedHits = Math.max(acc.blockedHits || 0, extRunStats.hits || 0);
     acc.escapes = Math.max(acc.escapes || 0, extRunStats.escapes || 0);
   }
+  function turnOnBlocking() {
+    if (!settings().guardEnabled) setEnabled(true);
+    setBlocking(true);
+  }
+  /* Adding the blocker is asking for blocking, so its first visit to this browser turns it on. */
+  const SEEN_KEY = 'purefocus.blocker.seen';
+  function firstVisit() {
+    if (typeof Demo !== 'undefined' && Demo.on()) return;
+    try { if (localStorage.getItem(SEEN_KEY)) return; localStorage.setItem(SEEN_KEY, '1'); } catch (_) { return; }
+    if (settings().guardEnabled && settings().blockEnabled) return;
+    turnOnBlocking();
+    if (typeof App !== 'undefined' && App.toast) App.toast('The blocker is connected and site blocking is on', 'success');
+  }
   function onExtMessage(e) {
     if (e.source !== window || e.origin !== location.origin) return;
     const d = e.data;
@@ -1630,6 +1643,7 @@ const Guard = (() => {
       blocker.version = typeof d.version === 'string' ? d.version.slice(0, 20) : blocker.version;
       if (blocker.state === 'absent') blocker.state = 'idle';
       if (!was) { if (section) safe(section.sync, 'section sync'); if (pop) renderPopover(); if (sheet && sheet.render) sheet.render(); }
+      safe(firstVisit, 'first visit');
       sendBlockerState();
     } else if (d.type === 'state') {
       blocker.state = d.active ? 'active' : 'idle';
@@ -1637,6 +1651,10 @@ const Guard = (() => {
       mergeExtStats();
       renderChip();
       if (pop) renderPopover();
+    } else if (d.type === 'enable') {          // "Turn on blocking" in its popup
+      turnOnBlocking();
+    } else if (d.type === 'list') {
+      openListSheet(null);
     } else if (d.type === 'front') {
       const key = typeof d.key === 'string' && /^(domain|url):[\x21-\x7e]{1,260}$/.test(d.key) ? d.key : null;
       extFront = { key, name: key ? key.replace(/^(domain|url):/, '') : null };

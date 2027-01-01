@@ -3,35 +3,27 @@
 <head>
 <meta charset="utf-8">
 <title>Pure Focus Blocker</title>
-<style>
-  :root { color-scheme: light dark; --fg: #1b1b1d; --muted: #5d5d63; --line: rgba(0,0,0,.1); --chip: rgba(0,0,0,.06); --focus: #E8482B; }
-  @media (prefers-color-scheme: dark) { :root { --fg: #f4f4f5; --muted: #a1a1aa; --line: rgba(255,255,255,.12); --chip: rgba(255,255,255,.08); } body { background: #161618; } }
-  body { width: 320px; margin: 0; padding: 14px 16px; font: 13px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--fg); }
-  .head { display: flex; align-items: center; gap: 10px; }
-  .head svg { width: 28px; height: 28px; flex: none; transform: rotate(-90deg); }
-  .head circle { fill: none; stroke-width: 3; }
-  .status { font-weight: 600; }
-  .row { display: flex; justify-content: space-between; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); }
-  .row:first-of-type { margin-top: 12px; }
-  .muted { color: var(--muted); }
-  .chips { display: flex; flex-wrap: wrap; gap: 4px; padding: 8px 0; border-top: 1px solid var(--line); }
-  .chip { padding: 2px 8px; border-radius: 10px; background: var(--chip); font-size: 12px; }
-  .links { display: flex; flex-direction: column; gap: 6px; padding-top: 10px; border-top: 1px solid var(--line); }
-  a, button.link { color: var(--focus); text-decoration: none; background: none; border: 0; padding: 0; font: inherit; cursor: pointer; text-align: left; }
-  a:hover, button.link:hover { text-decoration: underline; }
-</style>
+<link rel="stylesheet" href="popup.css">
 </head>
-<body>
-  <div class="head">
-    <svg viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="11" stroke="var(--line)"/><circle id="arc" cx="14" cy="14" r="11" stroke="var(--focus)" stroke-linecap="round" stroke-dasharray="0 69.1"/></svg>
-    <div><div class="status" id="status">Checking…</div><div class="muted" id="sub"></div></div>
-  </div>
-  <div class="row" id="passRow" hidden><span>Passes left</span><span class="muted" id="passes"></span></div>
-  <div class="chips" id="chips" aria-label="Your distraction list"></div>
-  <div class="links">
-    <button class="link" id="access" type="button" hidden>Show the focus page on these sites</button>
-    <button class="link" id="edit" type="button">Open Pure Focus</button>
-  </div>
-<script src="popup.js"></script>
+<body class="is-loading">
+  <header>
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="11" stroke-opacity=".28"/><circle cx="16" cy="16" r="11" stroke-linecap="round" stroke-dasharray="52 17.2" transform="rotate(-90 16 16)"/></svg>
+    <span>Pure Focus Blocker</span>
+  </header>
+  <main>
+    <div class="clock" id="clock" hidden>
+      <svg viewBox="0 0 120 120" aria-hidden="true"><circle class="track" cx="60" cy="60" r="54"/><circle class="arc" id="arc" cx="60" cy="60" r="54"/></svg>
+      <span id="time"></span>
+    </div>
+    <h1 id="status"></h1>
+    <p id="sub"></p>
+    <section class="notice" id="access" hidden>
+      <p>Safari needs your OK to close these sites for you.</p>
+      <button type="button" id="allow">Allow on these sites</button>
+    </section>
+    <ul id="list" aria-label="Your distraction list" hidden></ul>
+    <button class="primary" id="go" type="button"></button>
+  </main>
+  <script src="popup.js"></script>
 </body>
 </html>

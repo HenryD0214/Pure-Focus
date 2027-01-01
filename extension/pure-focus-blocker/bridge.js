@@ -16,6 +16,7 @@
     const out = { type: d.type, origin: location.origin };
     if (d.type === 'hello') return out;
     out.runID = str(d.runID, 80);
+    if (typeof d.on === 'boolean') out.on = d.on;
     if (Array.isArray(d.list)) out.list = cleanList(d.list);
     if (d.type === 'focus') {
       out.phase = d.phase === 'break' ? 'break' : 'focus';

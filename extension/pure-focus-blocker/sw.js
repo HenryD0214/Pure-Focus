@@ -81,13 +81,17 @@ async function apply(st, opts) {
   prune(st, now);
   const m = R.merge(st.sources, now);
   const desired = m.active ? R.buildRules(m.entries, st.escapes, now) : [];
-  const installed = await chrome.declarativeNetRequest.getDynamicRules();
-  // Browsers hand rules back with their own key order and defaults, so compare ours with what we last set.
-  const want = JSON.stringify(desired);
-  if (want !== st.ruleKey || installed.length !== desired.length) {
-    await chrome.declarativeNetRequest.updateDynamicRules({ removeRuleIds: installed.map((r) => r.id), addRules: desired });
-    st.ruleKey = want;
-  }
+  // A browser that refuses a rule must not lose the session: open tabs are still moved to the waiting page.
+  try {
+    const installed = await chrome.declarativeNetRequest.getDynamicRules();
+    // Browsers hand rules back with their own key order and defaults, so compare ours with what we last set.
+    const want = JSON.stringify(desired);
+    if (want !== st.ruleKey || installed.length !== desired.length) {
+      await chrome.declarativeNetRequest.updateDynamicRules({ removeRuleIds: installed.map((r) => r.id), addRules: desired });
+      st.ruleKey = want;
+    }
+    st.ruleError = null;
+  } catch (e) { st.ruleError = String(e).slice(0, 300); st.ruleKey = null; }
   if (m.active) chrome.alarms.create('pf-end', { when: Date.parse(m.endsAt) + 500 });
   else chrome.alarms.clear('pf-end');
   // Tabs already open on a listed site: when a session starts, the list grows, or a pass runs out.
@@ -177,10 +181,12 @@ async function fromBridge(d, tab) {
   await update(async (st) => {
     if (!st.webTabs.includes(tab.id)) st.webTabs = st.webTabs.concat(tab.id).slice(-8);
     if (d.origin) st.origin = d.origin;
+    if (typeof d.on === 'boolean') st.on = d.on;
     const cur = st.sources.web;
     if (d.type === 'focus') {
       st.sources.web = { focusing: true, phase: d.phase, endsAt: d.endsAt, runID: d.runID, list: d.list || [], passes: d.passes,
-        theme: d.theme || {}, tabId: tab.id };
+        theme: d.theme || {}, tabId: tab.id,
+        startedAt: cur && cur.focusing && cur.runID === d.runID && cur.startedAt ? cur.startedAt : Date.now() };
     } else if (d.type === 'stop') {
       // A second Pure Focus tab without the timer must not end the first tab's session.
       const mine = !cur || !cur.focusing || cur.tabId === tab.id || !st.webTabs.includes(cur.tabId) || (d.runID && d.runID === cur.runID);
@@ -189,20 +195,23 @@ async function fromBridge(d, tab) {
     await apply(st);
   });
   if (d.type !== 'hello') broadcast();
+  const st = await load();
+  if (st.enable && d.type !== 'hello') { await update((s) => { s.enable = false; }); if (!d.on) tell(st, { type: 'enable' }); }
   reportFront();
   return stateMsg(await load());
 }
-/* Back to the Pure Focus tab, or a new one. */
+/* An open Pure Focus tab's id, or null. */
+async function appTab(st) {
+  for (const id of st.webTabs.slice().reverse()) { try { if (await chrome.tabs.get(id)) return id; } catch (_) {} }
+  return null;
+}
+/* Back to the Pure Focus tab (true), or a new one (false). */
 async function openApp() {
-  const st = await load();
-  for (const id of st.webTabs.slice().reverse()) {
-    try {
-      const t = await chrome.tabs.update(id, { active: true });
-      if (chrome.windows && t) await chrome.windows.update(t.windowId, { focused: true });
-      return;
-    } catch (_) {}
-  }
-  await chrome.tabs.create({ url: APP_URL });
+  const id = await appTab(await load());
+  if (id === null) { await chrome.tabs.create({ url: APP_URL }); return false; }
+  const t = await chrome.tabs.update(id, { active: true });
+  try { if (chrome.windows && t) await chrome.windows.update(t.windowId, { focused: true }); } catch (_) {}
+  return true;
 }
 async function usePass(d) {
   const ok = await update(async (st) => {
@@ -235,9 +244,19 @@ async function handle(m, sender) {
     if (m.type === 'app') { await openApp(); return { ok: true }; }
   }
   if (m.from === 'popup') {
-    if (m.type === 'app') { await openApp(); return { ok: true }; }
+    if (m.type === 'app' || m.type === 'list') {
+      const opened = await openApp();
+      if (m.type === 'list' && opened) tell(await load(), { type: 'list' });
+      return { ok: true };
+    }
+    if (m.type === 'enable') {   // the switch lives in Pure Focus, so ask the page, or the next page that opens
+      if (await appTab(st)) tell(st, { type: 'enable' });
+      else { await update((s) => { s.enable = true; }); await openApp(); }
+      return { ok: true };
+    }
     const saved = R.merge({ web: { focusing: true, endsAt: new Date(now + 1000).toISOString(), list: web ? web.list : [] } }, now);
-    return { active: merged.active, phase, endsAt: merged.endsAt, entries: saved.entries, passesLeft: passesLeft(st, now), origin: st.origin };
+    return { active: merged.active, phase, endsAt: merged.endsAt, entries: saved.entries, passesLeft: passesLeft(st, now), origin: st.origin,
+      on: st.on !== false, startedAt: web && web.startedAt ? web.startedAt : now };
   }
   return null;
 }
