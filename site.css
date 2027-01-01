@@ -295,6 +295,27 @@ h2 { font-size: clamp(28px, 3.4vw, 40px); line-height: 1.14; }
   .app-shot.is-dialog img { border-radius: 18px; }
 }
 
+/* ── focus-fingerprint.html ── */
+.fp-hero { padding-top: 40px; }
+.app-shot.is-mid { max-width: 640px; }
+.app-shot.is-check { max-width: 460px; }
+.app-shot.is-check img { border-radius: 24px; }
+.fp-demo { margin: 24px 0 8px; padding: clamp(20px, 3vw, 34px); border-radius: 28px; background: var(--deep); color: #fff; }
+.fp-week { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 0 36px; }
+.fp-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(90px, 40%) 24px; gap: 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid rgba(255, 255, 255, .13); }
+.prose .fp-row b { display: block; color: #fff; font-size: 15.5px; }
+.fp-row-text span { display: block; font-size: 14px; line-height: 1.35; color: rgba(255, 255, 255, .72); }
+.fp-num { text-align: right; font-weight: 800; font-variant-numeric: tabular-nums; }
+.fp-row .mx-range:focus-visible { outline: 3px solid var(--glow); outline-offset: 2px; border-radius: 6px; }
+.fp-out { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px 28px; margin-top: 28px; }
+.fp-k { display: block; font-size: 14.5px; color: rgba(255, 255, 255, .72); }
+.prose .fp-tile strong { display: block; margin: 4px 0 6px; font-size: clamp(22px, 2.4vw, 28px); line-height: 1.15; letter-spacing: -.02em; color: var(--glow); }
+.fp-sub { display: block; font-size: 14.5px; line-height: 1.4; color: rgba(255, 255, 255, .8); }
+@media (max-width: 760px) {
+  .fp-week, .fp-out { grid-template-columns: 1fr; }
+  .fp-out { gap: 18px; }
+}
+
 /* ── interactive panels ── */
 .tool { margin: 24px 0 30px; padding: 24px; border: 1px solid var(--hairline-strong); border-radius: 16px; background: var(--surface); }
 .tool h3 { margin: 0 0 4px; }
