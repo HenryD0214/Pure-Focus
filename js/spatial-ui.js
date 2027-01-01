@@ -20,7 +20,6 @@ const SpatialMixer = (() => {
 
   const layer = (key) => t.layers.find((l) => l.key === key);
   const playing = () => { const c = Audio.currentTrack(); return !!c && c.id === t.id && Audio.isMusicPlaying(); };
-  const canTurn = (l) => l.type !== 'binaural';
 
   // "Behind you, to the left · far"
   function words(p) {
@@ -45,9 +44,8 @@ const SpatialMixer = (() => {
   const keep = () => { if (ui.keep && !Audio.isSavedCustom(t.id)) ui.keep(); };
 
   function place(key, p) {
-    const l = layer(key);
     keep();
-    Audio.setMixPlace(t, key, canTurn(l) ? p : [p[0], p[1]]);
+    Audio.setMixPlace(t, key, p);
     draw();
   }
 
@@ -171,7 +169,7 @@ const SpatialMixer = (() => {
       n.style.setProperty('--far', String(1 - 0.22 * Spatial.distance(l.pos)));
       r.where.textContent = w;
       r.centre.disabled = mid;
-      if (r.turn) r.turn.setAttribute('aria-pressed', String(!!l.pos[2]));
+      r.turn.setAttribute('aria-pressed', String(!!l.pos[2]));
     }
     dom.stage.classList.toggle('is-many', t.layers.filter((l) => Spatial.isCentre(l.pos)).length > 6);
     dom.all.disabled = t.layers.every((l) => Spatial.isCentre(l.pos));
@@ -211,7 +209,7 @@ const SpatialMixer = (() => {
             : m === 'loading' ? 'Moving the music there…'
               : m === 'long' ? 'This song is too long to move in Safari, so only its loudness changes. Shorter songs and other browsers can.'
                 : m === 'error' ? 'Couldn’t move the music. It plays at you for now.'
-                  : l.type === 'binaural' && !Spatial.isCentre(l.pos) ? 'Each ear keeps its own tone so the beat still works. Moving it changes the balance and loudness.' : '';
+                  : l.type === 'binaural' && !Spatial.isCentre(l.pos) ? (l.pos[2] ? 'It drifts from ear to ear. Each ear keeps its own tone, so the beat still works.' : 'Each ear keeps its own tone so the beat still works. Moving it changes the balance and loudness.') : '';
       const r = dom.rows.get(l.key);
       if (r.note.textContent !== note) r.note.textContent = note;
       r.note.hidden = !note;
@@ -255,20 +253,19 @@ const SpatialMixer = (() => {
     const where = el('span', 'pf-sp-where');
     text.append(el('strong', '', { text: name }), where);
     head.append(Mixer.artOf(l, ui), text);
-    let turn = null;
-    if (canTurn(l)) {
-      turn = el('button', 'pf-sp-act', { type: 'button', 'aria-pressed': 'false', 'aria-label': `${name}: slowly circle around me`, title: 'Slowly circle around me' });
-      turn.append(icon('turn'));
-      turn.addEventListener('click', () => {
-        const at = (l.pos[2] && playing() && Audio.mixPlace(l.key)) || l.pos;
-        remember();
-        pick(l.key);
-        // From You it steps out to the front right first.
-        place(l.key, l.pos[2] ? [at[0], at[1], 0] : Spatial.isCentre(at) ? [0.42, 0.42, 1] : [at[0], at[1], 1]);
-        sayPlace(l.key);
-      });
-      head.append(turn);
-    }
+    const turn = el('button', 'pf-sp-circle', { type: 'button', 'aria-pressed': 'false', 'aria-label': `${name}: slowly circle around me`, title: 'Slowly circle around me' });
+    turn.append(icon('orbit'), document.createTextNode('Circle'));
+    turn.addEventListener('click', () => {
+      const at = (l.pos[2] && playing() && Audio.mixPlace(l.key)) || l.pos;
+      remember();
+      pick(l.key);
+      // From You it steps out a little first, away from the others that circle.
+      const a = Math.PI / 4 + t.layers.filter((x) => x.pos[2]).length * 1.75, out = [0.42 * Math.sin(a), 0.42 * Math.cos(a), 1];
+      place(l.key, l.pos[2] ? [at[0], at[1], 0] : Spatial.isCentre(at) ? out : [at[0], at[1], 1]);
+      sayPlace(l.key);
+      sync();
+    });
+    head.append(turn);
     const centre = el('button', 'pf-sp-act', { type: 'button', 'aria-label': `Bring ${name} back to me`, title: 'Bring back to me' });
     centre.append(icon('centre'));
     centre.addEventListener('click', () => { remember(); pick(l.key); place(l.key, Spatial.CENTRE); sayPlace(l.key); });

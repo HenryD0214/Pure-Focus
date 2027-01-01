@@ -9,7 +9,6 @@
 const Mixer = (() => {
   'use strict';
 
-  const NEW_VOL = { binaural: 0.5, isochronic: 0.45, tone: 0.4, scape: 0.7, music: 0.8 };
   const MAX_SCAPES = 4;
   const WAVES = ['sine', 'triangle', 'square', 'sawtooth'];
 
@@ -31,19 +30,48 @@ const Mixer = (() => {
     .map((t) => ({ title: t.title, use: t.use, type: t.type, freq: t.carrierHz, beat: t.beatHz, tune: t }));
   const pickOf = (l) => picksOf(l.type).find((p) => p.freq === l.freq && p.beat === l.beat);
 
-  const beat = (type, freq, hz, vol) => ({ type, freq, beat: hz, wave: 'sine', vol });
-  const scape = (id, vol) => ({ type: 'scape', id, vol });
-  const genre = (id, vol) => ({ type: 'music', id: `genre:${id}`, vol });
+  /* Volumes that make any combination sound finished: music leads, soundscapes share the space
+     under it (or lead when there is no music), beats and tones sit just inside. Every recording is
+     already matched in loudness, so the total stays about the same however many sounds there are
+     (most ready-made mixes measure -17 to -19 LUFS, a song on its own -16). A sound with sharp peaks, like a
+     crackle or a clock, is set 3 dB lower beside others: it stands out by itself. */
+  function balance(list) {
+    const music = list.some((l) => l.type === 'music');
+    const scapes = list.filter((l) => l.type === 'scape').length;
+    return list.map((l) => {
+      if (l.type === 'music') return 0.9;
+      if (l.type !== 'scape') return list.length === 1 ? 0.75 : l.type === 'tone' ? 0.34 : 0.42;
+      const t = Audio.trackById(l.id) || {};
+      const sharp = list.length > 1 && t.truePeakDb - t.lufs >= 13.5;
+      const db = (music ? -8 : -1.5) - 10 * Math.log10(scapes) - (sharp ? 3 : 0);
+      return Math.round(Math.pow(10, db / 40) * 100) / 100;          // a slider's level is its square
+    });
+  }
+
+  const beat = (type, freq, hz) => ({ type, freq, beat: hz, wave: 'sine' });
+  // `pos`: where it sits around the listener (js/spatial.js). The main sounds stay at You.
+  const scape = (id, pos) => ({ type: 'scape', id, pos });
+  const genre = (id) => ({ type: 'music', id: `genre:${id}` });
+  const LEFT = [-0.5, -0.3], RIGHT = [0.5, -0.3];
   const STARTERS = [
-    { name: 'Rainy library', layers: [beat('binaural', 220, 10, 0.4), scape('scape-steady-rain', 0.65), genre('Lofi', 0.8)] },
-    { name: 'Night by the fire', layers: [scape('scape-campfire-glow', 0.75), scape('scape-cricket-night', 0.45), genre('Piano', 0.75)] },
-    { name: 'Ocean reading', layers: [beat('isochronic', 240, 6, 0.35), scape('scape-ocean-tide', 0.8), genre('Ambient', 0.65)] },
-    { name: 'Deep work', layers: [beat('binaural', 240, 14, 0.45), scape('color-brown-earth', 0.75)] },
+    { name: 'Rainy library', use: 'Reading · Essays', layers: [beat('binaural', 220, 10), scape('scape-steady-rain'), genre('Lofi')] },
+    { name: 'Night by the fire', use: 'Evening study', layers: [scape('scape-campfire-glow'), scape('scape-cricket-night', LEFT), genre('Piano')] },
+    { name: 'Ocean reading', use: 'Reading · Notes', layers: [beat('isochronic', 240, 6), scape('scape-ocean-tide'), genre('Ambient')] },
+    { name: 'Deep work', use: 'Hard problems', layers: [beat('binaural', 240, 14), scape('color-brown-earth')] },
+    { name: 'Rainy café', use: 'Writing · Ideas', layers: [scape('scape-corner-cafe'), scape('scape-attic-window', RIGHT), genre('Jazz')] },
+    { name: 'Forest study', use: 'Fresh start', layers: [beat('binaural', 220, 10), scape('scape-forest-brook', RIGHT), scape('scape-forest-morning')] },
+    { name: 'Night train', use: 'Long sessions', layers: [scape('scape-night-train'), scape('scape-steady-rain', LEFT), genre('Chill')] },
+    { name: 'Storm shelter', use: 'Calm focus', layers: [scape('scape-distant-thunder', [0, -0.5]), scape('scape-hearth')] },
+    { name: 'Study hall', use: 'Exam prep', layers: [scape('scape-reading-room'), scape('scape-pencil-paper', RIGHT), genre('Classical')] },
+    { name: 'Night drive', use: 'Coding · Energy', layers: [beat('binaural', 240, 14), scape('scape-night-drive'), genre('Synthwave')] },
   ];
+  // Soundscape categories that go with any music, for "Surprise me".
+  const EASY = ['rain', 'ocean', 'rivers-lakes', 'forest-birds', 'wind', 'night', 'fire-cabin'];
 
   let ui = null;            // { el, icon } from tunes.js
   let dom = null;
-  let layers = [];
+  let layers = [];          // `auto`: its volume is ours to balance, until the person moves the slider
+  let before = null;        // the mix a ready-made one replaced
   let palette = 'scapes';
   let genreId = '';
   let place = '';           // the soundscape category shown in the palette
@@ -57,13 +85,36 @@ const Mixer = (() => {
   const playing = () => { const t = tune(), c = customTrack(); return !!t && !!c && c.id === t.id && Audio.isMusicPlaying(); };
   const find = (key) => layers.find((l) => l.key === key);
 
+  function rebalance() {
+    const v = balance(layers);
+    layers.forEach((l, i) => { if (l.auto) l.vol = v[i]; });
+  }
+
   // Keep the layers in the order, and with the keys, that the audio engine gives them.
   function setLayers(list) {
     const t = list.length ? Audio.customTune({ layers: list }) : null;
-    layers = t ? t.layers.map((l) => ({ type: l.type, key: l.key, id: l.id, genre: l.genre, roll: l.roll, fx: l.fx, freq: l.freq, beat: l.beat, wave: l.wave, vol: l.vol, pos: l.pos, title: l.title })) : [];
+    const own = new Map(list.map((l) => [l.key || (l.type === 'scape' ? `scape:${l.id}` : l.type), l.auto]));
+    layers = t ? t.layers.map((l) => ({ type: l.type, key: l.key, id: l.id, genre: l.genre, roll: l.roll, fx: l.fx, freq: l.freq, beat: l.beat, wave: l.wave, vol: l.vol, pos: l.pos, title: l.title, auto: own.get(l.key) !== false })) : [];
+    rebalance();
   }
 
-  function load(t) { if (t && t.layers) { setLayers(t.layers); paused = false; } }
+  // "Balance for me": heard at once, and stored like any volume the person sets.
+  function balanceAll() {
+    for (const l of layers) l.auto = true;
+    rebalance();
+    for (const l of layers) Audio.setMixVolume(spec(), l.key, l.vol);
+    renderStrips();
+    sync();
+  }
+
+  // Volumes that are what the balance would give are still ours; any others the person set.
+  function load(t) {
+    if (!t || !t.layers) return;
+    const v = balance(t.layers);
+    setLayers(t.layers.map((l, i) => Object.assign({}, l, { auto: Math.abs(l.vol - v[i]) < 0.011 })));
+    before = null;
+    paused = false;
+  }
 
   /* The mix changed. It is heard straight away unless the person paused it; in the demo it
      waits for Play, which asks for a free account. */
@@ -74,6 +125,7 @@ const Mixer = (() => {
   }
 
   function change(list, fade) {
+    before = null;
     setLayers(list);
     commit(fade);
     renderPalette();
@@ -88,20 +140,33 @@ const Mixer = (() => {
   function toggle(layer, key) {
     const on = find(key);
     if (on && (key !== 'music' || on.id === layer.id)) change(layers.filter((l) => l.key !== key));
-    else change(layers.filter((l) => l.key !== key).concat(Object.assign({ vol: on ? on.vol : NEW_VOL[layer.type], pos: on && on.pos }, layer)));
+    else change(layers.filter((l) => l.key !== key).concat(Object.assign(on ? { vol: on.vol, pos: on.pos, auto: on.auto } : {}, layer)));
   }
 
   function surprise() {
     const any = (list) => list[Math.floor(Math.random() * list.length)];
-    const scapes = Audio.tunes().filter((t) => t.toneKind === 'color');
-    const type = any(['binaural', 'isochronic']);
-    const pick = any(picksOf(type));
-    const list = [beat(type, pick.freq, pick.beat, 0.4)];
-    if (scapes.length) list.push(scape(any(scapes).id, 0.7));
+    const list = [];
+    const scapes = Audio.soundscapes().filter((c) => EASY.includes(c.id)).flatMap((c) => c.playlists.flatMap((p) => p.tunes));
+    if (scapes.length) list.push(scape(any(scapes).id));
     const genres = Audio.genres();
-    if (genres.length) list.push(genre(any(genres).name, 0.75));
+    if (genres.length) list.push(genre(any(genres).name));
+    if (Math.random() < 0.6 || !list.length) {
+      const type = any(['binaural', 'isochronic']);
+      const pick = any(picksOf(type));
+      list.push(beat(type, pick.freq, pick.beat));
+    }
     paused = false;
     change(list, 0.8);
+  }
+
+  // A ready-made mix takes the place of the one being designed, which can be brought back.
+  function useStarter(s) {
+    const old = layers;
+    paused = false;
+    change(s.layers, 0.8);
+    before = old.length ? old : null;
+    renderStrips();
+    sync();
   }
 
   // ---------- palette ----------
@@ -124,7 +189,23 @@ const Mixer = (() => {
     const focused = dom.palette.contains(document.activeElement) ? document.activeElement.getAttribute('aria-label') : null;
     dom.palette.textContent = '';
 
-    if (palette === 'beats') {
+    if (palette === 'mixes') {
+      const list = el('div', 'pf-mix-tracks');
+      const cur = tune();
+      for (const s of STARTERS) {
+        const t = Audio.customTune({ layers: s.layers });
+        if (!t || t.layers.length < s.layers.length) continue;
+        const on = !!cur && cur.id === t.id;
+        const b = pickButton('pf-mix-track', on, `${s.name}, ${s.use}`, () => useStarter(s));
+        const art = artOf(t.layers.find((l) => l.type === 'scape'));
+        const words = el('span', 'pf-mix-track-text');
+        words.append(el('strong', '', { text: s.name }), el('span', '', { text: s.use }), el('span', 'pf-mix-track-type', { text: t.layers.map((l) => l.title).join(' + ') }));
+        b.append(art, words, el('span', 'pf-mix-tick', { 'aria-hidden': 'true', text: on ? '✓' : '+' }));
+        list.append(b);
+      }
+      dom.palette.append(list);
+      if (!list.children.length) dom.palette.append(el('p', 'pf-tune-hint', { text: 'The sound library is still loading.' }));
+    } else if (palette === 'beats') {
       for (const [type, d] of Object.entries(TONES)) {
         const on = find(type);
         const card = el('div', 'pf-mix-tone');
@@ -137,7 +218,7 @@ const Mixer = (() => {
           const same = !!on && on.freq === p.freq && on.beat === p.beat;
           const b = pickButton('pf-mix-track', same, `${p.title}, ${p.use}, ${p.type}`, () => {
             if (same) change(layers.filter((l) => l.key !== type));
-            else change(layers.filter((l) => l.key !== type).concat({ type, freq: p.freq, beat: p.beat, wave: on ? on.wave : 'sine', vol: on ? on.vol : NEW_VOL[type], pos: on && on.pos }));
+            else change(layers.filter((l) => l.key !== type).concat({ type, freq: p.freq, beat: p.beat, wave: on ? on.wave : 'sine', vol: on ? on.vol : undefined, pos: on && on.pos, auto: on ? on.auto : true }));
           });
           const pic = el('span', 'pf-mix-art'); pic.style.background = p.tune ? p.tune.bg : d.bg; pic.append(icon(d.icon));
           const words = el('span', 'pf-mix-track-text');
@@ -263,19 +344,21 @@ const Mixer = (() => {
     dom.space.hidden = !layers.length;
     if (!layers.length) {
       const empty = el('div', 'pf-mix-empty');
-      empty.append(el('strong', '', { text: 'Tap any sound to start' }), el('p', '', { text: 'Layer as many as you like and set how loud each one is. Or begin with one of these:' }));
-      const row = el('div', 'pf-mix-starters');
-      for (const s of STARTERS) {
-        const b = el('button', 'pf-mix-starter', { type: 'button' });
-        const names = Audio.customTune({ layers: s.layers });
-        b.append(el('strong', '', { text: s.name }), el('span', '', { text: names ? names.layers.map((l) => l.title).join(' + ') : '' }));
-        b.addEventListener('click', () => { paused = false; change(s.layers, 0.8); });
-        row.append(b);
-      }
-      empty.append(row);
+      empty.append(el('strong', '', { text: 'Tap any sound to start' }), el('p', '', { text: 'Pick a ready-made mix, or layer sounds of your own. The volumes balance themselves, and you can change each one.' }));
       dom.strips.append(empty);
       return;
     }
+    const note = el('p', 'pf-mix-auto');
+    dom.auto = () => {
+      const all = layers.every((l) => l.auto);
+      note.textContent = '';
+      const link = (text, run) => { const b = el('button', 'pf-mix-link', { type: 'button', text }); b.addEventListener('click', run); return b; };
+      if (before) note.append(document.createTextNode('Ready-made mix loaded. '), link('Bring back my mix', () => { const old = before; change(old, 0.6); }));
+      else if (all) note.append('Volumes balance themselves. Move a slider to set your own.');
+      else note.append(document.createTextNode('You set some volumes yourself. '), link('Balance for me', balanceAll));
+    };
+    dom.auto();
+    dom.strips.append(note);
     for (const l of layers) {
       const strip = el('div', 'pf-mix-strip', { 'data-key': l.key });
       const tone = TONES[l.type];
@@ -290,6 +373,7 @@ const Mixer = (() => {
       head.append(artOf(l), text, x);
       strip.append(head, range(`${name}: Volume`, 0, 100, 1, Math.round(l.vol * 100), '%', (v) => {
         l.vol = v / 100;
+        if (l.auto) { l.auto = false; dom.auto(); }
         Audio.setMixVolume(spec(), l.key, l.vol);
       }));
       if (presets.length) {
@@ -380,10 +464,11 @@ const Mixer = (() => {
     const c = customTrack();
     if (c && Audio.isMusicPlaying()) load(c);
     else if (!layers.length) load(c || Audio.lastMix());
+    if (!layers.length) palette = 'mixes';
     dom = {};
     const left = el('section', 'pf-mix-pal', { 'aria-label': 'Sounds to add' });
     dom.tabs = el('div', 'pf-mix-tabs', { role: 'group', 'aria-label': 'Kind of sound' });
-    for (const [id, label] of [['scapes', 'Soundscapes'], ['music', 'Music'], ['beats', 'Beats & tones']]) {
+    for (const [id, label] of [['mixes', 'Ready-made'], ['scapes', 'Soundscapes'], ['music', 'Music'], ['beats', 'Beats & tones']]) {
       const b = el('button', 'pf-mix-tab', { type: 'button', 'data-palette': id, text: label });
       b.addEventListener('click', () => { palette = id; dom.palette.scrollTop = 0; renderPalette(); });
       dom.tabs.append(b);

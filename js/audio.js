@@ -1715,6 +1715,11 @@ const Audio = (() => {
     const t = customTune(spec);
     if (!t) return null;
     P.mix = draftOf(t);
+    if (M.track && M.track.id === t.id && voice && voice.mix) {     // the same sounds at other levels or places
+      M.track.layers = t.layers.map((l) => Object.assign({}, l));
+      voice.track = M.track;
+      syncMix(voice, fadeSec > 0 ? fadeSec : 0.3);
+    }
     playTune(t.id, fadeSec);
     return t;
   }

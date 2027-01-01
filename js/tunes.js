@@ -69,8 +69,10 @@ const Tunes = (() => {
       add('circle', { cx: '12', cy: '12', r: '2.6', fill: 'currentColor', stroke: 'none' });
       add('path', { d: 'M12 2.5v4M12 17.5v4M2.5 12h4M17.5 12h4' });
       add('circle', { cx: '12', cy: '12', r: '6.5' });
-    } else if (name === 'turn') {
-      add('path', { d: 'M19.5 12a7.5 7.5 0 1 1-2.4-5.5M17.5 3v4h-4' });
+    } else if (name === 'orbit') {                // a sound on its way around you
+      add('path', { d: 'M12.6 3.6A8.6 8.6 0 1 0 20.5 11.6' });
+      add('circle', { cx: '12', cy: '12', r: '2.5', fill: 'currentColor', stroke: 'none' });
+      add('circle', { cx: '18.1', cy: '5.9', r: '3.1', fill: 'currentColor', stroke: 'none' });
     } else if (name === 'close') {
       add('path', { d: 'M6 6l12 12M18 6 6 18' });
     }
