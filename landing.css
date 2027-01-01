@@ -67,10 +67,13 @@
 
 /* ── custom focus ── */
 .l-mix { padding-bottom: 0; }
-.l-mix-facts { margin-top: clamp(32px, 4vw, 52px); }
+.l-mix-facts { margin-top: clamp(32px, 4vw, 52px); grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .landing .l-mix-facts b { font-size: 20px; letter-spacing: -.015em; }
 .landing .l-mix-facts span { margin-top: 6px; font-size: 16.5px; line-height: 1.5; }
 .l-mix-end { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 18px 30px; margin-top: clamp(34px, 4vw, 52px); }
+
+@media (max-width: 960px) { .l-mix-facts { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 640px) { .l-mix-facts { grid-template-columns: 1fr; } }
 
 /* ── insights ── */
 .l-finger { max-width: none; margin: 0 auto; text-align: center; padding: clamp(40px, 6vw, 76px) clamp(24px, 5vw, 72px); border-radius: 32px; background: var(--deep); color: #fff; }
