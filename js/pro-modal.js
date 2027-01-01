@@ -56,6 +56,7 @@ const ProModal = (() => {
       if (e.target.closest('[data-pro-close]')) close();
       const plan = e.target.closest('[data-pro-plan]');
       if (plan) { e.preventDefault(); checkout(plan.dataset.proPlan); }
+      if (e.target.closest('[data-pro-invite]')) { e.preventDefault(); close(); Invites.open(); }
       if (e.target.closest('[data-pro-manage]')) { e.preventDefault(); manage(); }
       if (e.target.closest('[data-pro-signin]')) {
         e.preventDefault(); close();
@@ -161,7 +162,7 @@ const ProModal = (() => {
         '<button class="btn btn-primary btn-sm" type="button" data-pro-signin>Sign in</button></div>';
       return;
     }
-    if (Plan.isPremium) {
+    if (Plan.isPaid) {
       const end = Plan.currentPeriodEnd ? new Date(Plan.currentPeriodEnd).toLocaleDateString() : 'soon';
       const cancel = Plan.cancelAtPeriodEnd ? '<p><strong>Your plan ends on ' + esc(end) + '</strong></p>' : '<p>Renewal: <strong>' + esc(end) + '</strong></p>';
       body.innerHTML = featureList() +
@@ -172,10 +173,14 @@ const ProModal = (() => {
 
     const P = (typeof ProConfig !== 'undefined' && ProConfig.PRICES) ? ProConfig.PRICES : { monthly: 6.49, yearly: 64.99, yearlyPct: 17, yearlySaved: 12.89 };
     const canceled = typeof Plan !== 'undefined' && Plan.cancelAtPeriodEnd;
-    const canceledNote = canceled
+    const bonus = Plan.bonusUntil;
+    const bonusNote = bonus
+      ? '<div class="pro-active pro-bonus"><h3>You’re on Focus Pro until ' + esc(new Date(bonus).toLocaleDateString([], { month: 'long', day: 'numeric' })) + '</h3><p>Your invited friends earned you this. Pick a plan any time to keep it.</p></div>'
+      : '';
+    const canceledNote = canceled && !bonus
       ? '<div class="pro-active pro-canceled"><h3>Your Focus Pro was canceled</h3><p>Pro features are off. Resubscribe below to turn them back on.</p></div>'
       : '';
-    body.innerHTML = featureList() + canceledNote +
+    body.innerHTML = featureList() + bonusNote + canceledNote +
       '<div class="pro-plans">' +
         '<div class="pro-plan">' +
           '<p class="pro-plan-name">Monthly</p>' +
@@ -190,7 +195,14 @@ const ProModal = (() => {
           '<p class="pro-plan-note">One payment for a full year.</p>' +
           '<button class="btn btn-primary btn-sm" type="button" data-pro-plan="yearly">Choose Yearly</button>' +
         '</div>' +
-      '</div>';
+      '</div>' + inviteStrip();
+  }
+
+  function inviteStrip() {
+    const inv = Plan.invites;
+    if (!inv || inv.limit != null || typeof Invites === 'undefined') return '';
+    return '<div class="pro-invite"><p><strong>Or get ' + esc(inv.rewardDays) + ' days free.</strong> Invite a friend who finishes ' + esc(inv.sessionsNeeded) +
+      ' focus sessions. Limits apply.</p><button class="btn btn-secondary btn-sm" type="button" data-pro-invite>Invite a friend</button></div>';
   }
 
   async function checkout(name) {

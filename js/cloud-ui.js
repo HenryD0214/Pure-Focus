@@ -349,7 +349,12 @@ const CloudUI = (() => {
       h('div', { class: 'pfc-acct-idtext' },
         h('span', { class: 'pfc-acct-label', text: 'Compete with friends' }),
         h('span', { class: 'pfc-acct-hint', text: 'Weekly focus time and XP, shown only to friends you add.' })));
-    if (!on || !prof) return [head];
+    const invite = typeof Invites !== 'undefined' && Invites.available() ? h('div', { class: 'pfc-acct-row pfc-acct-compete' },
+      h('div', { class: 'pfc-acct-idtext' },
+        h('span', { class: 'pfc-acct-label', text: 'Invite a friend' }),
+        h('span', { class: 'pfc-acct-hint', text: 'Earn free days of Focus Pro. Limits apply.' })),
+      h('button', { type: 'button', class: 'btn btn-sm', on: { click: () => Invites.open() } }, 'Invite')) : null;
+    if (!on || !prof) return [head, invite];
     const code = prof.friendCode ? prof.friendCode.slice(0, 4) + '-' + prof.friendCode.slice(4) : '';
     const nameEl = editingName ? nameEditor(prof) : h('button', { type: 'button', class: 'pfc-textbtn pfc-acct-shown', title: 'Change the name friends see',
       on: { click: () => { editingName = true; render(); } } }, 'Shown as ', h('span', { class: 'pfc-strong', text: prof.displayName }), icon('pencil', 'pfc-ic pfc-ic-11'));
@@ -360,7 +365,7 @@ const CloudUI = (() => {
       h('span', { class: 'pfc-flex' }),
       nameEl);
     const caps = Cloud.provider() === 'supabase' ? 'Friends’ totals are checked by your cloud.' : 'Friends’ totals are computed on their own devices.';
-    return [head, subrow, h('p', { class: 'pfc-acct-honest', text: caps })];
+    return [head, subrow, h('p', { class: 'pfc-acct-honest', text: caps }), invite];
   }
 
   function nameEditor(prof) {

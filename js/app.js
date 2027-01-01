@@ -395,6 +395,7 @@ const App = (() => {
     startModule('Player', () => (typeof Player !== 'undefined' ? Player : null));
     Rewards.init();
     startModule('Friends', () => (typeof Friends !== 'undefined' ? Friends : null));
+    startModule('Invites', () => (typeof Invites !== 'undefined' ? Invites : null));
     startModule('CloudUI', () => (typeof CloudUI !== 'undefined' ? CloudUI : null));
     startModule('Insights', () => (typeof Insights !== 'undefined' ? Insights : null));
     GoogleSync.init();

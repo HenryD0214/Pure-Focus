@@ -236,6 +236,11 @@
 .pro-active h3 { margin: 0 0 4px; font-size: 16px; }
 .pro-active p { margin: 2px 0; font-size: 13px; color: var(--text-secondary); }
 .pro-active .btn { margin-top: 10px; }
+.pro-bonus { margin: 0 0 12px; }
+.pro-invite { display: flex; align-items: center; gap: 12px; margin-top: 14px; padding: 12px 14px; border-radius: 14px; background: var(--fill-inset); }
+.pro-invite p { margin: 0; flex: 1; font-size: 12.5px; line-height: 1.45; color: var(--text-secondary); text-align: left; }
+.pro-invite strong { color: var(--text-primary); }
+.pro-invite .btn { flex: none; }
 .pro-canceled {
   margin: 0 0 12px;
   background: color-mix(in srgb, var(--focus-tint) 9%, transparent);

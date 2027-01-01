@@ -207,7 +207,7 @@ const AuthGate = (() => {
     setBusy(true);
     try {
       if (mode === 'signup') {
-        const r = await Cloud.signUp(email, password, els.name.value.trim(), { remember: els.remember.checked });
+        const r = await Cloud.signUp(email, password, els.name.value.trim(), { remember: els.remember.checked, invite: typeof Invites !== 'undefined' ? Invites.pending() : null });
         if (r && r.status === 'confirmEmail') {
           setBusy(false);
           setMode('signin');
