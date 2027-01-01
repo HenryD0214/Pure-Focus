@@ -76,6 +76,7 @@ js/
   app.js          bootstrap, view switching, toasts, global mute
 backend/
   supabase.sql    the tables, RPCs and RLS policies the cloud engine expects
+  invites.sql     invite rewards (js/invites.js): run it after supabase.sql, then add the row it describes
 assets/
   sounds/         13 generated WAVs (6 alarms, 6 ambiences, 1 tick)
   music/          53 tracks in 9 genres, music.json (the catalogue: `tracks`, plus the Tune Library's presets in `tunes`), CREDITS.txt

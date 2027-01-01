@@ -44,6 +44,7 @@ const Demo = (() => {
     guard: ['Catch yourself before you drift.', 'Focus Guard gives you a gentle nudge when your attention wanders, so one quick check doesn’t become twenty minutes.', 'Turn on Focus Guard', 'timer'],
     rewards: ['Turn studying into a streak.', 'Earn XP, finish daily quests, level up and see how you compare with friends.', 'Start my streak', 'streak'],
     calendar: ['See your whole week in one place.', 'Bring in Canvas, Google and your other calendars, and plan focus time around your classes.', 'Connect my calendar', 'calendar'],
+    invite: ['A friend invited you to focus.', 'Create your free account and keep each other going. Your friend will see your first name and how your first sessions add up.', 'Accept the invite', 'streak'],
     session: ['Don’t let that session go to waste.', 'Save it to your account, start your streak and watch your focus time grow.', 'Save my session', 'streak'],
     pro: ['Your best focus starts here.', 'Create your free account first. You can add Focus Pro to it whenever you’re ready.', 'Create my free account', 'reports'],
   };

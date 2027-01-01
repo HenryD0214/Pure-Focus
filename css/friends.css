@@ -290,3 +290,32 @@ body.reduce-motion .pfc-fr .pfc-fr-bar > span, body.reduce-motion .pfc-fr .pfc-s
   .pfc-fr-row.has-menu { grid-template-columns: 22px 24px minmax(0, 1fr) 48px 56px 28px; }
   .pfc-self-row { grid-template-columns: 96px minmax(0, 1fr) 56px; }
 }
+
+/* ───────────── Invite a friend (invites.js) ───────────── */
+.pfi-card { display: flex; flex-direction: column; gap: 12px; }
+.pfi-head { display: flex; align-items: center; gap: 12px 20px; }
+.pfi-copy { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.pfi-copy .pfc-fr-title { white-space: normal; }
+.pfi-head .btn { flex: none; }
+.pfi-link { display: flex; gap: 8px; }
+.pfi-link .pfc-input { flex: 1; font-size: 13px; text-overflow: ellipsis; }
+.pfi-tabs { align-self: flex-start; }
+.pfi-pane { display: flex; flex-direction: column; gap: 8px; }
+.pfi-pane[hidden] { display: none; }
+.pfi-pane .btn { text-decoration: none; }
+.pfi-msg {
+  width: 100%; box-sizing: border-box; resize: vertical; padding: 10px 12px; border-radius: 10px;
+  border: 1px solid var(--hairline); background: var(--fill-inset); color: var(--text-primary); font: inherit; font-size: 13px; line-height: 1.5;
+}
+.pfi-msg:focus { outline: 2px solid color-mix(in srgb, var(--text-primary) 55%, transparent); outline-offset: 1px; }
+.pfi-friends { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.pfi-friend { display: grid; grid-template-columns: 24px minmax(0, 1fr) minmax(60px, 160px) 110px; align-items: center; gap: 10px; height: 36px; }
+.pfi-name { font-size: 13px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pfi-bar { height: 4px; border-radius: 2px; background: var(--fill-inset); overflow: hidden; }
+.pfi-bar > span { display: block; height: 100%; border-radius: 2px; background: var(--chart-1, var(--accent)); }
+.pfi-note { text-align: right; font-size: 12px; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.pfi-friend.is-rewarded .pfi-note { color: var(--text-primary); font-weight: 600; }
+@media (max-width: 640px) {
+  .pfi-head { flex-direction: column; align-items: stretch; }
+  .pfi-friend { grid-template-columns: 24px minmax(0, 1fr) 56px 104px; }
+}

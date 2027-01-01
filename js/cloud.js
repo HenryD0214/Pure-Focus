@@ -229,7 +229,7 @@ const Cloud = (() => {
   }
   async function loadSDK() {
     if (isMock()) {
-      if (typeof CloudMock === 'undefined') await loadScript({ src: 'js/cloud-mock.js?v=3' });
+      if (typeof CloudMock === 'undefined') await loadScript({ src: 'js/cloud-mock.js?v=4' });
       return;
     }
     for (const spec of SDK[st.cfg.provider]) await loadScript(spec);
@@ -350,6 +350,7 @@ const Cloud = (() => {
         googleSub: g && g.identity_data && g.identity_data.sub ? String(g.identity_data.sub) : null,
         displayName: md.display_name || md.full_name || md.name || null,
         picture: typeof pic === 'string' && /^https:\/\//i.test(pic) ? pic : null,
+        inviteCode: typeof md.invite_code === 'string' ? md.invite_code.slice(0, 20) : null,
       };
     }
     function dataError(res) {
@@ -406,8 +407,9 @@ const Cloud = (() => {
         user = mapUser(data && data.user);
         return user;
       },
-      async signUp(email, password, name) {
-        const { data, error } = await sb.auth.signUp({ email, password, options: { data: { display_name: name || null }, emailRedirectTo: returnURL() } });
+      async signUp(email, password, name, invite) {
+        // The invite travels with the account too, in case the email link opens in another browser.
+        const { data, error } = await sb.auth.signUp({ email, password, options: { data: { display_name: name || null, ...(invite ? { invite_code: invite } : {}) }, emailRedirectTo: returnURL() } });
         if (error) throw error;
         if (!data || !data.session) return { status: 'confirmEmail' };
         user = mapUser(data.user);
@@ -1252,7 +1254,7 @@ const Cloud = (() => {
   function requireAdapter() { if (!st.adapter) throw new CloudError('notConfigured', 'Cloud sync is not set up.'); return st.adapter; }
   function isSignedIn() { return !!st.user; }
   function user() {
-    return st.user ? { uid: st.user.uid, email: st.user.email, googleSub: st.user.googleSub, displayName: st.user.displayName, picture: st.user.picture || null } : null;
+    return st.user ? { uid: st.user.uid, email: st.user.email, googleSub: st.user.googleSub, displayName: st.user.displayName, picture: st.user.picture || null, inviteCode: st.user.inviteCode || null } : null;
   }
   async function signInWithGoogle() {
     const u = await requireAdapter().signInWithGoogle();
@@ -1270,7 +1272,7 @@ const Cloud = (() => {
     const a = requireAdapter();
     if (String(password || '').length < 8) throw new CloudError('weak_password', 'Use at least 8 characters.');
     if (opts && opts.remember != null) setRememberSession(!!opts.remember);
-    const r = await a.signUp(String(email || '').trim(), String(password), String(displayName || '').trim().slice(0, 32));
+    const r = await a.signUp(String(email || '').trim(), String(password), String(displayName || '').trim().slice(0, 32), (opts && opts.invite) || null);
     const u = a.currentUser();
     if (r.status === 'signedIn' && u) await signedIn(u);
     return r;
@@ -1297,8 +1299,34 @@ const Cloud = (() => {
     if (!isSignedIn()) return null;
     try {
       const rows = await st.adapter.rpc('pf_my_plan');
+      planAnswered = true;
       return Array.isArray(rows) && rows.length ? rows[0] : null;
+    } catch (_) { planAnswered = false; return null; }
+  }
+  /* plan() → null means 'no subscription' only when the server answered. */
+  let planAnswered = false;
+  function planKnown() { return planAnswered; }
+  /* ── invite rewards (backend/invites.sql, js/invites.js) ── */
+  async function myInvites() {
+    if (!isSignedIn() || !st.adapter.rpc) return null;
+    try {
+      const r = await st.adapter.rpc('pf_my_invites');
+      if (!r || typeof r !== 'object') return null;
+      return { on: r.on === true, rewardDays: r.reward_days, sessionsNeeded: r.sessions_needed, earned: r.earned || 0, proUntil: r.pro_until || null,
+        limit: r.limit != null ? r.limit : null,
+        friends: (Array.isArray(r.friends) ? r.friends : []).map((f) => ({ name: String(f.name || 'A friend').slice(0, 32), sessions: f.sessions || 0, done: !!f.done, rewarded: !!f.rewarded })) };
     } catch (_) { return null; }
+  }
+  async function claimInvite(code) {
+    const a = requireAdapter();
+    if (!a.rpc) return { status: 'off', name: null };
+    const r = ((await a.rpc('pf_claim_invite', { p_code: code })) || [])[0] || { status: 'off' };
+    if (r.status === 'joined') { lsDel(K.board()); emit('board', null); }
+    return { status: r.status, name: r.display_name || null };
+  }
+  function inviteLink() {
+    const p = st.profile;
+    return p && p.friendCode ? siteURL('app.html') + '#invite/' + R().formatFriendCode(p.friendCode) : '';
   }
   async function invokeFn(name, body) {
     if (name !== 'create-checkout' && name !== 'create-portal') {
@@ -1540,7 +1568,7 @@ const Cloud = (() => {
   return {
     init,
     config, isConfigured, source, setPaste, clearConfig, setupCode, provider, siteError, pasteCopy, isMock,
-    isSignedIn, user, signInWithGoogle, signInWithEmail, signUp, resetPassword, updatePassword, signOut, idToken, plan, invokeFn, functionURL, capabilities,
+    isSignedIn, user, signInWithGoogle, signInWithEmail, signUp, resetPassword, updatePassword, signOut, idToken, plan, planKnown, myInvites, claimInvite, inviteLink, invokeFn, functionURL, capabilities,
     status, syncNow, retryParked, setSyncLinks, setSyncInsights, prefs, deleteCloudData, deleteAccount, disconnect,
     on,
     profile, updateProfile, regenerateCode, addFriend, removeFriend, friends, board, cachedBoard, shareLink, currentWeek,

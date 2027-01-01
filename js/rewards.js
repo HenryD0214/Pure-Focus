@@ -629,6 +629,7 @@ const Rewards = (() => {
       mode === 'full' ? questsCard() : null,
       mode === 'full' ? achievementsCard() : null,
       journeySlot('friends'),
+      journeySlot('invites'),
       mode === 'full' ? lifetimeCard() : null);
     root.replaceChildren(card);
   }

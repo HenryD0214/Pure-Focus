@@ -25,7 +25,7 @@ const CloudMock = (() => {
   const KEY = 'purefocus.cloud.mock';            // auth + Supabase tables
   const FS_KEY = 'purefocus.cloud.mock.fs';       // Firestore documents (separate, so the two mocks never overwrite each other)
   const R = () => CloudRef;
-  const options = { confirmEmail: false, google: { email: 'alex.rivera@example.com', name: 'Alex Rivera', sub: 'mock-google-1' }, functions: false };
+  const options = { confirmEmail: false, google: { email: 'alex.rivera@example.com', name: 'Alex Rivera', sub: 'mock-google-1' }, functions: false, invites: { days: 5, sessions: 10, max: 2 } };
   let offlineFlag = false;
   const changeFns = new Set();
 
@@ -68,7 +68,7 @@ const CloudMock = (() => {
   function sbUser(u) {
     return {
       id: u.id, email: u.email, aud: 'authenticated', role: 'authenticated',
-      user_metadata: { display_name: u.displayName || null, full_name: u.google ? u.displayName : undefined, avatar_url: null },
+      user_metadata: { display_name: u.displayName || null, invite_code: u.inviteCode || undefined, full_name: u.google ? u.displayName : undefined, avatar_url: null },
       identities: [{ provider: u.google ? 'google' : 'email', identity_data: { sub: u.google ? u.googleSub : u.id, email: u.email } }],
     };
   }
@@ -232,6 +232,38 @@ const CloudMock = (() => {
           xp_ceiling: w.xpCeiling, last_week_minutes: lw.minutes, hidden_friends: hidden };
       }).sort((x, y) => (y.minutes - x.minutes) || (x.display_name < y.display_name ? -1 : 1));
     },
+    pf_my_plan: () => [],
+    /* backend/invites.sql, simplified. The numbers here are stand-ins: the real ones are in the database. */
+    pf_claim_invite(s, uid, a) {
+      const r = (status, n) => [{ status, display_name: n || null }];
+      const list = s.invites || (s.invites = []);
+      if (list.some((i) => i.to === uid)) return r('already');
+      if (Date.parse(s.users[uid].createdAt) < Date.now() - 3 * 86400000) return r('not_new');
+      const code = R().normalizeFriendCode(a.p_code);
+      if (!code) return r('bad_code');
+      const p = Object.values(s.profiles).find((x) => x.friend_code === code);
+      if (!p) return r('no_such_code');
+      if (p.user_id === uid) return r('own_code');
+      list.push({ from: p.user_id, to: uid, since: s.users[uid].createdAt, done: false, until: null });
+      s.friends.push([uid, p.user_id, iso(Date.now())], [p.user_id, uid, iso(Date.now())]);
+      return r('joined', p.display_name);
+    },
+    pf_my_invites(s, uid) {
+      const { days, sessions, max } = options.invites;
+      const mine = (s.invites || []).filter((i) => i.from === uid);
+      const count = (i) => sessionFactsOf(s, i.to).filter((d) => d.minutes >= 5 && Date.parse(d.start) >= Date.parse(i.since)).length;
+      const until = () => mine.reduce((m, i) => Math.max(m, i.until || 0), 0);
+      for (const i of mine) {
+        if (i.done || count(i) < sessions) continue;
+        i.done = true;
+        if (mine.filter((x) => x.until).length < max) i.until = Math.max(Date.now(), until()) + days * 86400000;
+      }
+      const earned = mine.filter((i) => i.until).length;
+      const out = { on: true, reward_days: days, sessions_needed: sessions, earned, pro_until: until() ? iso(until()) : null,
+        friends: mine.map((i) => ({ name: (s.profiles[i.to] || {}).display_name || 'A friend', sessions: i.done ? sessions : Math.min(sessions, count(i)), done: i.done, rewarded: !!i.until })) };
+      if (earned >= max && mine.length > max) out.limit = max;
+      return out;
+    },
     pf_delete_my_data(s, uid) {
       delete s.records[uid]; delete s.received[uid]; delete s.reports[uid]; delete s.hits[uid]; delete s.profiles[uid];
       s.friends = s.friends.filter((e) => e[0] !== uid && e[1] !== uid);
@@ -303,7 +335,7 @@ const CloudMock = (() => {
           if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(String(email || ''))) return { data: { user: null, session: null }, error: authErr('email_address_invalid', 'Unable to validate email address: invalid format') };
           if (String(password || '').length < 6) return { data: { user: null, session: null }, error: authErr('weak_password', 'Password should be at least 6 characters.', 422) };
           const id = uuid();
-          s.users[id] = { id, email: String(email).trim(), pw: pwHash(password), displayName: (o && o.data && o.data.display_name) || null, confirmed: !options.confirmEmail, createdAt: iso(Date.now()) };
+          s.users[id] = { id, email: String(email).trim(), pw: pwHash(password), displayName: (o && o.data && o.data.display_name) || null, inviteCode: (o && o.data && o.data.invite_code) || null, confirmed: !options.confirmEmail, createdAt: iso(Date.now()) };
           if (options.confirmEmail) return { data: { user: sbUser(s.users[id]), session: null }, error: null };
           const sess = issue(s, id);
           writeSession(sess); fire('SIGNED_IN', sess);
