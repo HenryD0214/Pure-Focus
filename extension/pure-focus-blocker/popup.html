@@ -26,13 +26,11 @@
     <svg viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="11" stroke="var(--line)"/><circle id="arc" cx="14" cy="14" r="11" stroke="var(--focus)" stroke-linecap="round" stroke-dasharray="0 69.1"/></svg>
     <div><div class="status" id="status">Checking…</div><div class="muted" id="sub"></div></div>
   </div>
-  <div class="row"><span>Mac app</span><span class="muted" id="mac">…</span></div>
-  <div class="row"><span>Web app</span><span class="muted" id="web">…</span></div>
-  <div class="row"><span>Passes left</span><span class="muted" id="passes">—</span></div>
-  <div class="chips" id="chips" aria-label="Sites blocked during this session"></div>
+  <div class="row" id="passRow" hidden><span>Passes left</span><span class="muted" id="passes"></span></div>
+  <div class="chips" id="chips" aria-label="Your distraction list"></div>
   <div class="links">
-    <a id="edit" href="#">Edit your list in Pure Focus</a>
-    <button class="link" id="connect" type="button" hidden>Connect this site</button>
+    <button class="link" id="access" type="button" hidden>Show the focus page on these sites</button>
+    <button class="link" id="edit" type="button">Open Pure Focus</button>
   </div>
 <script src="popup.js"></script>
 </body>
