@@ -8,6 +8,7 @@
 
   function tick() {
     if (!st || !st.active) return;
+    if (st.paused) { $('time').textContent = 'Paused'; return; }
     const left = Math.max(0, Date.parse(st.endsAt) - Date.now());
     $('time').textContent = Math.floor(left / 60000) + ':' + String(Math.floor((left % 60000) / 1000)).padStart(2, '0');
     const total = Math.max(1, Date.parse(st.endsAt) - st.startedAt);
@@ -20,7 +21,7 @@
     if (!st.origin) return ['Connect to Pure Focus', 'Open it once and your distraction list appears here.', 'Open Pure Focus', 'app'];
     if (!n) return ['Choose what to block', 'Add the sites that pull you away to your distraction list.', 'Add sites', 'list'];
     if (!st.on) return ['Blocking is off', sites(n) + ' on your list. Turn blocking on and they close when your timer starts.', 'Turn on blocking', 'enable'];
-    if (st.active) return [sites(n) + ' closed', (st.phase === 'break' ? 'You’re on a break. ' : '') + st.passesLeft + (st.passesLeft === 1 ? ' pass' : ' passes') + ' left this session', 'Back to Pure Focus', 'app'];
+    if (st.active) return [sites(n) + ' closed', (st.paused ? 'Your timer is paused. ' : st.phase === 'break' ? 'You’re on a break. ' : '') + st.passesLeft + (st.passesLeft === 1 ? ' pass' : ' passes') + ' left this session', 'Back to Pure Focus', 'app'];
     return ['Ready to focus', sites(n) + ' will close when your timer starts.', 'Go to my timer', 'app'];
   }
   function render() {

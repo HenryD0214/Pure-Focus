@@ -9,12 +9,18 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 const GuardRules = (() => {
-  const ID = Object.freeze({ DOMAINS: 1000, URL_FIRST: 1001, URL_LAST: 1999, ESCAPE_FIRST: 5000, ESCAPE_LAST: 5099, MIN_MANAGED: 1000 });
+  const ID = Object.freeze({ DOMAINS: 1000, URL_FIRST: 1001, URL_LAST: 1999, FRAMES: 2000, ESCAPE_FIRST: 5000, ESCAPE_LAST: 5099, MIN_MANAGED: 1000 });
   const HOST_RE = /^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]{0,61}[a-z0-9]$/;
   const SEP_RE = /[A-Za-z0-9_\-.%]/;            // NOT a separator in DNR `^` terms
   // Never block these (the product itself and the OS shell). Domains that need a warning instead:
   const SCHOOL_HINTS = ['instructure.com', 'myschoolapp.com', 'blackbaud.com', 'docs.google.com', 'drive.google.com',
     'classroom.google.com', 'zoom.us'];
+  // Other domains that serve the same site, so a listed site can't be reached through them (embeds included).
+  const ALIASES = Object.freeze({ 'youtube.com': ['youtube-nocookie.com'] });
+  // Pages a listed site may still be embedded in (lectures in Canvas, Blackbaud, Google Classroom, a school's own site).
+  const EMBED_OK = ['edu', 'instructure.com', 'myschoolapp.com', 'blackbaud.com', 'docs.google.com', 'drive.google.com',
+    'classroom.google.com', 'sites.google.com', 'zoom.us', 'purefocus.me'];
+  const withAliases = (d) => [d].concat(ALIASES[d] || []);
 
   /* Accepts "YouTube.com", "https://www.reddit.com/r/all?x=1", "m.tiktok.com/", "x.com/home".
      Returns {kind:'domain'|'url', value, key} or null. Hosts must already be ASCII (platforms punycode first). */
@@ -49,7 +55,7 @@ const GuardRules = (() => {
     if (!u || !/^https?:/i.test(String(url))) return null;
     for (const e of entries || []) {
       if (e.kind === 'domain') {
-        if (u.host === e.value || u.host.endsWith('.' + e.value)) return e;
+        if (withAliases(e.value).some((d) => u.host === d || u.host.endsWith('.' + d))) return e;
       } else if (e.kind === 'url') {
         const i = e.value.indexOf('/'), h = e.value.slice(0, i), p = e.value.slice(i);
         if (!(u.host === h || u.host.endsWith('.' + h))) continue;
@@ -68,19 +74,22 @@ const GuardRules = (() => {
   }
 
   /* entries: normalised list (block === true items only). escapes: {domain: untilMs}. Returns DNR rules sorted by id.
-     Only main_frame is blocked, so lectures embedded in Canvas/Blackbaud pages keep working. */
+     Listed domains are blocked as pages and as players embedded in other sites, except on school pages (EMBED_OK),
+     so lectures embedded in Canvas/Blackbaud pages keep working. url entries block the page only. */
   function buildRules(entries, escapes, nowMs) {
     const rules = [];
-    const domains = [...new Set((entries || []).filter((e) => e.kind === 'domain').map((e) => e.value))].sort();
+    const domains = [...new Set((entries || []).filter((e) => e.kind === 'domain').flatMap((e) => withAliases(e.value)))].sort();
     if (domains.length) rules.push({ id: ID.DOMAINS, priority: 1, action: { type: 'block' },
       condition: { requestDomains: domains, resourceTypes: ['main_frame'] } });
     const urls = [...new Set((entries || []).filter((e) => e.kind === 'url').map((e) => e.value))].sort()
       .slice(0, ID.URL_LAST - ID.URL_FIRST + 1);
     urls.forEach((v, i) => rules.push({ id: ID.URL_FIRST + i, priority: 1, action: { type: 'block' },
       condition: { urlFilter: '||' + v + (v.endsWith('/') ? '' : '^'), resourceTypes: ['main_frame'] } }));
+    if (domains.length) rules.push({ id: ID.FRAMES, priority: 1, action: { type: 'block' },
+      condition: { requestDomains: domains, excludedInitiatorDomains: EMBED_OK.slice(), resourceTypes: ['sub_frame'] } });
     const live = Object.keys(escapes || {}).filter((d) => escapes[d] > nowMs).sort().slice(0, ID.ESCAPE_LAST - ID.ESCAPE_FIRST + 1);
     live.forEach((d, i) => rules.push({ id: ID.ESCAPE_FIRST + i, priority: 2, action: { type: 'allow' },
-      condition: { requestDomains: [d], resourceTypes: ['main_frame'] } }));
+      condition: { requestDomains: withAliases(d), resourceTypes: ['main_frame', 'sub_frame'] } }));
     return rules;
   }
 
@@ -111,7 +120,7 @@ const GuardRules = (() => {
       entries: [...seen.values()].sort((a, b) => (a.key < b.key ? -1 : 1)) };
   }
 
-  return { ID, SCHOOL_HINTS, normaliseEntry, hostOf, matches, schoolHint, buildRules, diffRules, merge };
+  return { ID, SCHOOL_HINTS, ALIASES, EMBED_OK, normaliseEntry, hostOf, matches, schoolHint, buildRules, diffRules, merge };
 })();
 
 // Module footer for the extension service worker (sw.js imports it). Everything above is verbatim.

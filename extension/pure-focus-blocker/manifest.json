@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Pure Focus Blocker",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "Blocks the distracting sites on your Pure Focus list while your focus timer runs, then lets them back in.",
   "homepage_url": "https://purefocus.me/website-blocker.html",
   "minimum_chrome_version": "121",

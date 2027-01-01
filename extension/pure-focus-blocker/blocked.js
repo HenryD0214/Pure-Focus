@@ -37,9 +37,14 @@
     if (st.theme && st.theme.accent) document.documentElement.style.setProperty('--accent', st.theme.accent);
     if (st.theme && st.theme.focus) document.documentElement.style.setProperty('--focus', st.theme.focus);
     if (!st.active) { restore(); return; }
-    endsAt = Date.parse(st.endsAt);
+    endsAt = st.paused ? null : Date.parse(st.endsAt);
     const brk = st.phase === 'break';
-    $('body').textContent = (brk ? 'You’re on a break until ' : 'You’re in a focus session until ') + fmtClock(endsAt) + '.';
+    if (st.paused) {
+      $('time').textContent = 'Paused';
+      $('body').textContent = (brk ? 'Your break is paused.' : 'Your focus session is paused.') + ' This site stays closed until the timer ends.';
+    } else {
+      $('body').textContent = (brk ? 'You’re on a break until ' : 'You’re in a focus session until ') + fmtClock(endsAt) + '.';
+    }
     const left = st.passesLeft || 0;
     $('passWrap').hidden = left <= 0;
     $('noPass').hidden = left > 0;

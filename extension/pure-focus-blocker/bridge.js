@@ -20,6 +20,7 @@
     if (Array.isArray(d.list)) out.list = cleanList(d.list);
     if (d.type === 'focus') {
       out.phase = d.phase === 'break' ? 'break' : 'focus';
+      out.paused = d.paused === true;
       out.endsAt = str(d.endsAt, 40);
       out.passes = Math.max(0, Math.min(5, Number(d.passes) || 0));
       const t = d.theme && typeof d.theme === 'object' ? d.theme : {};

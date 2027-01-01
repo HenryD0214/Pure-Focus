@@ -90,7 +90,14 @@ async function apply(st, opts) {
     // Browsers hand rules back with their own key order and defaults, so compare ours with what we last set.
     const want = JSON.stringify(desired);
     if (want !== st.ruleKey || installed.length !== desired.length) {
-      await chrome.declarativeNetRequest.updateDynamicRules({ removeRuleIds: installed.map((r) => r.id), addRules: desired });
+      try {
+        await chrome.declarativeNetRequest.updateDynamicRules({ removeRuleIds: installed.map((r) => r.id), addRules: desired });
+      } catch (e) {
+        // A browser that can't take the embedded-player rule (an older Safari) still gets the page rules.
+        const pages = desired.filter((r) => r.id !== R.ID.FRAMES);
+        if (pages.length === desired.length) throw e;
+        await chrome.declarativeNetRequest.updateDynamicRules({ removeRuleIds: installed.map((r) => r.id), addRules: pages });
+      }
       st.ruleKey = want;
     }
     st.ruleError = null;
@@ -114,7 +121,7 @@ async function block(st, tabId, entry, url) {
 async function sweep(st) {
   const tabs = await chrome.tabs.query({});
   for (const t of tabs) {
-    if (!t.url || (t.audible && !t.active)) continue;   // music in a background tab keeps playing until you open that tab
+    if (!t.url) continue;   // a listed site playing in a background tab or picture-in-picture closes too
     const e = blockedBy(st, t.url);
     if (e) await block(st, t.id, e, t.url);
   }
@@ -190,7 +197,7 @@ async function fromBridge(d, tab) {
     if (typeof d.on === 'boolean') st.on = d.on;
     const cur = st.sources.web;
     if (d.type === 'focus') {
-      st.sources.web = { focusing: true, phase: d.phase, endsAt: d.endsAt, runID: d.runID, list: d.list || [], passes: d.passes,
+      st.sources.web = { focusing: true, phase: d.phase, paused: d.paused === true, endsAt: d.endsAt, runID: d.runID, list: d.list || [], passes: d.passes,
         theme: d.theme || {}, tabId: tab.id,
         startedAt: cur && cur.focusing && cur.runID === d.runID && cur.startedAt ? cur.startedAt : Date.now() };
     } else if (d.type === 'stop') {
@@ -247,7 +254,7 @@ async function handle(m, sender) {
   if (m.from === 'blocked') {
     if (m.type === 'info') {
       const waiting = merged.active && !(typeof m.d === 'string' && st.escapes[m.d] > now) && !!R.matches(m.u, merged.entries);
-      return { active: waiting, phase, endsAt: merged.endsAt, passesLeft: passesLeft(st, now),
+      return { active: waiting, phase, paused: !!(web && web.paused), endsAt: merged.endsAt, passesLeft: passesLeft(st, now),
         passes: (web && Number(web.passes)) || 0, theme: (web && web.theme) || {} };
     }
     if (m.type === 'pass' && typeof m.d === 'string') return usePass(m.d.slice(0, 253), m.why === 'task');
@@ -265,7 +272,7 @@ async function handle(m, sender) {
       return { ok: true };
     }
     const saved = R.merge({ web: { focusing: true, endsAt: new Date(now + 1000).toISOString(), list: web ? web.list : [] } }, now);
-    return { active: merged.active, phase, endsAt: merged.endsAt, entries: saved.entries, passesLeft: passesLeft(st, now), origin: st.origin,
+    return { active: merged.active, phase, paused: !!(merged.active && web && web.paused), endsAt: merged.endsAt, entries: saved.entries, passesLeft: passesLeft(st, now), origin: st.origin,
       on: st.on !== false, startedAt: web && web.startedAt ? web.startedAt : now };
   }
   return null;

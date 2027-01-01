@@ -986,7 +986,7 @@ const Guard = (() => {
     inner.appendChild(extRow.row);
     syncs.push(() => {
       extLink.hidden = blocker.present && !blockerOld();
-      extRow.hint.textContent = blockerOld() ? 'There is a newer version. It asks why you use a pass' : blocker.present ? 'Added to this browser' : 'Blocking needs the free Pure Focus Blocker, for Chrome, Edge and Safari on a computer';
+      extRow.hint.textContent = blockerOld() ? 'There is a newer version. It also closes blocked videos playing in the background' : blocker.present ? 'Added to this browser' : 'Blocking needs the free Pure Focus Blocker, for Chrome, Edge and Safari on a computer';
     });
 
     card.appendChild(collapse);
@@ -1290,7 +1290,7 @@ const Guard = (() => {
     return /firefox/i.test(ua) ? 'firefox' : /safari/i.test(ua) && !/chrom|edg|android/i.test(ua) ? 'safari' : 'chrome';
   }
   /* Added by hand, the blocker doesn't update itself. Keep in step with extension/pure-focus-blocker/manifest.json. */
-  const BLOCKER_VERSION = '1.0.2';
+  const BLOCKER_VERSION = '1.0.3';
   function blockerOld() {
     if (!blocker.present || !blocker.version) return false;
     const a = blocker.version.split('.').map(Number), b = BLOCKER_VERSION.split('.').map(Number);
@@ -1659,9 +1659,11 @@ const Guard = (() => {
   function postExt(msg) {
     try { window.postMessage(Object.assign({ pf: 'app', v: 1 }, msg), location.origin); } catch (_) {}
   }
+  /* A paused run still blocks: pausing must not open the list. Only stopping, skipping or finishing does. */
+  const timerLive = (st) => !!(st && (st.running || st.sessionStart));
   function blockingWanted() {
     const s = settings(), st = env.timer();
-    return !!(s.guardEnabled && s.blockEnabled && st.running && (st.mode === 'focus' || s.blockDuringBreaks));
+    return !!(s.guardEnabled && s.blockEnabled && timerLive(st) && (st.mode === 'focus' || s.blockDuringBreaks));
   }
   function themeColors() {
     const cs = getComputedStyle(document.documentElement);
@@ -1677,7 +1679,11 @@ const Guard = (() => {
     if (!blocker.present || !blockingWanted()) return;
     const st = Timer.state();
     sentEnd = st.endAt || 0;
-    postExt({ type: 'focus', phase: st.mode === 'focus' ? 'focus' : 'break', runID: st.runID || null, endsAt: new Date(Date.now() + Math.max(0, st.remaining || 0) * 1000).toISOString(),
+    const paused = !st.running;
+    // While paused the clock stands still, so the end moves forward with every beat; the extra two beats keep a
+    // short remainder from running out between them. Fail-open still holds if this tab closes.
+    const left = Math.max(0, st.remaining || 0) * 1000 + (paused ? 2 * BEAT_MS : 0);
+    postExt({ type: 'focus', phase: st.mode === 'focus' ? 'focus' : 'break', paused, runID: st.runID || null, endsAt: new Date(Date.now() + left).toISOString(),
       list: blockList(), passes: passes(), theme: themeColors(), on: true });
   }
   function sendStop() {
