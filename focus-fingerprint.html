@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+
+<script>
+  /* Same early paint and safe fallback as the homepage. */
+  (function () {
+    var h = location.hash;
+    if (/^#(focus|reports|settings|calendar|signin)$/.test(h)) location.replace('https://purefocus.me/app.html' + h);
+    document.documentElement.classList.add('js');
+    setTimeout(function () { if (typeof Home === 'undefined') document.documentElement.classList.remove('js'); }, 2500);
+  })();
+</script>
+
+<!-- Title, description, indexing -->
+<title>Your Focus Fingerprint: When, Where and How You Focus Best | Pure Focus</title>
+<meta name="description" content="Your focus fingerprint shows the time, place and music behind your best study sessions. See what it tells you, how the data is gathered and how it is worked out.">
+<link rel="canonical" href="https://purefocus.me/focus-fingerprint.html">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta name="google-site-verification" content="ejVJGEmU9W2wMa5ySn_UHkmbHn4Gif2k2d47VwXTcLs" />
+
+<!-- Browser UI -->
+<meta name="theme-color" content="#07070a">
+<meta name="color-scheme" content="light dark">
+<meta name="referrer" content="no-referrer-when-downgrade">
+
+<!-- Social sharing (Open Graph and Twitter/X) -->
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Pure Focus">
+<meta property="og:url" content="https://purefocus.me/focus-fingerprint.html">
+<meta property="og:title" content="Your Focus Fingerprint: When, Where and How You Focus Best | Pure Focus">
+<meta property="og:description" content="Your focus fingerprint shows the time, place and music behind your best study sessions. See what it tells you, how the data is gathered and how it is worked out.">
+<meta property="og:image" content="https://purefocus.me/assets/og-image.png">
+<meta name="twitter:card" content="summary_large_image">
+
+<!-- Icons (real files so Google can find them) -->
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+
+<!-- Performance: same fonts and shared stylesheet as the homepage -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800&display=swap">
+
+<script>/* Early paint (v2-themes §8.1.3): the visitor's theme before the CSS paints. */
+try{var d=JSON.parse(localStorage.getItem('purefocus.v1')||'{}').settings||{};var a=d.themeID||'ember',p=JSON.parse(localStorage.getItem('purefocus.site.theme')||'null');document.documentElement.dataset.pfTheme=p&&p.app===a&&/^[a-z]+$/.test(p.id)?p.id:a;}catch(e){document.documentElement.dataset.pfTheme='ember';}
+try{var mq=window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)');document.documentElement.dataset.theme=(mq&&mq.matches)?'light':'dark';}catch(e){document.documentElement.dataset.theme='dark';}</script>
+
+<link rel="stylesheet" href="css/themes.css?v=10302145">
+<link rel="stylesheet" href="home.css?v=11291000">
+<link rel="stylesheet" href="site.css?v=12312355">
+
+<!-- Structured data -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Article",
+      "headline": "Your focus fingerprint",
+      "description": "Your focus fingerprint shows the time, place and music behind your best study sessions. See what it tells you, how the data is gathered and how it is worked out.",
+      "url": "https://purefocus.me/focus-fingerprint.html",
+      "datePublished": "2026-12-31",
+      "dateModified": "2026-12-31",
+      "author": {
+        "@type": "Organization",
+        "name": "Pure Focus"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "Pure Focus",
+        "url": "https://purefocus.me/"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Pure Focus",
+          "item": "https://purefocus.me/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Focus fingerprint",
+          "item": "https://purefocus.me/focus-fingerprint.html"
+        }
+      ]
+    }
+  ]
+}
+</script>
+</head>
+<body class="guide">
+<a class="skip-link" href="#main">Skip to content</a>
+
+<header class="nav" id="nav">
+  <div class="container nav-inner">
+    <a class="brand" href="https://purefocus.me/" title="Pure Focus home" aria-label="Pure Focus home">
+      <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
+        <circle cx="16" cy="16" r="11" fill="none" stroke="currentColor" stroke-opacity=".28" stroke-width="3.5"/>
+        <circle cx="16" cy="16" r="11" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="52 17.2" transform="rotate(-90 16 16)"/>
+        <circle cx="5" cy="15.8" r="2.7" fill="#fff"/>
+        <circle cx="16" cy="16" r="2.3" fill="currentColor"/>
+      </svg>
+      <span class="brand-name">Pure Focus</span>
+    </a>
+    <nav class="nav-links" aria-label="Main">
+      <a href="/#insights">Insights</a>
+      <a href="/#schedule">Calendar</a>
+      <a href="/#pricing">Pricing</a>
+      <a href="/#guides">Guides</a>
+      <a href="science.html">Science</a>
+      <a href="frequency-lab.html">Frequency Lab</a>
+    </nav>
+    <a class="btn btn-primary btn-sm nav-cta" href="https://purefocus.me/app.html">Open the app</a>
+  </div>
+</header>
+
+<main id="main">
+  <div class="g-head">
+    <div class="container g-head-grid">
+      <div>
+        <p class="crumbs"><a href="https://purefocus.me/">Home</a> / <a href="/#guides">Guides</a> / Focus fingerprint</p>
+        <h1>Nobody focuses quite like you</h1>
+        <p class="lead">Your focus fingerprint shows the time, the place and the music behind your best sessions. It is worked out from your own work, not from a quiz or somebody else’s morning routine.</p>
+        <div class="cta-row">
+          <a class="btn btn-primary btn-lg" href="https://purefocus.me/app.html">Start building yours</a>
+        </div>
+      </div>
+      <dl class="facts">
+  <div><dt>Shows</dt><dd>Your best time of day, place and music</dd></div>
+  <div><dt>Made from</dt><dd>Your focus sessions and how you rate them</dd></div>
+  <div><dt>Starts after</dt><dd>3 sessions, and sharpens with every one</dd></div>
+  <div><dt>Looks at</dt><dd>Your last 8 weeks, so it changes when you do</dd></div>
+  <div><dt>Price</dt><dd>Part of Focus Pro. Free sessions count toward it</dd></div>
+</dl>
+    </div>
+  </div>
+
+  <div class="container g-mix fp-hero">
+<figure class="app-shot is-dialog">
+  <picture>
+    <source media="(max-width: 640px) and (prefers-color-scheme: dark)" srcset="assets/screens/app-fingerprint-phone-dark.webp" width="772" height="1306">
+    <source media="(max-width: 640px)" srcset="assets/screens/app-fingerprint-phone-light.webp" width="772" height="1306">
+    <source media="(prefers-color-scheme: dark)" srcset="assets/screens/app-fingerprint-dark.webp">
+    <img src="assets/screens/app-fingerprint-light.webp" width="1800" height="615" alt="A focus fingerprint in Pure Focus: best time of day is the afternoon, best place is the library and best music is Lo-Fi Beats" loading="lazy" decoding="async">
+  </picture>
+  <figcaption>A real fingerprint screen, filled with sample data from 138 sessions.</figcaption>
+</figure>
+  </div>
+
+  <div class="container g-wrap">
+    <nav class="toc" aria-label="On this page">
+      <b>On this page</b>
+      <ol>
+        <li><a href="#tells">What it tells you</a></li>
+        <li><a href="#try">Try one</a></li>
+        <li><a href="#gathered">How the data is gathered</a></li>
+        <li><a href="#score">How a session gets its score</a></li>
+        <li><a href="#best">How it picks your best</a></li>
+        <li><a href="#more">The charts behind it</a></li>
+        <li><a href="#when">When it fills in</a></li>
+        <li><a href="#sharper">Make yours sharper</a></li>
+        <li><a href="#private">Who can see it</a></li>
+        <li><a href="#faq">Questions</a></li>
+      </ol>
+    </nav>
+    <article class="prose">
+<section id="tells" aria-labelledby="tells-t">
+<h2 id="tells-t">What it tells you</h2>
+<p>Most study advice is an average of other people. Your fingerprint answers three questions about you, and shows the numbers behind each answer.</p>
+<div class="table-wrap"><table class="guide-table"><thead><tr><th scope="col">It finds</th><th scope="col">For example</th><th scope="col">What you can do with it</th></tr></thead><tbody>
+<tr><td><b>Your best time of day</b></td><td>Afternoon, 8.2 against 7.3 at other times</td><td>Put the hardest work there and leave the easy jobs for the rest of the day</td></tr>
+<tr><td><b>Your best place</b></td><td>Library, 8.3 against 7.6 elsewhere</td><td>Go there before a test, even when home is easier</td></tr>
+<tr><td><b>Your best music</b></td><td>Lo-Fi Beats, 8 against 7.6 with anything else</td><td>Press play on what works and stop hunting for a playlist</td></tr>
+</tbody></table></div>
+<p>Under those it adds up to two plain sentences about what stands out. In the example above, mornings score 1.1 points lower. That is just as useful: it tells you when to stop blaming yourself and move the work.</p>
+</section>
+
+<section id="try" aria-labelledby="try-t">
+<h2 id="try-t">Try one</h2>
+<p>Here is one student’s week. Drag the ratings and watch the fingerprint change. It follows the same rules as the one in the app.</p>
+<div class="fp-demo" data-fingerprint><p class="mx-fallback">This needs JavaScript. You can see a finished fingerprint at the top of the page.</p></div>
+</section>
+
+<section id="gathered" aria-labelledby="gathered-t">
+<h2 id="gathered-t">How the data is gathered</h2>
+<p>You press start and work. Pure Focus writes down the parts it already knows, then asks how it went when the timer ends.</p>
+<div class="table-wrap"><table class="guide-table is-narrow"><thead><tr><th scope="col">What is saved</th><th scope="col">Where it comes from</th></tr></thead><tbody>
+<tr><td><b>When you focused</b></td><td>The timer. It saves when the session started and ended, how long you planned and how long you did</td></tr>
+<tr><td><b>What you listened to</b></td><td>The music player. Music counts when it played for at least half of the session. A <a href="custom-focus.html">mix you made</a> counts for the minutes it played, once it passes one minute</td></tr>
+<tr><td><b>Where you were</b></td><td>You. Add a place to a task, or tap one when the session ends</td></tr>
+<tr><td><b>What you worked on</b></td><td>The task you picked and its type of work, such as Study or Writing</td></tr>
+<tr><td><b>How it went</b></td><td>You, with a rating from 1 to 10</td></tr>
+<tr><td><b>What helped</b></td><td>You, if you like. Tap things such as “Phone away” or “Slept well”</td></tr>
+<tr><td><b>How active you were</b></td><td>Focus Guard, only if you turn it on. It keeps totals, such as how long you were active on the page</td></tr>
+</tbody></table></div>
+<figure class="app-shot is-check">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/screens/app-rate-session-dark.webp">
+    <img src="assets/screens/app-rate-session-light.webp" width="914" height="736" alt="The end of a session in Pure Focus asking How focused were you, from 1 to 10, where you focused and what went well" loading="lazy" decoding="async">
+  </picture>
+  <figcaption>What you see when a session ends. Everything here is optional.</figcaption>
+</figure>
+<p>Pure Focus does not use your camera, your microphone or your device’s location. A place is only a word you choose, like “Library”.</p>
+</section>
+
+<section id="score" aria-labelledby="score-t">
+<h2 id="score-t">How a session gets its score</h2>
+<p>Every session gets a score from 1 to 10. <b>If you rated it, your rating is the score.</b> Nothing adjusts it, and you earn the same XP whether you tap 2 or 10, so you can be honest.</p>
+<p>Skipped the rating? The session still counts. Pure Focus estimates a score from how much of it you finished:</p>
+<div class="table-wrap"><table class="guide-table is-narrow"><thead><tr><th scope="col">Session without a rating</th><th scope="col">Estimated score</th></tr></thead><tbody>
+<tr><td>You finished the whole session</td><td class="num">10</td></tr>
+<tr><td>You stopped a 40 minute session after 30</td><td class="num">7.8</td></tr>
+<tr><td>You stopped a 40 minute session after 20</td><td class="num">5.5</td></tr>
+</tbody></table></div>
+<p>With Focus Guard on, finishing makes up 60% of the estimate and the time you were active makes up the other 40%.</p>
+<p>An estimate knows that you finished. It cannot know how it felt. That is why ratings make your fingerprint better, and why the app always shows how many sessions were rated and how many were estimated.</p>
+</section>
+
+<section id="best" aria-labelledby="best-t">
+<h2 id="best-t">How it picks your best</h2>
+<ol class="steps-list">
+<li><b>It takes your last 8 weeks.</b> A session counts once you have focused for 10 minutes. If you set a very short timer, 80% of it is enough, but never less than 5 minutes.</li>
+<li><b>It sorts them three ways:</b> by time of day, by place and by music.</li>
+<li><b>It averages the scores in each group.</b> All your library sessions together, all your café sessions together, and so on.</li>
+<li><b>The highest average wins.</b> A group needs at least two sessions to win, and there must be at least two groups to compare. If two are level, the one with more sessions wins.</li>
+<li><b>It shows you the gap.</b> You see your winner’s score next to the score of everything else, so you can tell a big difference from a small one.</li>
+</ol>
+<p>When there is nothing to compare yet, it says so. You see where most of your focus went, and what to try next.</p>
+<h3>The times of day</h3>
+<div class="table-wrap"><table class="guide-table is-narrow"><thead><tr><th scope="col">Name</th><th scope="col">Sessions that start</th></tr></thead><tbody>
+<tr><td><b>Morning</b></td><td>5 AM to noon</td></tr>
+<tr><td><b>Afternoon</b></td><td>Noon to 5 PM</td></tr>
+<tr><td><b>Evening</b></td><td>5 PM to 9 PM</td></tr>
+<tr><td><b>Night</b></td><td>9 PM to 5 AM</td></tr>
+</tbody></table></div>
+<h3>The sentences underneath are stricter</h3>
+<p>A line such as “your session scores are 0.9 points higher in the afternoon” has to earn its place. It needs at least five sessions with that thing and five without, a gap of half a point or more, and scores steady enough that the gap is unlikely to be luck. These lines look back 90 days.</p>
+</section>
+
+<section id="more" aria-labelledby="more-t">
+<h2 id="more-t">The charts behind it</h2>
+<p>Your fingerprint is the short answer. The rest of the Insights tab shows how it got there.</p>
+<h3>Compare everything you have tried</h3>
+<p><b>What works for you</b> shows the whole comparison, not only the winner. Every place, time, kind of music and type of work has its own bar and its own average.</p>
+<figure class="app-shot is-dialog is-mid">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/screens/app-works-place-dark.webp">
+    <img src="assets/screens/app-works-place-light.webp" width="1136" height="734" alt="The What works for you chart comparing Home, Library, Café and School by average session score" loading="lazy" decoding="async">
+  </picture>
+  <figcaption>Sample data. The library wins, but school comes closer than you might guess.</figcaption>
+</figure>
+<h3>Find your best hours, down to the day</h3>
+<p><b>When you focus best</b> draws your whole week as a map. Darker squares mean more focus. The outlined ones are the hours when your sessions go best, using your ratings and how often you finish.</p>
+<figure class="app-shot is-dialog is-mid">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/screens/app-best-hours-close-dark.webp">
+    <img src="assets/screens/app-best-hours-close-light.webp" width="1136" height="886" alt="A map of the week in Pure Focus with the best hours outlined: Wednesday 2 to 4 PM, Saturday 2 to 4 PM and Tuesday 3 to 5 PM" loading="lazy" decoding="async">
+  </picture>
+  <figcaption>Sample data. An hour is only outlined after at least three sessions across two different weeks.</figcaption>
+</figure>
+<h3>See what helps</h3>
+<p><b>What helps you focus</b> compares sessions with and without the things you tapped, such as having your phone away, sleeping well or using flashcards. Other cards follow your longest stretches of deep work and how your ratings change over time.</p>
+</section>
+
+<section id="when" aria-labelledby="when-t">
+<h2 id="when-t">When it fills in</h2>
+<div class="table-wrap"><table class="guide-table is-narrow"><thead><tr><th scope="col">After</th><th scope="col">What you get</th></tr></thead><tbody>
+<tr><td><b>3 sessions</b></td><td>Your fingerprint opens. At first it may show where most of your focus went</td></tr>
+<tr><td><b>2 sessions each in two places</b></td><td>A best place. Times of day and music work the same way</td></tr>
+<tr><td><b>About 2 weeks</b></td><td>Your best hours start to appear on the week map</td></tr>
+<tr><td><b>5 sessions with something and 5 without</b></td><td>Sentences about what clearly lifts your score or lowers it</td></tr>
+<tr><td><b>8 weeks</b></td><td>The full picture. From here old sessions drop out as new ones come in, so a new timetable shows up too</td></tr>
+</tbody></table></div>
+</section>
+
+<section id="sharper" aria-labelledby="sharper-t">
+<h2 id="sharper-t">Make yours sharper</h2>
+<ul>
+<li><b>Rate right away.</b> It takes one tap, and you remember it best the moment the timer ends.</li>
+<li><b>Try something different.</b> If you always work at home, there is nothing to compare home with. Two sessions somewhere else are enough to start.</li>
+<li><b>Change one thing at a time.</b> If you only play jazz at the library, your fingerprint cannot tell which of the two helped.</li>
+<li><b>Add a place to your tasks.</b> Sessions you already did on that task pick it up too, if they had none.</li>
+</ul>
+</section>
+
+<section id="private" aria-labelledby="private-t">
+<h2 id="private-t">Who can see it</h2>
+<p>You. Your sessions are stored in your Pure Focus account, with a copy in your browser, and the database only hands them to the account they belong to.</p>
+<p>If you add friends and join the weekly board, they see your name, your focus time, sessions, active days and XP for the week. They never see your fingerprint, your ratings, your places or your music.</p>
+<p>It is your data, so you can take it with you. Export every session to a CSV file from Reports whenever you like.</p>
+</section>
+
+<section id="faq" aria-labelledby="faq-t">
+<h2 id="faq-t">Questions</h2>
+<div class="faq-list">
+<details class="qa"><summary>Is the focus fingerprint free?</summary><p>It is part of Focus Pro, which is $6.49 a month or $64.99 a year. The sessions you do on the free plan are saved in the same way, so if you upgrade later, your fingerprint is made from the last 8 weeks right away.</p></details>
+<details class="qa"><summary>Where do I find it?</summary><p>Open Reports in the app and choose the Insights tab. It is the first card.</p></details>
+<details class="qa"><summary>Do I have to rate every session?</summary><p>No. Sessions you skip get an estimated score. But a fingerprint made from your ratings says more about how your sessions really felt.</p></details>
+<details class="qa"><summary>Does it prove that the library makes me focus better?</summary><p>No. It shows that your library sessions went better, which is not quite the same. Maybe you only go there on good days. Treat it as a strong hint, then test it: go there on a bad day and see.</p></details>
+<details class="qa"><summary>Can it be wrong?</summary><p>Early on, yes. With two or three sessions in a group, one great afternoon can change the answer. The number of sessions is always shown, so you know how much to trust it.</p></details>
+<details class="qa"><summary>Can my own mix be my best music?</summary><p>Yes. A mix you made in Custom focus is compared with everything else, under the name you gave it. The <a href="custom-focus.html">custom focus guide</a> shows how to make one.</p></details>
+</div>
+</section>
+
+<section aria-labelledby="next-t">
+<h2 id="next-t">More guides</h2>
+<ul class="next">
+<li><a href="custom-focus.html">Custom focus sounds</a><span>Mix music, rain, fire and beats into one sound of your own.</span></li>
+<li><a href="science.html">The science of focus</a><span>What research says about sound, scenery and breaks.</span></li>
+<li><a href="gamification.html">XP, streaks and quests</a><span>Every rule and number, plus how to switch it all off.</span></li>
+<li><a href="frequency-lab.html">Frequency Lab</a><span>Play binaural beats, pulses and noise colors in your browser.</span></li>
+</ul>
+</section>
+    </article>
+  </div>
+
+  <div class="g-end">
+    <div class="container">
+      <div><h2>What will yours say?</h2><p>Your first session is the first clue. Free to start, with no ads.</p></div>
+      <a class="btn btn-primary btn-lg" href="https://purefocus.me/app.html">Start building yours</a>
+    </div>
+  </div>
+</main>
+
+<footer class="footer">
+  <div class="container footer-grid">
+    <div class="footer-brand">
+      <a class="brand" href="https://purefocus.me/">
+        <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
+        <circle cx="16" cy="16" r="11" fill="none" stroke="currentColor" stroke-opacity=".28" stroke-width="3.5"/>
+        <circle cx="16" cy="16" r="11" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="52 17.2" transform="rotate(-90 16 16)"/>
+        <circle cx="5" cy="15.8" r="2.7" fill="#fff"/>
+        <circle cx="16" cy="16" r="2.3" fill="currentColor"/>
+      </svg>
+        <span class="brand-name">Pure Focus</span>
+      </a>
+      <p>A focus timer that shows you how you work best.</p>
+      <p class="copy">© 2026 Pure Focus</p>
+    </div>
+    <nav class="footer-links" aria-label="Footer">
+      <h3>Explore</h3>
+      <a href="https://purefocus.me/app.html">Open the app</a>
+      <a href="/#pricing">Pricing</a>
+      <a href="pomodoro-timer-calendar-sync.html">Calendar sync</a>
+      <a href="canvas-pomodoro-timer.html">Canvas</a>
+      <a href="google-calendar-pomodoro.html">Google Calendar</a>
+      <a href="student-assignment-timer.html">Blackbaud, Outlook and Apple</a>
+      <a href="focus-fingerprint.html">Focus fingerprint</a>
+      <a href="custom-focus.html">Custom focus sounds</a>
+      <a href="gamification.html">XP, streaks and quests</a>
+      <a href="science.html">The science</a>
+      <a href="frequency-lab.html">Frequency Lab</a>
+    </nav>
+    <div class="footer-credits">
+      <h3>Credits</h3>
+      <p>Music by <a href="https://incompetech.com" rel="noopener" target="_blank">Kevin MacLeod</a>, licensed under <a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener" target="_blank">CC BY 4.0</a>; <a href="https://freemusicarchive.org/music/holiznacc0" rel="noopener" target="_blank">HoliznaCC0</a> (CC0); Ken Berman (used with permission); Kimiko Ishizaka and Musopen (public domain). <a href="assets/music/CREDITS.txt" target="_blank">Full track credits</a>.</p>
+      <p>Background videos from <a href="https://mixkit.co" rel="noopener" target="_blank">Mixkit (mixkit.co)</a>, <a id="mixkit-license" href="https://mixkit.co/license/#videoFree" rel="noopener" target="_blank">Mixkit Stock Video Free License</a>.</p>
+      <p class="clip-credits" id="clip-credits" hidden></p>
+    </div>
+  </div>
+</footer>
+
+<script src="js/config.js?v=10311900"></script>
+<script src="home.js?v=12311000" defer></script>
+<script src="fingerprint-demo.js?v=12312355" defer></script>
+<script src="guides.js?v=12300201" defer></script>
+</body>
+</html>
