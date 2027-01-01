@@ -11,7 +11,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / 'extension' / 'pure-focus-blocker'
 OUT = ROOT / 'downloads'
-FILES = ['sw.js', 'rules.js', 'bridge.js', 'blocked.html', 'blocked.css', 'blocked.js', 'popup.html', 'popup.js',
+FILES = ['sw.js', 'rules.js', 'bridge.js', 'blocked.html', 'blocked.css', 'blocked.js', 'popup.html', 'popup.css', 'popup.js',
          'icons/16.png', 'icons/32.png', 'icons/48.png', 'icons/128.png']
 
 
