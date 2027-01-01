@@ -855,7 +855,7 @@ const Guard = (() => {
     inner.appendChild(extRow.row);
     syncs.push(() => {
       extLink.hidden = blocker.present;
-      extRow.hint.textContent = blocker.present ? 'Added to this browser' : 'Blocking needs the Pure Focus Blocker in Chrome, Edge, Firefox or Safari on a computer';
+      extRow.hint.textContent = blocker.present ? 'Added to this browser' : 'Blocking needs the free Pure Focus Blocker. It works in Chrome and Edge on a computer, with Firefox and Safari coming next';
     });
 
     card.appendChild(collapse);

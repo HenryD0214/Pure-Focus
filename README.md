@@ -73,10 +73,14 @@ js/
   cloud.js        Cloud: Supabase (or Firebase) auth and sync engine
   cloud-ui.js     CloudUI: the Account card, Sync sheet and setup guidance
   auth-gate.js    AuthGate: the required sign-in dialog
+  guard.js        Focus Guard: check-ins, the distraction list, and the bridge to the blocker extension
   app.js          bootstrap, view switching, toasts, global mute
 backend/
   supabase.sql    the tables, RPCs and RLS policies the cloud engine expects
   invites.sql     invite rewards (js/invites.js): run it after supabase.sql, then add the row it describes
+extension/
+  pure-focus-blocker/  the site blocker for Chrome, Firefox and Safari (its README has the details)
+downloads/        the packaged extension, built by scripts/build_blocker.py
 assets/
   sounds/         13 generated WAVs (6 alarms, 6 ambiences, 1 tick)
   music/          53 tracks in 9 genres, music.json (the catalogue: `tracks`, plus the Tune Library's presets in `tunes`), CREDITS.txt
