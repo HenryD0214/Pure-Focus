@@ -14,7 +14,7 @@ const APP_URL = 'https://purefocus.me/app.html';
 
 // ── state (chrome.storage.local "pf"), updated one change at a time ──
 function fresh() {
-  return { v: 2, sources: {}, escapes: {}, passesUsed: {}, stats: {}, origin: null, listKey: '', webTabs: [], front: null };
+  return { v: 2, sources: {}, escapes: {}, passTask: {}, passesUsed: {}, stats: {}, origin: null, listKey: '', webTabs: [], front: null };
 }
 async function load() {
   const o = await chrome.storage.local.get('pf');
@@ -59,6 +59,7 @@ function prune(st, now) {
   const live = new Set(liveSources(st, now).map((k) => sessionKey(k, st.sources[k])));
   for (const k of Object.keys(st.passesUsed)) if (!st.stats[k] && !live.has(k)) delete st.passesUsed[k];
   for (const d of Object.keys(st.escapes)) if (!(st.escapes[d] > now)) delete st.escapes[d];
+  for (const d of Object.keys(st.passTask)) if (!st.escapes[d]) delete st.passTask[d];
 }
 function hostKey(entry) { return entry.kind === 'domain' ? entry.value : entry.value.slice(0, entry.value.indexOf('/')); }
 function blockURL(entry, url) {
@@ -140,8 +141,11 @@ function stateMsg(st) {
   const key = web ? sessionKey('web', web) : null;
   const stats = (key && st.stats[key]) || {};
   const m = R.merge(st.sources, now);
+  const passes = {};   // running passes: when each ends, and whether the site is needed for the task
+  for (const d of Object.keys(st.escapes)) if (st.escapes[d] > now) passes[d] = { until: st.escapes[d], task: !!st.passTask[d] };
   return { type: 'state', active: m.active, endsAt: m.endsAt, runID: web ? web.runID || null : null,
-    hits: stats.hits || 0, escapes: stats.escapes || 0, passesUsed: (key && st.passesUsed[key]) || 0 };
+    hits: stats.hits || 0, escapes: stats.escapes || 0, passesUsed: (key && st.passesUsed[key]) || 0,
+    taskPasses: stats.task || 0, driftPasses: stats.drift || 0, passes };
 }
 function tell(st, msg) {
   for (const id of st.webTabs) { try { Promise.resolve(chrome.tabs.sendMessage(id, { to: 'app', msg })).catch(() => {}); } catch (_) {} }
@@ -215,13 +219,16 @@ async function openApp() {
   try { if (chrome.windows && t) await chrome.windows.update(t.windowId, { focused: true }); } catch (_) {}
   return true;
 }
-async function usePass(d) {
+/* task: the person said the site is necessary for the task, so Focus Guard keeps that time in the zone. */
+async function usePass(d, task) {
   const ok = await update(async (st) => {
     const now = Date.now();
     if (passesLeft(st, now) <= 0) return false;
     for (const k of liveSources(st, now)) { const key = sessionKey(k, st.sources[k]); st.passesUsed[key] = (st.passesUsed[key] || 0) + 1; }
     st.escapes[d] = now + PASS_MS;
+    if (task) st.passTask[d] = true; else delete st.passTask[d];
     bump(st, now, 'escapes');
+    bump(st, now, task ? 'task' : 'drift');
     chrome.alarms.create('pf-pass-' + d, { when: now + PASS_MS + 500 });
     await apply(st);
     return true;
@@ -240,9 +247,10 @@ async function handle(m, sender) {
   if (m.from === 'blocked') {
     if (m.type === 'info') {
       const waiting = merged.active && !(typeof m.d === 'string' && st.escapes[m.d] > now) && !!R.matches(m.u, merged.entries);
-      return { active: waiting, phase, endsAt: merged.endsAt, passesLeft: passesLeft(st, now), theme: (web && web.theme) || {} };
+      return { active: waiting, phase, endsAt: merged.endsAt, passesLeft: passesLeft(st, now),
+        passes: (web && Number(web.passes)) || 0, theme: (web && web.theme) || {} };
     }
-    if (m.type === 'pass' && typeof m.d === 'string') return usePass(m.d.slice(0, 253));
+    if (m.type === 'pass' && typeof m.d === 'string') return usePass(m.d.slice(0, 253), m.why === 'task');
     if (m.type === 'app') { await openApp(); return { ok: true }; }
   }
   if (m.from === 'popup') {

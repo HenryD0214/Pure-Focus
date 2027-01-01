@@ -17,13 +17,20 @@
   <p class="body" id="body"></p>
   <button class="primary" id="back" type="button">Back to focus</button>
   <div class="pass" id="passWrap">
-    <button class="hold" id="hold" type="button" aria-describedby="passCap">
-      <svg class="hold-ring" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle class="fill" id="holdFill" cx="12" cy="12" r="9"/></svg>
-      <span>I really need this · 5 min</span>
-    </button>
-    <p class="caption" id="passCap">Press and hold for a moment.</p>
+    <p class="ask" id="ask">Want to open it anyway?</p>
+    <div class="holds" role="group" aria-labelledby="ask" aria-describedby="passCap">
+      <button class="hold" id="holdTask" data-why="task" type="button">
+        <svg class="hold-ring" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle class="fill" cx="12" cy="12" r="9"/></svg>
+        <span>This is necessary for my task</span>
+      </button>
+      <button class="hold" id="holdDrift" data-why="drift" type="button">
+        <svg class="hold-ring" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle class="fill" cx="12" cy="12" r="9"/></svg>
+        <span>I’m getting distracted</span>
+      </button>
+    </div>
+    <p class="caption" id="passCap"></p>
   </div>
-  <p class="caption" id="noPass" hidden>You’ve used your passes. This tab opens the site again when the timer ends.</p>
+  <p class="caption" id="noPass" hidden></p>
   <footer>Pure Focus Blocker. Your browsing history is never saved.</footer>
 </main>
 <script src="blocked.js"></script>

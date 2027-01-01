@@ -427,7 +427,7 @@ const InsightsCore = (() => {
   function driftSummary(sessions, fromMs, toMsX) {
     const ds = prepare(sessions).filter((d) => d.startMs >= fromMs && d.startMs <= toMsX);
     const g = ds.filter((d) => d.drift);
-    const keys = ['activeSec', 'idleSec', 'distractSec', 'awaySec', 'switchCount', 'nudges', 'nudgeReturns', 'autoPaused', 'blockedHits', 'escapes'];
+    const keys = ['activeSec', 'idleSec', 'distractSec', 'awaySec', 'switchCount', 'nudges', 'nudgeReturns', 'autoPaused', 'blockedHits', 'escapes', 'taskSec', 'taskPasses', 'driftPasses'];
     const tot = {}; keys.forEach((k) => (tot[k] = 0));
     const perDay = new Map(), top = new Map();
     for (const d of g) {
@@ -630,6 +630,7 @@ const InsightsCore = (() => {
      sample = { t: seconds since the session started (activeElapsed), dt: seconds since the last sample (1 normally),
                 remaining: seconds left, idleSec: seconds since last input or null (unknown), locked: bool,
                 distractKey: key of the guard-list item in front or null, distractName,
+                task: bool (a listed site is in front on a pass the person said was necessary for the task),
                 away: bool (web only: page hidden/blurred, destination unknown), switched: bool (a front change happened) }
      s = settings subset { guardIdleSeconds, guardNudge, guardNudgeAfter, guardAutoPause, guardAutoPauseAfter, guardAway }
      A stretch off task (idle on the page, or away from it) is a gap. Once one of guardIdleSeconds or more ends,
@@ -638,7 +639,7 @@ const InsightsCore = (() => {
   function guardInit(signals) {
     return { v: 1, signals: (signals || []).slice().sort(), activeSec: 0, idleSec: 0, distractSec: 0, awaySec: 0,
       switchCount: 0, distractCount: 0, nudges: 0, nudgeReturns: 0, autoPaused: 0, blockedHits: 0, escapes: 0,
-      offline: false, topMap: {}, names: {}, run: { kind: 'on', sec: 0 }, lastNudgeAt: null, pendingReturnAt: null,
+      taskSec: 0, taskPasses: 0, driftPasses: 0, offline: false, topMap: {}, names: {}, run: { kind: 'on', sec: 0 }, lastNudgeAt: null, pendingReturnAt: null,
       snoozeUntil: null, gap: null, ask: null };
   }
   const gapSec = (g) => (g ? g.idle + g.away : 0);
@@ -654,6 +655,7 @@ const InsightsCore = (() => {
   }
   function classify(acc, x, s) {
     if (x.locked && !acc.offline) return 'idle';
+    if (x.task) return 'task';                                   // in the zone, and nothing to check in about
     if (x.distractKey) return 'distract';
     if (x.idleSec != null && x.idleSec >= s.guardIdleSeconds && !acc.offline) return 'idle';
     if (x.away) return acc.offline || s.guardAway === 'work' ? 'on' : 'away';
@@ -668,6 +670,7 @@ const InsightsCore = (() => {
     if (kind === 'idle') acc.idleSec += dt;
     else if (kind === 'distract') { acc.distractSec += dt; acc.topMap[x.distractKey] = (acc.topMap[x.distractKey] || 0) + dt; if (x.distractName) acc.names[x.distractKey] = x.distractName; }
     else if (kind === 'away') acc.awaySec += dt;
+    else if (kind === 'task') acc.taskSec = (acc.taskSec || 0) + dt;
     if (x.switched) acc.switchCount++;
     const prevRun = acc.run;
     if (prevRun.kind === kind) acc.run = Object.assign({}, prevRun, { sec: prevRun.sec + dt });
@@ -690,7 +693,7 @@ const InsightsCore = (() => {
     const eligible = s.guardNudge && !snoozed && x.t >= C.NUDGE_MIN_ELAPSED && x.remaining >= C.NUDGE_MIN_REMAINING &&
       acc.nudges < C.NUDGE_MAX && (acc.lastNudgeAt == null || x.t - acc.lastNudgeAt >= C.NUDGE_GAP);
     const nudgeAt = kind === 'away' ? s.guardIdleSeconds + s.guardNudgeAfter : s.guardNudgeAfter;   // "idle" starts after its own wait
-    if (kind !== 'on' && eligible && crossed(nudgeAt)) {
+    if (kind !== 'on' && kind !== 'task' && eligible && crossed(nudgeAt)) {
       acc.nudges++; acc.lastNudgeAt = x.t; acc.pendingReturnAt = x.t; actions.push('nudge:' + kind);
     }
     if (kind === 'idle' && s.guardAutoPause && crossed(s.guardAutoPauseAfter)) {
@@ -754,6 +757,7 @@ const InsightsCore = (() => {
     return { v: 1, signals: acc.signals, activeSec: active, idleSec: R(acc.idleSec), distractSec: R(acc.distractSec),
       awaySec: R(acc.awaySec), switchCount: acc.switchCount, distractCount: acc.distractCount, nudges: acc.nudges,
       nudgeReturns: acc.nudgeReturns, autoPaused: acc.autoPaused, blockedHits: acc.blockedHits, escapes: acc.escapes,
+      taskSec: Math.min(active, R(acc.taskSec || 0)), taskPasses: acc.taskPasses || 0, driftPasses: acc.driftPasses || 0,
       offline: acc.offline, top,
       focusRatio: zoneRatio(acc) };
   }

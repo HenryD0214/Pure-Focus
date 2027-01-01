@@ -18,12 +18,14 @@ const ProModal = (() => {
     fingerprint: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4M14 13.12c0 2.38 0 6.38-1 8.88M17.29 21.02c.12-.6.43-2.3.5-3.02M2 12a10 10 0 0 1 18-6M2 16h.01M21.8 16c.2-2 .131-5.354 0-6M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2M8.65 22c.21-.66.45-1.32.57-2M9 6.8a6 6 0 0 1 9 5.2v2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
     mixer: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4v8M6 17v3M12 4v3M12 12v8M18 4v9M18 18v2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="6" cy="14.5" r="2.2" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="12" cy="9.5" r="2.2" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="18" cy="15.5" r="2.2" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>',
     presets: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9.5c2.2-2.6 4.4-2.6 6.6 0s4.4 2.6 6.6 0 3.2-2.2 4.8-1M3 15c2.2-2.6 4.4-2.6 6.6 0s4.4 2.6 6.6 0 3.2-2.2 4.8-1" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>',
+    passes: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v1.8a1.8 1.8 0 0 0 0 3.4v1.8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-1.8a1.8 1.8 0 0 0 0-3.4Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M14 9.5v5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-dasharray="1.6 2.4"/></svg>',
     themes: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.93 0 1.65-.75 1.65-1.69 0-.44-.18-.83-.44-1.12-.29-.29-.44-.65-.44-1.13a1.64 1.64 0 0 1 1.67-1.67h2c3.05 0 5.56-2.5 5.56-5.55C22 6.01 17.46 2 12 2Z" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="7.6" cy="11.2" r="1.1" fill="currentColor"/><circle cx="10.2" cy="7.2" r="1.1" fill="currentColor"/><circle cx="14.8" cy="7.4" r="1.1" fill="currentColor"/><circle cx="17.4" cy="11.4" r="1.1" fill="currentColor"/></svg>',
   };
   function iconFor(key) {
     if (key === 'music_library') return ICONS.music;
     if (key === 'custom_focus') return ICONS.mixer;
     if (key === 'soundscape_presets') return ICONS.presets;
+    if (key === 'blocker_passes') return ICONS.passes;
     if (key === 'insights') return ICONS.insights;
     if (key === 'focus_fingerprint') return ICONS.fingerprint;
     if (key === 'themes') return ICONS.themes;

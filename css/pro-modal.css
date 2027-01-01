@@ -164,6 +164,7 @@
   margin: 0 0 18px;
 }
 @media (max-width: 560px) { .pro-features { grid-template-columns: 1fr; } }
+.pro-feature:last-child:nth-child(odd) { grid-column: 1 / -1; }
 
 .pro-feature {
   display: flex;

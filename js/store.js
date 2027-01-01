@@ -154,7 +154,7 @@ const Store = (() => {
     guardAway: 'ask',         // time off the page: 'ask' | 'drift' | 'work'
     guardList: [],
     blockEnabled: false,
-    blockPasses: 3,
+    blockPasses: 1,           // more than 1 needs Focus Pro (js/guard.js passes())
     blockDuringBreaks: false,
     factorsPrompt: 'every',   // 'every' | 'daily' | 'off'; default: collect what helped after each session
     insightsHidden: [],
@@ -343,7 +343,7 @@ const Store = (() => {
     guardAutoPauseAfter: (v) => oneOf(Number(v), [180, 300, 600], 300),
     guardAway: (v) => oneOf(v, ['ask', 'drift', 'work'], 'ask'),
     guardList: normalizeGuardList,
-    blockPasses: (v) => intIn(v, 0, 5, 3),
+    blockPasses: (v) => intIn(v, 0, 5, 1),
     factorsPrompt: (v) => oneOf(v, ['every', 'daily', 'off'], 'every'),
     insightsHidden: (v) => (Array.isArray(v) ? Array.from(new Set(v.filter((x) => INSIGHT_CARDS.includes(x)))) : []),
     coachTier: (v) => oneOf(v, ['best', 'economy'], 'best'),
@@ -460,7 +460,8 @@ const Store = (() => {
       signals: Array.isArray(d.signals) ? Array.from(new Set(d.signals.filter((x) => DRIFT_SIGNALS.includes(x)))).sort() : [],
       activeSec: n(d.activeSec), idleSec: n(d.idleSec), distractSec: n(d.distractSec), awaySec: n(d.awaySec),
       switchCount: n(d.switchCount), distractCount: n(d.distractCount), nudges: n(d.nudges), nudgeReturns: n(d.nudgeReturns),
-      autoPaused: n(d.autoPaused), blockedHits: n(d.blockedHits), escapes: n(d.escapes), offline: !!d.offline,
+      autoPaused: n(d.autoPaused), blockedHits: n(d.blockedHits), escapes: n(d.escapes),
+      taskSec: n(d.taskSec), taskPasses: n(d.taskPasses), driftPasses: n(d.driftPasses), offline: !!d.offline,
       top,
       focusRatio: Number.isFinite(ratio) ? Math.min(1, Math.max(0, Math.round(ratio * 1000) / 1000)) : null,
     };
