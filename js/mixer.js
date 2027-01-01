@@ -116,12 +116,11 @@ const Mixer = (() => {
     paused = false;
   }
 
-  /* The mix changed. It is heard straight away unless the person paused it; in the demo it
-     waits for Play, which asks for a free account. */
+  // The mix changed. It is heard straight away unless the person paused it.
   function commit(fade) {
     clearTimeout(timer);
     if (!layers.length) { if (customTrack() && Audio.isMusicPlaying()) Audio.pauseMusic(); return; }
-    if (!paused && !inDemo()) Audio.playCustom(spec(), fade || 0.6);
+    if (!paused && !Audio.needsPro()) Audio.playCustom(spec(), fade || 0.6);
   }
 
   function change(list, fade) {
@@ -436,7 +435,7 @@ const Mixer = (() => {
   function togglePlay() {
     const t = tune();
     if (!t) return;
-    if (inDemo()) { Demo.ask('tunes'); return; }
+    if (Audio.needsPro()) { Audio.askForPro(); return; }
     if (playing()) { if (!Audio.justWoke()) { paused = true; Audio.pauseMusic(); } } else { paused = false; Audio.playCustom(spec()); }
     sync();
   }
@@ -444,7 +443,7 @@ const Mixer = (() => {
   function save() {
     const t = tune();
     if (!t) return;
-    if (inDemo()) { Demo.ask('tunes'); return; }
+    if (Audio.needsPro()) { Audio.askForPro(); return; }
     Audio.saveCustom(t);
     ui.onSaved(t);
   }
@@ -453,7 +452,7 @@ const Mixer = (() => {
   function openSpace() {
     const t = tune();
     if (!t) return;
-    if (inDemo()) { Demo.ask('tunes'); return; }
+    if (Audio.needsPro()) { Audio.askForPro(); return; }
     ui.openSpace(t);
   }
 

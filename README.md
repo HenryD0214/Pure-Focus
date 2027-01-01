@@ -54,7 +54,7 @@ js/
   store.js        data model + localStorage persistence; the only source of truth
   audio.js        alarms, ticking, ambience, the music library and tunes (one engine, one session log)
   tunes.js        the Tune Library dialog: presets and My custom focus beats
-  mixer.js        its Custom focus tab: mix music, soundscapes, beats and pulses
+  mixer.js        its Custom focus tab: mix music, soundscapes, beats and pulses (Focus Pro, like the spatial mixer and soundscape presets: Audio.needsPro)
   sound-fx.js     soundscape presets: turns a recipe from music.json into audio nodes
   spatial.js      where a custom focus sound sits around you: angle, distance, behind (the audio nodes)
   spatial-ui.js   the spatial mixer: drag each sound of a custom focus beat around you
