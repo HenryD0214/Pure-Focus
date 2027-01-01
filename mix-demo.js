@@ -10,25 +10,45 @@
   const MAX_SCAPES = 4;            // js/mixer.js
   const STOP_AFTER = 5 * 60 * 1000;
 
-  const music = (id, title, a, b, gain) => ({ id, title, bg: `linear-gradient(135deg, ${a}, ${b})`, gain, kind: 'music', vol: 0.8, file: `free/${id}.m4a` });
+  const music = (id, title, a, b) => ({ id, title, bg: `linear-gradient(135deg, ${a}, ${b})`, kind: 'music', file: `free/${id}.m4a` });
   const BEATS = [
-    { id: 'beat', kind: 'beat', title: '10Hz Beat on 220Hz', name: 'Binaural beat', bg: 'linear-gradient(135deg, #3a2f7a, #7c6cf2)', gain: -8, vol: 0.4, freq: 220, hz: 10 },
-    { id: 'pulse', kind: 'pulse', title: '6Hz Pulse on 240Hz', name: 'Steady pulse', bg: 'linear-gradient(135deg, #1d6d66, #53ccb8)', gain: -8, vol: 0.35, freq: 240, hz: 6 },
+    { id: 'beat', kind: 'beat', title: '10Hz Beat on 220Hz', name: 'Binaural beat', bg: 'linear-gradient(135deg, #3a2f7a, #7c6cf2)', gain: -14, freq: 220, hz: 10 },
+    { id: 'pulse', kind: 'pulse', title: '6Hz Pulse on 240Hz', name: 'Steady pulse', bg: 'linear-gradient(135deg, #1d6d66, #53ccb8)', gain: -11, freq: 240, hz: 6 },
   ];
   const MUSIC = [
-    music('hz-tranquil-mindscape', 'Lo-Fi Beats', '#F28C6B', '#7A4DD8', -2.2),
-    music('km-dreamer', 'Piano', '#94a3b8', '#475569', 3.3),
-    music('km-bossa-antigua', 'Jazz Café', '#E0A458', '#6B2D5C', 5.7),
-    music('km-deliberate-thought', 'Ambient', '#6D5DFC', '#0EA5E9', 1.7),
+    music('hz-tranquil-mindscape', 'Lo-Fi Beats', '#F28C6B', '#7A4DD8'),
+    music('km-dreamer', 'Piano', '#94a3b8', '#475569'),
+    music('km-bossa-antigua', 'Jazz Café', '#E0A458', '#6B2D5C'),
+    music('km-deliberate-thought', 'Ambient', '#6D5DFC', '#0EA5E9'),
   ];
   const FIRST = ['scape-steady-rain', 'scape-ocean-tide', 'scape-campfire-glow', 'scape-corner-cafe', 'scape-forest-morning', 'scape-distant-thunder', 'scape-reading-room', 'scape-night-train'];
 
-  // Ready-made mixes: id → [volume, place]. A place is js/spatial.js's [x, y, circling], you at 0, 0 and the front at y 1.
+  // Ready-made mixes: id → place, which is js/spatial.js's [x, y, circling] with you at 0, 0 and the front at y 1.
+  // The combinations are the app's; here the main sounds are spread out too, to show what the stage does.
+  const YOU = null, FRONT = [0, 0.5], BEHIND = [0, -0.5];
   const STARTERS = [
-    ['Rainy library', { beat: [0.4], 'scape-steady-rain': [0.75, [-0.45, -0.45]], 'hz-tranquil-mindscape': [0.8, [0.42, 0.52]] }],
-    ['Night by the fire', { 'scape-campfire-glow': [0.8, [0.4, 0.2]], 'scape-cricket-night': [0.6, [-0.5, -0.5]], 'km-dreamer': [0.75, [-0.2, 0.5]] }],
-    ['Ocean reading', { pulse: [0.35], 'scape-ocean-tide': [0.85, [0, -0.5]], 'km-deliberate-thought': [0.7, [0, 0.5]] }],
+    ['Rainy library', { beat: YOU, 'scape-steady-rain': [-0.38, -0.36], 'hz-tranquil-mindscape': [0.32, 0.42] }],
+    ['Night by the fire', { 'scape-campfire-glow': [0.45, 0.2], 'scape-cricket-night': [-0.5, -0.3], 'km-dreamer': [-0.2, 0.48] }],
+    ['Rainy café', { 'scape-corner-cafe': [-0.48, 0.12], 'scape-attic-window': [0.45, -0.3], 'km-bossa-antigua': FRONT }],
+    ['Ocean reading', { pulse: YOU, 'scape-ocean-tide': BEHIND, 'km-deliberate-thought': FRONT }],
+    ['Forest study', { beat: YOU, 'scape-forest-brook': [0.5, -0.25], 'scape-forest-morning': [-0.4, 0.3] }],
+    ['Storm shelter', { 'scape-distant-thunder': [0, -0.6], 'scape-hearth': [0.3, 0.4] }],
   ];
+
+  /* The app's automatic balance (js/mixer.js): music leads, soundscapes share the space under it,
+     beats sit just inside. Recordings with sharp peaks go 3 dB lower beside others.
+     `lift` makes up for the distance a ready-made mix puts between you and a sound. */
+  function balance(mix) {
+    const list = Array.from(mix, ([id, m]) => [byId(id), m]);
+    const hasMusic = list.some(([s]) => s.kind === 'music');
+    const scapes = list.filter(([s]) => s.kind === 'scape').length;
+    for (const [s, m] of list) {
+      if (!m.auto) continue;
+      let v = s.kind === 'music' ? 0.9 : list.length === 1 ? 0.75 : 0.42;
+      if (s.kind === 'scape') v = Math.pow(10, ((hasMusic ? -8 : -1.5) - 10 * Math.log10(scapes) - (list.length > 1 && s.sharp ? 3 : 0)) / 40);
+      m.vol = Math.min(1, Math.round(v * (m.lift || 1) * 100) / 100);
+    }
+  }
 
   let SOUNDS = [];                 // in the order the app names them: beat, pulse, soundscapes, music
   let GROUPS = [];                 // the soundscape categories: [title, [id, …]]
@@ -44,8 +64,12 @@
     GROUPS.unshift(['First picks', FIRST.filter((id) => tunes.has(id))]);
     const scapes = all.map((id) => {
       const t = tunes.get(id);
-      return { id, title: t.title, art: t.icon, bg: t.bg, gain: t.gainDb, kind: 'scape', vol: 0.7, file: `${t.file}?v=${t.sha256.slice(0, 8)}` };
+      return { id, title: t.title, art: t.icon, bg: t.bg, gain: t.gainDb, sharp: t.truePeakDb - t.lufs >= 13.5, kind: 'scape', file: `${t.file}?v=${t.sha256.slice(0, 8)}` };
     });
+    for (const m of MUSIC) {
+      const t = doc.tracks.find((x) => x.id === m.id), g = doc.genres.find((x) => x.id === t.genre || x.name === t.genre);
+      m.gain = t.gainDb + ((g && g.trimDb) || 0);
+    }
     SOUNDS = [...BEATS, ...scapes, ...MUSIC];
     for (const s of STARTERS) s[1] = Object.fromEntries(Object.entries(s[1]).filter(([id]) => byId(id)));
   }
@@ -54,7 +78,7 @@
     play: 'M8 5.5v13l11-6.5z', pause: 'M7.5 5.5h3.4v13H7.5zM13.1 5.5h3.4v13h-3.4z',
     music: 'M9 18a2.6 2.6 0 1 1-1.6-2.4V6.2L18 4v11.6a2.6 2.6 0 1 1-1.6-2.4V8L9 9.5z',
   };
-  const LINES = { beat: 'M4.5 14v-2a7.5 7.5 0 0 1 15 0v2M4.5 14h3v5h-3zM16.5 14h3v5h-3z', pulse: 'M3 12h4l2.4-6.5 4.4 13L16.4 12H21', close: 'M6.5 6.5l11 11M17.5 6.5l-11 11', turn: 'M20 12a8 8 0 1 1-2.6-5.9M20.4 3.4v4h-4' };
+  const LINES = { beat: 'M4.5 14v-2a7.5 7.5 0 0 1 15 0v2M4.5 14h3v5h-3zM16.5 14h3v5h-3z', pulse: 'M3 12h4l2.4-6.5 4.4 13L16.4 12H21', close: 'M6.5 6.5l11 11M17.5 6.5l-11 11', turn: 'M12.6 3.6A8.6 8.6 0 1 0 20.5 11.6' };
 
   const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
   function icon(name) {
@@ -65,6 +89,11 @@
     if (LINES[name]) for (const [k, v] of Object.entries({ fill: 'none', stroke: 'currentColor', 'stroke-width': 2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' })) p.setAttribute(k, v);
     else p.setAttribute('fill', 'currentColor');
     svg.append(p);
+    if (name === 'turn') for (const [x, y, r] of [[12, 12, 2.5], [18.1, 5.9, 3.1]]) {     // the app's picture: a sound on its way around you
+      const c = document.createElementNS(NS, 'circle');
+      for (const [k, v] of Object.entries({ cx: x, cy: y, r, fill: 'currentColor' })) c.setAttribute(k, v);
+      svg.append(c);
+    }
     return svg;
   }
   function art(s) {
@@ -80,13 +109,13 @@
     const live = new Map();         // id → {gain, space, stop, state, pos, turnAt}
     const buffers = new Map();      // id → AudioBuffer, for the sounds in use
     const SAFARI = /^((?!chrome|android|crios|fxios).)*safari/i.test(navigator.userAgent);
-    const level = (s, vol) => vol * Math.pow(10, s.gain / 20);
+    const level = (s, vol) => vol * vol * Math.pow(10, s.gain / 20);
 
     function start() {
       if (!ctx) {
         ctx = new (window.AudioContext || window.webkitAudioContext)();
         const limit = ctx.createDynamicsCompressor();
-        limit.threshold.value = -9; limit.ratio.value = 8;
+        limit.threshold.value = -1.5; limit.knee.value = 0; limit.ratio.value = 20; limit.attack.value = 0.002;
         out = ctx.createGain(); out.gain.value = 0;
         out.connect(limit); limit.connect(ctx.destination);
       }
@@ -230,7 +259,10 @@
 
     function use(i) {
       mix.clear();
-      for (const [id, [vol, pos]] of Object.entries(STARTERS[i][1])) mix.set(id, { vol, pos: Spatial.clean(pos) });
+      for (const [id, at] of Object.entries(STARTERS[i][1])) {
+        const pos = Spatial.clean(at);
+        mix.set(id, { auto: true, pos, lift: 1 / Math.sqrt(Spatial.loudness(pos)) });
+      }
       starter = i;
     }
     const button = (cls, label, run) => { const b = el('button', cls, label); b.type = 'button'; b.addEventListener('click', run); return b; };
@@ -254,7 +286,7 @@
           // One piece of music at a time, as in the app.
           let pos = Spatial.CENTRE;
           if (s.kind === 'music') MUSIC.forEach((x) => { if (mix.has(x.id)) pos = mix.get(x.id).pos; mix.delete(x.id); });
-          mix.set(s.id, { vol: s.vol, pos });
+          mix.set(s.id, { auto: true, pos });
         }
         starter = -1;
         update();
@@ -417,7 +449,7 @@
       vol.setAttribute('aria-label', `${nameOf(s)} volume`);
       vol.addEventListener('input', () => {
         const v = Number(vol.value) / 100;
-        mix.get(s.id).vol = v;
+        Object.assign(mix.get(s.id), { vol: v, auto: false });
         vol.style.setProperty('--v', `${vol.value}%`);
         Sound.volume(s.id, v);
       });
@@ -448,6 +480,7 @@
     }
     function update() {
       if (!mix.size) playing = false;
+      balance(mix);
       const chosen = SOUNDS.filter((s) => mix.has(s.id));
       marks();
       for (const [id, x] of strips) if (!mix.has(id)) { x.n.remove(); strips.delete(id); dots.get(id).remove(); dots.delete(id); }
