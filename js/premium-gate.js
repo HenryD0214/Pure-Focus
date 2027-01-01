@@ -24,7 +24,7 @@ const PremiumGate = (() => {
         '<span class="pf-lock-desc">' + (o.desc || 'Unlock this feature with Focus Pro.') + '</span>' +
         '<button type="button" class="btn btn-primary btn-sm pf-lock-btn">' + (o.cta || 'Unlock with Focus Pro') + '</button>' +
       '</div>';
-    box.querySelector('.pf-lock-btn').addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); openPro(); });
+    box.querySelector('.pf-lock-btn').addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); (o.click || openPro)(); });
     return box;
   }
 
@@ -64,5 +64,5 @@ const PremiumGate = (() => {
   // For cards/views that need a visible locked preview + button
   function lockCard(el) { lock(el); }
 
-  return { apply: lock, lock, lockView, lockCard, refreshAll, isReady, isPremium, isLocked, openPro };
+  return { apply: lock, lock, lockView, lockCard, refreshAll, overlay, isReady, isPremium, isLocked, openPro };
 })();

@@ -1,23 +1,24 @@
-/* Pure Focus Blocker — service worker (Manifest V3 module; v2-guard §5.3).
-   Blocks the user's own list only while a Pure Focus session runs (web app via bridge.js,
-   Mac app via its local status server). Fail-open: no live source → every managed rule removed.
+/* Pure Focus Blocker — background script (Manifest V3 module; v2-guard §5.3).
+   One source for Chrome, Firefox and Safari (scripts/build_blocker.py makes the three packages).
+   Blocks the user's own list only while a Pure Focus timer runs in the web app (bridge.js relays it).
+   Fail-open: nothing is blocked past the timer's planned end, whatever happens to the page.
    Stores only the list, the clock and per-session counts — never browsing history. */
 import { GuardRules } from './rules.js';
 
 const R = GuardRules;
-const MAC_PORTS = [47615, 47616, 47617, 47618, 47619];
 const PASS_MS = 5 * 60 * 1000;
 const DAY_MS = 24 * 3600 * 1000;
+const HIT_DEDUPE_MS = 3000;
 const BLOCK_PAGE = chrome.runtime.getURL('blocked.html');
+const APP_URL = 'https://purefocus.me/app.html';
 
 // ── state (chrome.storage.local "pf"), updated one change at a time ──
 function fresh() {
-  return { v: 1, sources: {}, escapes: {}, passesUsed: {}, stats: {}, origins: [], macPort: null, macFails: 0, wasActive: false, webTabs: [], front: null };
+  return { v: 2, sources: {}, escapes: {}, passesUsed: {}, stats: {}, origin: null, listKey: '', webTabs: [], front: null };
 }
 async function load() {
   const o = await chrome.storage.local.get('pf');
-  const st = Object.assign(fresh(), o && o.pf && o.pf.v === 1 ? o.pf : {});
-  return st;
+  return Object.assign(fresh(), o && o.pf && o.pf.v === 2 ? o.pf : {});
 }
 let chain = Promise.resolve();
 function update(fn) {
@@ -43,11 +44,11 @@ function passesLeft(st, now) {
   }
   return left;
 }
-function bump(st, now, field, n) {
+function bump(st, now, field) {
   for (const k of liveSources(st, now)) {
     const key = sessionKey(k, st.sources[k]);
     const o = st.stats[key] || (st.stats[key] = { hits: 0, escapes: 0, at: now });
-    o[field] = (o[field] || 0) + (n || 1);
+    o[field] = (o[field] || 0) + 1;
     o.at = now;
   }
 }
@@ -61,186 +62,205 @@ function hostKey(entry) { return entry.kind === 'domain' ? entry.value : entry.v
 function blockURL(entry, url) {
   return BLOCK_PAGE + '#' + encodeURIComponent(JSON.stringify({ d: hostKey(entry), u: url, k: entry.key }));
 }
+/* The listed entry a URL falls under right now, or null (no session, not listed, or a pass is running). */
+function blockedBy(st, url) {
+  const now = Date.now();
+  const m = R.merge(st.sources, now);
+  const e = m.active ? R.matches(url, m.entries) : null;
+  return e && !(st.escapes[hostKey(e)] > now) ? e : null;
+}
+/* The entry key our own block page is showing for, or null. */
+function blockPageKey(url) {
+  if (!url || !url.startsWith(BLOCK_PAGE + '#')) return null;
+  try { const k = JSON.parse(decodeURIComponent(url.slice(BLOCK_PAGE.length + 1))).k; return typeof k === 'string' ? k : null; } catch (_) { return null; }
+}
 
 // ── the network guarantee + tab sweep ──
-async function apply(st) {
+async function apply(st, opts) {
   const now = Date.now();
   prune(st, now);
   const m = R.merge(st.sources, now);
   const desired = m.active ? R.buildRules(m.entries, st.escapes, now) : [];
   const installed = await chrome.declarativeNetRequest.getDynamicRules();
-  const diff = R.diffRules(installed, desired);
-  if (!m.active) {   // fail-open cleanup: every managed id goes
-    diff.removeRuleIds = installed.filter((r) => r.id >= R.ID.MIN_MANAGED).map((r) => r.id);
-    diff.addRules = [];
+  // Browsers hand rules back with their own key order and defaults, so compare ours with what we last set.
+  const want = JSON.stringify(desired);
+  if (want !== st.ruleKey || installed.length !== desired.length) {
+    await chrome.declarativeNetRequest.updateDynamicRules({ removeRuleIds: installed.map((r) => r.id), addRules: desired });
+    st.ruleKey = want;
   }
-  if (diff.removeRuleIds.length || diff.addRules.length) await chrome.declarativeNetRequest.updateDynamicRules(diff);
-  const becameActive = m.active && !st.wasActive;
-  st.wasActive = m.active;
-  st.merged = m;
-  if (m.active) chrome.alarms.create('pf-end', { when: Date.parse(m.endsAt) + 60000 });
+  if (m.active) chrome.alarms.create('pf-end', { when: Date.parse(m.endsAt) + 500 });
   else chrome.alarms.clear('pf-end');
-  if (becameActive) await sweep(st, m.entries);
+  // Tabs already open on a listed site: when a session starts, the list grows, or a pass runs out.
+  const listKey = m.active ? m.entries.map((e) => e.key).join('\n') : '';
+  if (m.active && (listKey !== st.listKey || (opts && opts.sweep))) await sweep(st);
+  st.listKey = listKey;
   return m;
 }
-async function sweep(st, entries) {
+async function block(st, tabId, entry, url) {
+  const now = Date.now();
+  try { await chrome.tabs.update(tabId, { url: blockURL(entry, url) }); } catch (_) { return; }
+  // one visit can raise several navigation events
+  const last = st.lastHit;
+  if (!last || last.tab !== tabId || last.key !== entry.key || now - last.at > HIT_DEDUPE_MS) bump(st, now, 'hits');
+  st.lastHit = { tab: tabId, key: entry.key, at: now };
+}
+async function sweep(st) {
   const tabs = await chrome.tabs.query({});
   for (const t of tabs) {
-    if (!t.url || t.audible || t.url.startsWith(BLOCK_PAGE)) continue;
-    const e = R.matches(t.url, entries);
-    if (!e || st.escapes[hostKey(e)] > Date.now()) continue;
-    try { await chrome.tabs.update(t.id, { url: blockURL(e, t.url) }); bump(st, Date.now(), 'hits'); } catch (_) {}
+    if (!t.url || (t.audible && !t.active)) continue;   // music in a background tab keeps playing until you open that tab
+    const e = blockedBy(st, t.url);
+    if (e) await block(st, t.id, e, t.url);
   }
 }
 
-// ── friendly page on navigation (DNR is the guarantee; this shows a kind page instead of an error) ──
-async function onNav(details) {
-  if (details.frameId !== 0 || !/^https?:/i.test(details.url)) return;
-  await update(async (st) => {
-    const m = R.merge(st.sources, Date.now());
-    if (!m.active) return;
-    const e = R.matches(details.url, m.entries);
-    if (!e || st.escapes[hostKey(e)] > Date.now()) return;
-    try { await chrome.tabs.update(details.tabId, { url: blockURL(e, details.url) }); bump(st, Date.now(), 'hits'); } catch (_) {}
-  });
+// ── friendly page on navigation (the network rule is the guarantee; this shows a kind page instead of an error) ──
+async function check(tabId, url) {
+  if (!/^https?:/i.test(url || '')) return;
+  if (!blockedBy(await load(), url)) return;
+  await update(async (st) => { const e = blockedBy(st, url); if (e) await block(st, tabId, e, url); });
   broadcast();
 }
-chrome.webNavigation.onBeforeNavigate.addListener((d) => { onNav(d); });
-chrome.webNavigation.onHistoryStateUpdated.addListener((d) => { onNav(d); });
-chrome.webNavigation.onErrorOccurred.addListener((d) => { if (d.error === 'net::ERR_BLOCKED_BY_CLIENT') onNav(d); });
+const nav = chrome.webNavigation;
+const onNav = (d) => { if (d.frameId === 0) check(d.tabId, d.url); };
+nav.onBeforeNavigate.addListener(onNav);
+if (nav.onHistoryStateUpdated) nav.onHistoryStateUpdated.addListener(onNav);   // not in Safari
+nav.onErrorOccurred.addListener(onNav);
+chrome.tabs.onUpdated.addListener((id, change) => { if (change.url) { check(id, change.url); reportFront(); } });
 
 // ── the web app: state + front-tab key (feeds Focus Guard's "on a listed site") ──
-async function stateMsg(st) {
+function stateMsg(st) {
   const now = Date.now();
   const web = st.sources.web;
-  const stats = web ? st.stats[sessionKey('web', web)] || {} : {};
+  const key = web ? sessionKey('web', web) : null;
+  const stats = (key && st.stats[key]) || {};
   const m = R.merge(st.sources, now);
-  return { type: 'state', active: m.active, sources: liveSources(st, now), endsAt: m.endsAt,
-    runID: web ? web.runID || null : null, hits: stats.hits || 0, escapes: stats.escapes || 0,
-    passesUsed: web ? st.passesUsed[sessionKey('web', web)] || 0 : 0 };
+  return { type: 'state', active: m.active, endsAt: m.endsAt, runID: web ? web.runID || null : null,
+    hits: stats.hits || 0, escapes: stats.escapes || 0, passesUsed: (key && st.passesUsed[key]) || 0 };
+}
+function tell(st, msg) {
+  for (const id of st.webTabs) { try { Promise.resolve(chrome.tabs.sendMessage(id, { to: 'app', msg })).catch(() => {}); } catch (_) {} }
 }
 async function broadcast() {
   const st = await load();
-  const msg = await stateMsg(st);
-  for (const id of st.webTabs) chrome.tabs.sendMessage(id, { to: 'app', msg }).catch(() => {});
+  tell(st, stateMsg(st));
 }
+/* {type:'front', key}: the listed entry in the front tab (the site itself or our block page for it), else null. */
 async function reportFront() {
   const st = await load();
-  const web = st.sources.web;
-  if (!web || !web.focusing || !st.webTabs.length) return;
+  const live = liveSources(st, Date.now()).length > 0;
+  if (!st.webTabs.length || (!live && st.front === null)) return;
   let key = null;
-  try {
-    const [t] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
-    const m = R.merge(st.sources, Date.now());
-    const e = t && t.url ? R.matches(t.url, m.entries) : null;
-    key = e ? e.key : null;
-  } catch (_) {}
+  if (live) {
+    try {
+      const [t] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
+      const win = t && chrome.windows ? await chrome.windows.get(t.windowId) : null;
+      if (t && t.url && (!win || win.focused)) {
+        const e = R.matches(t.url, R.merge(st.sources, Date.now()).entries);
+        key = e ? e.key : blockPageKey(t.url);
+      }
+    } catch (_) {}
+  }
   if (key === st.front) return;
   await update((s) => { s.front = key; });
-  for (const id of st.webTabs) chrome.tabs.sendMessage(id, { to: 'app', msg: { type: 'front', key } }).catch(() => {});
+  tell(st, { type: 'front', key });
 }
-chrome.tabs.onActivated.addListener(() => { reportFront(); });
-chrome.windows.onFocusChanged.addListener(() => { reportFront(); });
-chrome.webNavigation.onCommitted.addListener((d) => { if (d.frameId === 0) reportFront(); });
-
-// ── the Mac app (poll its local status server; fail open after 2 misses) ──
-async function fetchStatus(port) {
-  const r = await fetch('http://127.0.0.1:' + port + '/v1/status', { cache: 'no-store', signal: AbortSignal.timeout(800) });
-  if (!r.ok) throw new Error('status ' + r.status);
-  return r.json();
+async function onFrontTab(tabId) {
+  try { const t = await chrome.tabs.get(tabId); await check(tabId, t.url); } catch (_) {}   // a tab the sweep left playing
+  reportFront();
 }
-async function pollMac() {
-  const st = await load();
-  const order = st.macPort ? [st.macPort] : [];
-  if (!st.macPort || st.macFails >= 2) for (const p of MAC_PORTS) if (!order.includes(p)) order.push(p);
-  let got = null, port = null;
-  for (const p of order) { try { got = await fetchStatus(p); port = p; break; } catch (_) {} }
-  await update(async (s) => {
-    if (got) {
-      s.macPort = port; s.macFails = 0;
-      s.sources.mac = { focusing: !!got.focusing, endsAt: got.endsAt || null, runID: got.runID || null, list: Array.isArray(got.list) ? got.list.slice(0, 500) : [],
-        passes: Number(got.passes) || 0, port, at: new Date().toISOString() };
-    } else {
-      s.macFails = (s.macFails || 0) + 1;
-      if (s.macFails >= 2 && s.sources.mac) { s.sources.mac.focusing = false; s.sources.mac.at = new Date().toISOString(); }
-    }
-    await apply(s);
-  });
-  broadcast();
-}
+chrome.tabs.onActivated.addListener((a) => { onFrontTab(a.tabId); });
+if (chrome.windows) chrome.windows.onFocusChanged.addListener(() => { reportFront(); });
+nav.onCommitted.addListener((d) => { if (d.frameId === 0) reportFront(); });
 
 // ── messages: bridge (web app), block page, popup ──
+async function fromBridge(d, tab) {
+  await update(async (st) => {
+    if (!st.webTabs.includes(tab.id)) st.webTabs = st.webTabs.concat(tab.id).slice(-8);
+    if (d.origin) st.origin = d.origin;
+    const cur = st.sources.web;
+    if (d.type === 'focus') {
+      st.sources.web = { focusing: true, phase: d.phase, endsAt: d.endsAt, runID: d.runID, list: d.list || [], passes: d.passes,
+        theme: d.theme || {}, tabId: tab.id };
+    } else if (d.type === 'stop') {
+      // A second Pure Focus tab without the timer must not end the first tab's session.
+      const mine = !cur || !cur.focusing || cur.tabId === tab.id || !st.webTabs.includes(cur.tabId) || (d.runID && d.runID === cur.runID);
+      if (mine) st.sources.web = Object.assign({}, cur, { focusing: false }, d.list ? { list: d.list } : {});
+    }
+    await apply(st);
+  });
+  if (d.type !== 'hello') broadcast();
+  reportFront();
+  return stateMsg(await load());
+}
+/* Back to the Pure Focus tab, or a new one. */
+async function openApp() {
+  const st = await load();
+  for (const id of st.webTabs.slice().reverse()) {
+    try {
+      const t = await chrome.tabs.update(id, { active: true });
+      if (chrome.windows && t) await chrome.windows.update(t.windowId, { focused: true });
+      return;
+    } catch (_) {}
+  }
+  await chrome.tabs.create({ url: APP_URL });
+}
+async function usePass(d) {
+  const ok = await update(async (st) => {
+    const now = Date.now();
+    if (passesLeft(st, now) <= 0) return false;
+    for (const k of liveSources(st, now)) { const key = sessionKey(k, st.sources[k]); st.passesUsed[key] = (st.passesUsed[key] || 0) + 1; }
+    st.escapes[d] = now + PASS_MS;
+    bump(st, now, 'escapes');
+    chrome.alarms.create('pf-pass-' + d, { when: now + PASS_MS + 500 });
+    await apply(st);
+    return true;
+  });
+  broadcast();
+  return { ok };
+}
+async function handle(m, sender) {
+  if (!m || typeof m !== 'object') return null;
+  if (m.from === 'bridge' && sender.tab && m.msg) return fromBridge(m.msg, sender.tab);
+  const st = await load();
+  const now = Date.now();
+  const web = st.sources.web;
+  const merged = R.merge(st.sources, now);
+  const phase = merged.active && web ? web.phase : null;
+  if (m.from === 'blocked') {
+    if (m.type === 'info') {
+      const waiting = merged.active && !(typeof m.d === 'string' && st.escapes[m.d] > now) && !!R.matches(m.u, merged.entries);
+      return { active: waiting, phase, endsAt: merged.endsAt, passesLeft: passesLeft(st, now), theme: (web && web.theme) || {} };
+    }
+    if (m.type === 'pass' && typeof m.d === 'string') return usePass(m.d.slice(0, 253));
+    if (m.type === 'app') { await openApp(); return { ok: true }; }
+  }
+  if (m.from === 'popup') {
+    if (m.type === 'app') { await openApp(); return { ok: true }; }
+    const saved = R.merge({ web: { focusing: true, endsAt: new Date(now + 1000).toISOString(), list: web ? web.list : [] } }, now);
+    return { active: merged.active, phase, endsAt: merged.endsAt, entries: saved.entries, passesLeft: passesLeft(st, now), origin: st.origin };
+  }
+  return null;
+}
 chrome.runtime.onMessage.addListener((m, sender, reply) => {
-  (async () => {
-    if (!m || typeof m !== 'object') return null;
-    if (m.from === 'bridge' && sender.tab && m.msg) {
-      const d = m.msg;
-      const tabId = sender.tab.id;
-      await update(async (st) => {
-        if (!st.webTabs.includes(tabId)) st.webTabs = st.webTabs.concat(tabId).slice(-8);
-        if (d.origin && !st.origins.includes(d.origin)) st.origins = st.origins.concat(d.origin).slice(-8);
-        if (d.type === 'focus') {
-          st.sources.web = { focusing: true, endsAt: d.endsAt, runID: d.runID, list: d.list || [], passes: d.passes, theme: d.theme || {},
-            origin: d.origin, at: new Date().toISOString() };
-        } else if (d.type === 'stop') {
-          if (st.sources.web) { st.sources.web.focusing = false; st.sources.web.at = new Date().toISOString(); }
-        }
-        await apply(st);
-      });
-      const st = await load();
-      if (d.type !== 'hello') broadcast();
-      return stateMsg(st);
-    }
-    if (m.from === 'blocked') {
-      if (m.type === 'info') {
-        const st = await load();
-        const now = Date.now();
-        const live = liveSources(st, now);
-        const theme = (st.sources.web && st.sources.web.focusing && st.sources.web.theme) || {};
-        return { active: R.merge(st.sources, now).active, endsAt: R.merge(st.sources, now).endsAt, passesLeft: passesLeft(st, now),
-          macOnly: live.length === 1 && live[0] === 'mac', theme };
-      }
-      if (m.type === 'pass' && typeof m.d === 'string') {
-        const ok = await update(async (st) => {
-          const now = Date.now();
-          if (passesLeft(st, now) <= 0) return false;
-          for (const k of liveSources(st, now)) { const key = sessionKey(k, st.sources[k]); st.passesUsed[key] = (st.passesUsed[key] || 0) + 1; }
-          st.escapes[m.d.slice(0, 253)] = now + PASS_MS;
-          bump(st, now, 'escapes');
-          chrome.alarms.create('pf-pass-' + m.d.slice(0, 200), { when: now + PASS_MS + 500 });
-          await apply(st);
-          return true;
-        });
-        broadcast();
-        return { ok };
-      }
-      if (m.type === 'close' && sender.tab) { try { await chrome.tabs.remove(sender.tab.id); } catch (_) {} return { ok: true }; }
-    }
-    if (m.from === 'popup') {
-      if (m.type === 'poll') await pollMac();
-      const st = await load();
-      const now = Date.now();
-      const merged = R.merge(st.sources, now);
-      return { active: merged.active, endsAt: merged.endsAt, entries: merged.entries, passesLeft: passesLeft(st, now),
-        mac: st.sources.mac ? { found: st.macFails < 2 && !!st.macPort, port: st.macPort } : { found: false },
-        web: st.sources.web ? { origin: st.sources.web.origin || null, seen: true } : { seen: st.origins.length > 0, origin: st.origins[st.origins.length - 1] || null } };
-    }
-    return null;
-  })().then(reply, () => reply(null));
+  handle(m, sender).then(reply, () => reply(null));
   return true;   // async reply
 });
 
 chrome.tabs.onRemoved.addListener((id) => { update((st) => { st.webTabs = st.webTabs.filter((x) => x !== id); }); });
 
-// ── lifecycle: re-apply on every wake (fail-open after a crash or a closed tab) ──
+// ── lifecycle: re-apply on every wake (so a missed alarm can never leave a site blocked) ──
 chrome.alarms.onAlarm.addListener((a) => {
-  if (a.name === 'pf-poll') pollMac();
-  else update((st) => apply(st)).then(broadcast);
+  update((st) => apply(st, { sweep: a.name.startsWith('pf-pass-') })).then(() => { broadcast(); reportFront(); }).catch(() => {});
 });
-function boot() {
-  chrome.alarms.create('pf-poll', { periodInMinutes: 0.5 });
-  update((st) => apply(st)).then(broadcast).catch(() => {});
-}
-chrome.runtime.onStartup.addListener(boot);
-chrome.runtime.onInstalled.addListener(boot);
-boot();
+function wake() { update((st) => apply(st)).catch(() => {}); }
+chrome.runtime.onStartup.addListener(() => { update((st) => { st.webTabs = []; st.front = null; return apply(st); }).catch(() => {}); });
+/* Connect Pure Focus tabs that were already open, so nobody has to reload after installing. */
+chrome.runtime.onInstalled.addListener(async () => {
+  wake();
+  try {
+    for (const t of await chrome.tabs.query({ url: 'https://purefocus.me/*' })) {
+      chrome.scripting.executeScript({ target: { tabId: t.id }, files: ['bridge.js'] }).catch(() => {});
+    }
+  } catch (_) {}
+});
+wake();
