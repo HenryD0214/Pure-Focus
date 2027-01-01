@@ -5,9 +5,9 @@
   python3 scripts/add_soundscapes.py --catalogue                              only music.json and CREDITS.txt
   node scripts/level_presets.js                                               then match the presets' loudness
 
-Works like scripts/import_soundscapes.py, which owns the eleven older soundscapes. Every recording
-here is from Freesound, CC0 or CC BY, which allow use in a paid app. Each is one unbroken take,
-looped, with a gentle treble cut and its peaks turned down: no denoising and no synthesis.
+Every recording is from Freesound, CC0 or CC BY, which allow use in a paid app. Each is one unbroken
+take, looped, with a gentle treble cut and only its sharpest peaks turned down: no denoising and no
+synthesis. It starts from Freesound's Ogg preview (192k), its best file that needs no account.
 """
 
 from __future__ import annotations
@@ -27,15 +27,15 @@ import import_soundscapes as base
 from generate_soundscapes import CATALOGUE, LOOP, MUSIC_DIR, PAD, RATE, measure
 from soundscape_presets import PRESETS
 
-BITRATE_K = 128
-MAX_BYTES = 360_000_000
+BITRATE_K = 192
+MAX_BYTES = 400_000_000
 FREE = {"CC0 1.0": "publicdomain/zero/1.0", "CC BY 4.0": "licenses/by/4.0", "CC BY 3.0": "licenses/by/3.0"}
 
 from soundscape_scenes import CATEGORIES, SCENES
 
 
 def recording(folder: Path, meta: dict) -> np.ndarray:
-    path = folder / f"{meta['sound']}.mp3"
+    path = folder / f"{meta['sound']}.ogg"
     if not path.exists():
         folder.mkdir(parents=True, exist_ok=True)
         subprocess.run(["curl", "-sfL", "--retry", "3", "-o", str(path) + ".part", meta["url"]], check=True)
@@ -54,13 +54,16 @@ def encode(wav: Path, out: Path) -> tuple:
 
 def build(folder: Path, track_id: str, s: dict) -> dict:
     x = recording(folder, s)
+    if s.get("ms"):                        # recorded as middle and side: turn it into left and right
+        x = np.stack([x[:, 0] + 0.5 * x[:, 1], x[:, 0] - 0.5 * x[:, 1]], axis=1)
     fade = min(5.0, len(x) / RATE - LOOP - 0.02)
     if fade < 2:
         raise ValueError(f"{track_id}: recording too short")
-    if s.get("flip"):                      # recorded with one channel upside down: silent on a mono speaker
-        x = x * [1, -1]
     y = base.eq(base.cut(x, 0, fade), s.get("low", 60), s.get("soft", 5), *s.get("bells", []))
-    y = base.limit(base.level(y, 3, s.get("even", 0.4)), s.get("crest", 12))
+    y = base.limit(base.level(y, 3, s["even"]), s["crest"])
+    if "also" in s:
+        z = recording(folder, s["also"])
+        y = base.rms(y) + s["also"]["gain"] * base.rms(base.limit(base.eq(base.cut(z, 0, 5), 70, 4, *s.get("bells", [])), s["crest"]))
     with tempfile.TemporaryDirectory(prefix="pf-scape-") as tmp:
         wav = Path(tmp) / "scene.wav"
         base.master(wav, y)
@@ -71,15 +74,17 @@ def build(folder: Path, track_id: str, s: dict) -> dict:
 
 
 def entry(track_id: str, s: dict, sound: dict) -> dict:
-    licence = f"https://creativecommons.org/{FREE[s['licence']]}/"
-    page = f"https://freesound.org/people/{s['by']}/sounds/{s['sound']}/"
-    credit = f"\"{s['name']}\" {s['by']} (freesound.org/s/{s['sound']}, {s['licence']}) · edited into a loop"
-    if s["licence"] != "CC0 1.0":
-        credit += f" · Licensed under Creative Commons: By Attribution {s['licence'][-3:]} License · http://creativecommons.org/{FREE[s['licence']]}/"
+    page = lambda r: f"https://freesound.org/people/{r['by']}/sounds/{r['sound']}/".replace(" ", "%20")
+    parts = [s] + ([s["also"]] if "also" in s else [])
+    credit = " and ".join(f"\"{r['name']}\" {r['by']} (freesound.org/s/{r['sound']}, {r['licence']})" for r in parts) + " · edited into a loop"
+    paid = next((r for r in parts if r["licence"] != "CC0 1.0"), None)
+    if paid:
+        credit += f" · Licensed under Creative Commons: By Attribution {paid['licence'][-3:]} License · http://creativecommons.org/{FREE[paid['licence']]}/"
+    licence = (paid or s)["licence"]
     a, b, ink, accent = s["look"]
     return {
         "id": track_id, "title": s["title"], "artist": "Pure Focus", "composer": None, "energy": 2, "moods": ["calm"],
-        "licence": s["licence"], "licenceUrl": licence, "credit": credit, "sourceUrl": page, "pageUrl": page, "isrc": None,
+        "licence": licence, "licenceUrl": f"https://creativecommons.org/{FREE[licence]}/", "credit": credit, "sourceUrl": page(s), "pageUrl": page(s), "isrc": None,
         "file": f"Binaural/{track_id}.m4a", "format": "m4a",
         "transcode": {"from": "field recording", "cmd": f"scripts/add_soundscapes.py (loop, gentle EQ → ffmpeg AAC-LC {BITRATE_K}k stereo)"},
         "encoding": f"AAC-LC {BITRATE_K}k stereo", **sound, "limited": False, "inSec": 0, "outSec": LOOP + 2 * PAD, "headFadeSec": 0,
@@ -119,8 +124,8 @@ def main() -> None:
         for title, note, recipe in presets:
             p = {"id": slug(title), "title": title, "note": note, "fx": json.loads(json.dumps(recipe))}
             old = before.get(p["id"])
-            if old and {k: v for k, v in old["fx"].items() if k != "trim"} == p["fx"] and "trim" in old["fx"]:
-                p["fx"]["trim"] = old["fx"]["trim"]
+            if old and {k: v for k, v in old["fx"].items() if k not in ("trim", "amount")} == p["fx"] and "trim" in old["fx"]:
+                p["fx"].update({k: old["fx"][k] for k in ("amount", "trim") if k in old["fx"]})
             t["presets"].append(p)
 
     doc["soundscapes"] = [{"id": slug(title), "title": title, "subtitle": subtitle,
@@ -130,13 +135,16 @@ def main() -> None:
     assert len(order) == len(set(order))
     assert set(order) == {i for i, t in tunes.items() if t["toneKind"] == "color"}, "every soundscape needs one playlist"
     doc["tunes"] = [t for t in tunes.values() if t["toneKind"] != "color"] + [tunes[i] for i in order]
+    for name, track_id in base.AMBIENCE.items():      # Settings › Ambience plays three of them
+        t = tunes[track_id]
+        base.ambience(doc, name, f"../music/{t['file']}", t["sha256"][:8], t)
     total = sum(int(t.get("bytes") or 0) for t in doc["tracks"] + doc["tunes"])
     doc["budget"].update({"maxBytes": MAX_BYTES, "estimatedBytes": total, "actualBytes": total})
     assert total <= MAX_BYTES, total
     CATALOGUE.write_text(json.dumps(doc, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
 
     credits = MUSIC_DIR / "CREDITS.txt"
-    mark = "── More soundscapes (field recordings) "
+    mark = "── Soundscapes (field recordings) "
     text = credits.read_text(encoding="utf-8").split(mark)[0].rstrip()
     lines = [f"{tunes[i]['title']}: {tunes[i]['credit']}" for i in SCENES if i in tunes]
     credits.write_text(text + "\n\n" + mark + "─" * 33 + "\nBuilt with scripts/add_soundscapes.py from recordings on freesound.org.\n" + "\n".join(lines) + "\n", encoding="utf-8")

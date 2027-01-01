@@ -210,7 +210,7 @@ The 13 WAVs in `assets/sounds/` are synthesised by
 `~/PureFocus/Scripts/generate_sounds.swift` — no samples were downloaded.
 The 53 music tracks in `assets/music/` are listed in `music.json` with their
 licence, source and loudness measurements, and credited in `CREDITS.txt`.
-They are AAC (`.m4a`) to stay inside the library's 360 MB budget.
+They are AAC (`.m4a`) to stay inside the library's 400 MB budget.
 
 Browser autoplay rules apply: sound only starts after the first click or
 keystroke on the page.

@@ -60,76 +60,75 @@ Pure Focus: 10 stereo binaural-beat beds and 6 isochronic pulse beds. No third-p
 scripts/generate_frequency_audio.py (numpy synthesis → macOS afconvert).
 Released under CC0 1.0: https://creativecommons.org/publicdomain/zero/1.0/
 
-── Soundscapes (field recordings) ───────────────────────────────────────
-Edited into seamless loops with scripts/import_soundscapes.py: one take, gentle equalising and levelling.
-Clear Air: "Soft Wind in the Trees - Leaves rustle" Borgory (freesound.org/s/751473, CC0 1.0) · edited into a loop
-Soft Rain: "light forest rain" tim.kahn (freesound.org/s/169031, CC BY 4.0) · edited into a loop · Licensed under Creative Commons: By Attribution 4.0 License · http://creativecommons.org/licenses/by/4.0/
-Bright Mist: "Gentle lapping waves - Sand Point Beach 6-20-24" Ambient-X (freesound.org/s/743342, CC BY 4.0) · edited into a loop · Licensed under Creative Commons: By Attribution 4.0 License · http://creativecommons.org/licenses/by/4.0/
-Cozy Cabin: "Rain and rolling thunder" juskiddink (freesound.org/s/121148, CC BY 4.0) and "Fireplace burning" giddster (freesound.org/s/414482, CC0 1.0) · edited into a loop · Licensed under Creative Commons: By Attribution 4.0 License · http://creativecommons.org/licenses/by/4.0/
-Steady Rain: "rain in the forest atmo field recording" Garuda1982 (freesound.org/s/536843, CC0 1.0) · edited into a loop
-Ocean Tide: "221030_2228_FR_SurfingWaves" kevp888 (freesound.org/s/658051, CC BY 4.0) · edited into a loop · Licensed under Creative Commons: By Attribution 4.0 License · http://creativecommons.org/licenses/by/4.0/
-Mountain Stream: "Mountain Stream 2" Benboncan (freesound.org/s/72044, CC BY 4.0) · edited into a loop · Licensed under Creative Commons: By Attribution 4.0 License · http://creativecommons.org/licenses/by/4.0/
-Distant Thunder: "Rain and rolling thunder" juskiddink (freesound.org/s/121148, CC BY 4.0) · edited into a loop · Licensed under Creative Commons: By Attribution 4.0 License · http://creativecommons.org/licenses/by/4.0/
-Forest Morning: "morning_in_the_forest_2007_04_15" reinsamba (freesound.org/s/33827, CC BY 4.0) and "Mountain Stream 2" Benboncan (freesound.org/s/72044, CC BY 4.0) · edited into a loop · Licensed under Creative Commons: By Attribution 4.0 License · http://creativecommons.org/licenses/by/4.0/
-Campfire Glow: "campfire_01" matucha (freesound.org/s/170247, CC BY 4.0) · edited into a loop · Licensed under Creative Commons: By Attribution 4.0 License · http://creativecommons.org/licenses/by/4.0/
-Cricket Night: "Gentle rich cricket and insects at night rural-Lebanon" The_Sound_Side (freesound.org/s/331444, CC0 1.0) · edited into a loop
+── Settings, Ambience (field recording) ─────────────────────────────────
 Café (Settings, Ambience): "Ambience Coffee Shop 1" JarredGibb (freesound.org/s/233280, CC0 1.0) · edited into a loop
 
-── More soundscapes (field recordings) ─────────────────────────────────
+── Soundscapes (field recordings) ─────────────────────────────────
 Built with scripts/add_soundscapes.py from recordings on freesound.org.
-Attic Window: "Soft rain on roof window" Metadex (freesound.org/s/235827, CC0 1.0) · edited into a loop
+Soft Rain: "forest drop rain.wav" bruno.auzet (freesound.org/s/670303, CC0 1.0) · edited into a loop
 Under the Umbrella: "Rainstorm Under Umbrella on Suburban Street" hargissssound (freesound.org/s/320098, CC0 1.0) · edited into a loop
 Tent in the Rain: "heavy rain on a small tent" Petrosilia (freesound.org/s/592997, CC0 1.0) · edited into a loop
-Rainy Drive: "Inside Car - Raining Outside" pulswelle (freesound.org/s/219245, CC0 1.0) · edited into a loop
-Porch Downpour: "200609141722ThunderstormFromPorch.ogg" daveincamas (freesound.org/s/25033, CC BY 4.0) · edited into a loop · Licensed under Creative Commons: By Attribution 4.0 License · http://creativecommons.org/licenses/by/4.0/
-Summer Storm: "20260531 Raining in Bangkok 01" kijjaz (freesound.org/s/856405, CC0 1.0) · edited into a loop
-Snowstorm: "Lumimyrsky, lumi pöllyää, kahisee tuulessa / Snowstorm, snow drifting in a whistling wind, mix" YleArkisto (freesound.org/s/243348, CC BY 4.0) · edited into a loop · Licensed under Creative Commons: By Attribution 4.0 License · http://creativecommons.org/licenses/by/4.0/
-Winter Window: "Winter Snowstorm Ambience" HECKFRICKER (freesound.org/s/754256, CC0 1.0) · edited into a loop
+Steady Rain: "RAINVege_Forest.Drops On Grass,Bushes,Ferns And Leaves.Stable_EM" newlocknew (freesound.org/s/865323, CC0 1.0) · edited into a loop
+Attic Window: "Rain recorded inside with open window.WAV" BonnyOrbit (freesound.org/s/392304, CC0 1.0) · edited into a loop
+Porch Downpour: "Rain_06.wav" Q.K. (freesound.org/s/56311, CC0 1.0) · edited into a loop
+Rainy Drive: "Rain From Car Interior Loop 3.wav" mirkosukovic (freesound.org/s/435663, CC BY 4.0) · edited into a loop · Licensed under Creative Commons: By Attribution 4.0 License · http://creativecommons.org/licenses/by/4.0/
+Distant Thunder: "Rain and distant thunder 1" vilmuhametshin (freesound.org/s/577846, CC0 1.0) · edited into a loop
+Summer Storm: "Rain_Storm.wav" rambler52 (freesound.org/s/332116, CC BY 4.0) · edited into a loop · Licensed under Creative Commons: By Attribution 4.0 License · http://creativecommons.org/licenses/by/4.0/
+Snowstorm: "Howling winter storm ambient sounds" DBlover (freesound.org/s/505999, CC0 1.0) · edited into a loop
+Winter Window: "howling wind inside  02 131230_01.wav" klankbeeld (freesound.org/s/212943, CC BY 4.0) · edited into a loop · Licensed under Creative Commons: By Attribution 4.0 License · http://creativecommons.org/licenses/by/4.0/
+Ocean Tide: "waves_1.wav" haldigital97 (freesound.org/s/241824, CC0 1.0) · edited into a loop
 Night Shore: "AMBIENCE-EXTERIOR-NIGHT-MINDELO-BEACH-WAVES-MEDIUM-MS-4824" pblzr (freesound.org/s/753223, CC0 1.0) · edited into a loop
-Pebble Cove: "surf and pebbles on beach.wav" odilonmarcenaro (freesound.org/s/121102, CC0 1.0) · edited into a loop
+Pebble Cove: "gentle-waves-on-pebble-beach-whitehaven" Hear_it_use_it (freesound.org/s/856286, CC BY 4.0) · edited into a loop · Licensed under Creative Commons: By Attribution 4.0 License · http://creativecommons.org/licenses/by/4.0/
 Gull Bay: "Gentle ocean waves birdsong and gull.WAV" jackmichaelking (freesound.org/s/518637, CC0 1.0) · edited into a loop
 Quiet Harbor: "Loctudy small harbour.wav" bruno.auzet (freesound.org/s/570910, CC0 1.0) · edited into a loop
-Below Deck: "Moored sailboat interior in strong breeze" AugustSandberg (freesound.org/s/265553, CC0 1.0) · edited into a loop
-Underwater: "Underwater (small river).mp3" melarancida (freesound.org/s/48408, CC0 1.0) · edited into a loop
-Forest Brook: "small river in the forest very close sound effect" Garuda1982 (freesound.org/s/577837, CC0 1.0) · edited into a loop
+Below Deck: "Sailboat Sailing Interior 2" AugustSandberg (freesound.org/s/252670, CC0 1.0) · edited into a loop
+Underwater: "Underwater Ambience" Kinoton (freesound.org/s/393819, CC0 1.0) · edited into a loop
+Mountain Stream: "River in Icelandic nature (ambience, 5 minutes)" askeseverin (freesound.org/s/376202, CC0 1.0) · edited into a loop
+Forest Brook: "200620 Brook, Stream, flowing water, close, gentle, Mineral Springs Rd, Hamilton, 3pm.flac" TRP (freesound.org/s/567730, CC0 1.0) · edited into a loop
 Thawing Creek: "The sound of small river stream partially frozen" klau78 (freesound.org/s/547136, CC0 1.0) · edited into a loop
+Bright Mist: "Lake shore waves2.wav" juskiddink (freesound.org/s/163155, CC BY 4.0) · edited into a loop · Licensed under Creative Commons: By Attribution 4.0 License · http://creativecommons.org/licenses/by/4.0/
+Lake Kayak: "paddling on the lake with canoe" Garuda1982 (freesound.org/s/645205, CC BY 4.0) · edited into a loop · Licensed under Creative Commons: By Attribution 4.0 License · http://creativecommons.org/licenses/by/4.0/
 Waterfall: "Brazilian_Waterfall_River .wav" SuperStudioBR (freesound.org/s/669180, CC BY 4.0) · edited into a loop · Licensed under Creative Commons: By Attribution 4.0 License · http://creativecommons.org/licenses/by/4.0/
-Garden Fountain: "Garden Fountain.wav" kkingotu (freesound.org/s/434815, CC0 1.0) · edited into a loop
-Lake Kayak: "Paddling a Kayak.wav" Danjocross (freesound.org/s/503208, CC0 1.0) · edited into a loop
-Dawn Chorus: "Birds singing, Dawn chorus" SamsterBirdies (freesound.org/s/578523, CC0 1.0) · edited into a loop
-Old Trees: "1150city_park_sunday.wav" reinsamba (freesound.org/s/54981, CC BY 4.0) · edited into a loop · Licensed under Creative Commons: By Attribution 4.0 License · http://creativecommons.org/licenses/by/4.0/
-Rainforest: "Gentle Creek in Rain Forest with Cicadas" flood-mix (freesound.org/s/413325, CC BY 3.0) · edited into a loop · Licensed under Creative Commons: By Attribution 3.0 License · http://creativecommons.org/licenses/by/3.0/
-Mountain Pines: "20100424.pine.forest.01.wav" dobroide (freesound.org/s/95820, CC BY 4.0) · edited into a loop · Licensed under Creative Commons: By Attribution 4.0 License · http://creativecommons.org/licenses/by/4.0/
-Tall Grass: "Dry grass rustling in the wind, in the desert of Chile." felix.blume (freesound.org/s/146436, CC0 1.0) · edited into a loop
-Old House Wind: "room-tone windy house 121220_00.flac" klankbeeld (freesound.org/s/192549, CC BY 4.0) · edited into a loop · Licensed under Creative Commons: By Attribution 4.0 License · http://creativecommons.org/licenses/by/4.0/
+Garden Fountain: "fdv_fontaine_conflans.wav" FaireDesVagues (freesound.org/s/72859, CC BY 3.0) · edited into a loop · Licensed under Creative Commons: By Attribution 3.0 License · http://creativecommons.org/licenses/by/3.0/
+Forest Morning: "Spring city forest birds chirp sound effect" Garuda1982 (freesound.org/s/565052, CC BY 4.0) · edited into a loop · Licensed under Creative Commons: By Attribution 4.0 License · http://creativecommons.org/licenses/by/4.0/
+Dawn Chorus: "Dawn chorus distant ocean.WAV" jackmichaelking (freesound.org/s/518670, CC0 1.0) · edited into a loop
+Old Trees: "forest spring birds windy 3bft 1pm.wav" klankbeeld (freesound.org/s/169024, CC BY 4.0) · edited into a loop · Licensed under Creative Commons: By Attribution 4.0 License · http://creativecommons.org/licenses/by/4.0/
+Rainforest: "Jungle Meets Ocean - Pulau Seram, Indonesia" RTB45 (freesound.org/s/257822, CC BY 4.0) · edited into a loop · Licensed under Creative Commons: By Attribution 4.0 License · http://creativecommons.org/licenses/by/4.0/
+Clear Air: "wind_forest_08_strong_l_01.wav" teadrinker (freesound.org/s/403051, CC0 1.0) · edited into a loop
+Mountain Pines: "Wind through Pine Trees by a lake" Moonlight Dancer (freesound.org/s/264083, CC0 1.0) · edited into a loop
+Tall Grass: "Wind is blowing in the grass of a patagonian plain. Wind is blowing in the trees in background. (Tierra del fuego, Argentina). " felix.blume (freesound.org/s/139337, CC0 1.0) · edited into a loop
+Old House Wind: "room-tone wind house 6 bft 3 min 190526_0007.wav" klankbeeld (freesound.org/s/608699, CC BY 4.0) · edited into a loop · Licensed under Creative Commons: By Attribution 4.0 License · http://creativecommons.org/licenses/by/4.0/
 Wind Chimes: "Wind chimes 1" giddster (freesound.org/s/437337, CC0 1.0) · edited into a loop
-Frog Pond: "FrogsAndCrickets_ExcerptB_JMA_24Bit_48k.wav" greysound (freesound.org/s/32655, CC0 1.0) · edited into a loop
+Cricket Night: "Crickets At Night - Raw sound" Defelozedd94 (freesound.org/s/522299, CC0 1.0) · edited into a loop
+Frog Pond: "Frogs and geese in a swamp" DBlover (freesound.org/s/633817, CC0 1.0) · edited into a loop
 Owl Woods: "Barred owls, cow, wind, & fall field crickets (Neches riverbottom)" naturenutt (freesound.org/s/216135, CC BY 4.0) · edited into a loop · Licensed under Creative Commons: By Attribution 4.0 License · http://creativecommons.org/licenses/by/4.0/
-Jungle Night: "Belize - Jungle at Night" RTB45 (freesound.org/s/325320, CC BY 4.0) · edited into a loop · Licensed under Creative Commons: By Attribution 4.0 License · http://creativecommons.org/licenses/by/4.0/
-Wood Stove: "Wood_Firestove.wav" uniuniversal (freesound.org/s/620007, CC0 1.0) · edited into a loop
-Fireside: "Fireplace for Six Minutes (Stereo)" petebuchwald (freesound.org/s/496130, CC0 1.0) · edited into a loop
-Corner Café: "QUIET CAFE, CHATTER, MILK FROTHING MACHINE, atmos atmosphere wildtrack ambience.mp3" Anya_Media (freesound.org/s/437461, CC0 1.0) · edited into a loop
+Jungle Night: "at night in the jungle - little river in background" Panamatom (freesound.org/s/149419, CC0 1.0) · edited into a loop
+Campfire Glow: "campfire_01.wav" matucha (freesound.org/s/170247, CC BY 4.0) · edited into a loop · Licensed under Creative Commons: By Attribution 4.0 License · http://creativecommons.org/licenses/by/4.0/
+Cozy Cabin: "Rain on car roof interior / Regen auf Autodach" Borgory (freesound.org/s/650774, CC0 1.0) and "Fireplace for Six Minutes (Stereo)" petebuchwald (freesound.org/s/496130, CC0 1.0) · edited into a loop
+Fireside: "Fireplace crackling wood little flame.wav" BonnyOrbit (freesound.org/s/484338, CC0 1.0) · edited into a loop
+Wood Stove: "room tone small log cabin with fire in wood stove metal clinks.flac" kyles (freesound.org/s/452517, CC0 1.0) · edited into a loop
+Corner Café: "cafe in side street with some talking people" Garuda1982 (freesound.org/s/638322, CC BY 4.0) · edited into a loop · Licensed under Creative Commons: By Attribution 4.0 License · http://creativecommons.org/licenses/by/4.0/
 Busy Bistro: "Restaurant Atmosphere (crowded)" felix.blume (freesound.org/s/422097, CC0 1.0) · edited into a loop
 Village Pub: "Pub in Cambridge" domasmo (freesound.org/s/376456, CC0 1.0) · edited into a loop
-Reading Room: "Quiet library ambience" xkeril (freesound.org/s/620683, CC0 1.0) · edited into a loop
+Reading Room: "Library ambience" morosopher (freesound.org/s/173344, CC0 1.0) · edited into a loop
 Old Bookshop: "20170722 binaural: Denver bookstore" chromakei (freesound.org/s/398229, CC0 1.0) · edited into a loop
+Museum Hall: "people_in_big_hall_ambiance_001.wav" Martina_Leitschuh (freesound.org/s/582944, CC BY 4.0) · edited into a loop · Licensed under Creative Commons: By Attribution 4.0 License · http://creativecommons.org/licenses/by/4.0/
 Late Typing: "Typing on a keyboard" SamsterBirdies (freesound.org/s/489424, CC0 1.0) · edited into a loop
 Pencil on Paper: "Writing with pencil" vladnegrila (freesound.org/s/388874, CC0 1.0) · edited into a loop
-Old Clock: "Clock Ticking.wav" photogtony (freesound.org/s/242008, CC0 1.0) · edited into a loop
-Open Office: "small_office.wav" fbtz (freesound.org/s/237612, CC0 1.0) · edited into a loop
-Museum Hall: "Museum Ambience" gravity_proof (freesound.org/s/569166, CC0 1.0) · edited into a loop
-Night Train: "Night Train" HT4891 (freesound.org/s/788565, CC0 1.0) · edited into a loop
+Old Clock: "pendulum slow ticking.wav" klankbeeld (freesound.org/s/253202, CC BY 4.0) · edited into a loop · Licensed under Creative Commons: By Attribution 4.0 License · http://creativecommons.org/licenses/by/4.0/
+Open Office: "Ambience - Busy office-call center.wav" dnlburnett (freesound.org/s/335711, CC BY 4.0) · edited into a loop · Licensed under Creative Commons: By Attribution 4.0 License · http://creativecommons.org/licenses/by/4.0/
+Night Train: "Train interior ambiance" VlatkoBlazek (freesound.org/s/322885, CC BY 4.0) · edited into a loop · Licensed under Creative Commons: By Attribution 4.0 License · http://creativecommons.org/licenses/by/4.0/
 Steam Railway: "Interior Carriage Slow Moving Steam Train" kangaroovindaloo (freesound.org/s/442209, CC BY 4.0) · edited into a loop · Licensed under Creative Commons: By Attribution 4.0 License · http://creativecommons.org/licenses/by/4.0/
-Window Seat: "737 Plane Flight (passenger cabin).mp3" courter (freesound.org/s/447825, CC0 1.0) · edited into a loop
-Night Drive: "Car on Highway Inside Fiat Punto.wav" aUREa (freesound.org/s/94305, CC BY 4.0) · edited into a loop · Licensed under Creative Commons: By Attribution 4.0 License · http://creativecommons.org/licenses/by/4.0/
-Ferry Crossing: "back of ferry boat.wav" mrmayo (freesound.org/s/74916, CC0 1.0) · edited into a loop
 City Metro: "NYC_Subway_Train.wav" georgisound (freesound.org/s/368602, CC0 1.0) · edited into a loop
-Sunday Park: "park.wav" potok_potoczny (freesound.org/s/198120, CC0 1.0) · edited into a loop
-City Rooftop: "New York City night evening rooftop ambience traffic, Bushwick, Brooklyn, above-ground subway M train.wav" SpliceSound (freesound.org/s/369891, CC0 1.0) · edited into a loop
-Lantern Street: "TokyoStreetAtNight_120.wav" markystar (freesound.org/s/42195, CC0 1.0) · edited into a loop
+Window Seat: "Plane Interior" Vurca (freesound.org/s/341591, CC0 1.0) · edited into a loop
+Night Drive: "inside car 90 km asphalt 190710_0056.wav" klankbeeld (freesound.org/s/612011, CC BY 4.0) · edited into a loop · Licensed under Creative Commons: By Attribution 4.0 License · http://creativecommons.org/licenses/by/4.0/
+Ferry Crossing: "ferry outside deck motor.wav" bruno.auzet (freesound.org/s/570907, CC0 1.0) · edited into a loop
+Sunday Park: "Nature in spring in the city park with birds and background noise" Garuda1982 (freesound.org/s/730227, CC0 1.0) · edited into a loop
 Street Market: "Street-Market-Gap-France.wav" Astounded (freesound.org/s/483561, CC0 1.0) · edited into a loop
 Station Hall: "Ambience, London Waterloo Train Station.wav" InspectorJ (freesound.org/s/394411, CC BY 4.0) · edited into a loop · Licensed under Creative Commons: By Attribution 4.0 License · http://creativecommons.org/licenses/by/4.0/
-Bedroom Fan: "room big fan" Yuval (freesound.org/s/210098, CC0 1.0) · edited into a loop
+City Rooftop: "New York City night evening rooftop ambience traffic, Bushwick, Brooklyn, above-ground subway M train.wav" SpliceSound (freesound.org/s/369891, CC0 1.0) · edited into a loop
+Lantern Street: "City streets by Night - Ambient Atmospheres  - Sofia, Bulgaria" vonfleisch (freesound.org/s/270881, CC0 1.0) · edited into a loop
+Bedroom Fan: "room tone fan 755am 220813_0497.wav" klankbeeld (freesound.org/s/662077, CC BY 4.0) · edited into a loop · Licensed under Creative Commons: By Attribution 4.0 License · http://creativecommons.org/licenses/by/4.0/
 Cool Air: "Room Tone Office Building Bathroom Air Conditioner Run" leonelmail (freesound.org/s/366100, CC0 1.0) · edited into a loop
-Laundry Day: "Washing machine.wav" Lemodem (freesound.org/s/121909, CC BY 3.0) · edited into a loop · Licensed under Creative Commons: By Attribution 3.0 License · http://creativecommons.org/licenses/by/3.0/
-Sleepy Cat: "Paz purrs.wav" heroic (freesound.org/s/105005, CC0 1.0) · edited into a loop
+Laundry Day: "Tumble dryer recorded very close with a microphone and a contact-microphone (mixed)" felix.blume (freesound.org/s/188454, CC0 1.0) · edited into a loop
+Sleepy Cat: "Misha purrs" AstronautDown (freesound.org/s/376378, CC0 1.0) · edited into a loop

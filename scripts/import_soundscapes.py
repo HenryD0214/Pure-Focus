@@ -1,13 +1,11 @@
 #!/usr/bin/env python3
-"""Build every Soundscape from a real field recording and update music.json, CREDITS.txt's sources
-and the homepage mixer (mix-demo.js).
+"""The sound tools behind scripts/add_soundscapes.py, and the Café clip of Settings > Ambience.
 
-  python3 scripts/import_soundscapes.py <folder for the recordings> [id ...]
+  python3 scripts/import_soundscapes.py <folder for the recordings>      rebuild only the Café clip
 
-The recordings are downloaded into the folder when they are not there yet. All are CC0 or
-CC BY 4.0, which allow use in a paid app. They are left as natural as possible: one unbroken take,
-its end faded into its beginning, a gentle treble cut and peaks turned down. No denoising and no
-synthesis (H, 2026-12-31: the earlier ones sounded "computer generated").
+Field recordings are left as natural as possible: one unbroken take, its end faded into its beginning,
+a gentle treble cut and peaks turned down. No denoising and no synthesis (H, 2026-12-31: the earlier
+ones sounded "computer generated").
 
 Requirements: numpy, scipy and ffmpeg.
 """
@@ -29,22 +27,11 @@ from generate_soundscapes import (BITRATE_K, CATALOGUE, F, FREQS, LOOP, MUSIC_DI
                                   TARGET_LUFS, measure, write_wav)
 
 
-BY, CC0 = "CC BY 4.0", "CC0 1.0"
+CC0 = "CC0 1.0"
 FS = "https://cdn.freesound.org/previews/"      # not BigSoundBank: its ai.txt asks scripts not to fetch audio
 # name: (download, title, author, licence, page)
 SOURCES = {
-    "wind": (FS + "751/751473_801011-hq.mp3", "Soft Wind in the Trees - Leaves rustle", "Borgory", CC0, "https://freesound.org/people/Borgory/sounds/751473/"),
-    "leaves": (FS + "169/169031_7037-hq.mp3", "light forest rain", "tim.kahn", BY, "https://freesound.org/people/tim.kahn/sounds/169031/"),
-    "forestrain": (FS + "536/536843_2061858-hq.mp3", "rain in the forest atmo field recording", "Garuda1982", CC0, "https://freesound.org/people/Garuda1982/sounds/536843/"),
-    "lake": (FS + "743/743342_13721094-hq.mp3", "Gentle lapping waves - Sand Point Beach 6-20-24", "Ambient-X", BY, "https://freesound.org/people/Ambient-X/sounds/743342/"),
-    "garage": (FS + "121/121148_649468-hq.mp3", "Rain and rolling thunder", "juskiddink", BY, "https://freesound.org/people/juskiddink/sounds/121148/"),
-    "fireplace": (FS + "414/414482_1738686-hq.mp3", "Fireplace burning", "giddster", CC0, "https://freesound.org/people/giddster/sounds/414482/"),
-    "campfire": (FS + "170/170247_739478-hq.mp3", "campfire_01", "matucha", BY, "https://freesound.org/people/matucha/sounds/170247/"),
-    "surf": (FS + "658/658051_9034501-hq.mp3", "221030_2228_FR_SurfingWaves", "kevp888", BY, "https://freesound.org/people/kevp888/sounds/658051/"),
-    "stream": (FS + "72/72044_634166-hq.mp3", "Mountain Stream 2", "Benboncan", BY, "https://freesound.org/people/Benboncan/sounds/72044/"),
-    "birds": (FS + "33/33827_18799-hq.mp3", "morning_in_the_forest_2007_04_15", "reinsamba", BY, "https://freesound.org/people/reinsamba/sounds/33827/"),
     "cafe": (FS + "233/233280_4056007-hq.mp3", "Ambience Coffee Shop 1", "JarredGibb", CC0, "https://freesound.org/people/JarredGibb/sounds/233280/"),
-    "crickets": (FS + "331/331444_989468-hq.mp3", "Gentle rich cricket and insects at night rural-Lebanon", "The_Sound_Side", CC0, "https://freesound.org/people/The_Sound_Side/sounds/331444/"),
 }
 
 
@@ -103,55 +90,6 @@ def rms(x: np.ndarray) -> np.ndarray:
     return x / np.sqrt(np.mean(x ** 2))
 
 
-def wind(src): return limit(level(eq(cut(load(src, "wind"), 81, 5), 60, 9), 3, 0.6), 11)
-def leaves(src): return limit(eq(cut(load(src, "leaves"), 189, 5), 60, 6), 12)
-def lake(src): return limit(level(eq(cut(load(src, "lake"), 10, 5), 60, 5), 3, 0.3), 12)
-def ocean(src): return limit(level(eq(cut(load(src, "surf"), 84, 6), 60, 5), 3, 0.25), 12)
-def rain(src): return limit(level(eq(cut(load(src, "forestrain"), 6, 5), 60, 6), 3, 0.4), 12)
-def stream(src): return limit(eq(cut(load(src, "stream"), 8, 4), 80, 5), 12)
-def thunder(src): return limit(level(eq(cut(load(src, "garage"), 183, 4), 35, 3), 3, 0.2), 12)
-def crickets(src): return limit(level(eq(cut(load(src, "crickets"), 60, 5), 60, 4), 3, 0.3), 12)
-
-
-def cabin(src):
-    roof = rms(eq(cut(load(src, "garage"), 118, 5), 50, 7))
-    return limit(roof + 0.8 * limit(rms(eq(cut(load(src, "fireplace"), 3, 5), 60, 4)), 13), 13)
-
-
-def campfire(src): return limit(level(eq(cut(load(src, "campfire"), 6, 5), 60, 6, (170, -6, 0.9)), 3, 0.4), 14)
-
-
-def birds(src):
-    song = limit(level(eq(cut(load(src, "birds"), 0, 5), 120, 5), 2, 0.4), 12)
-    return limit(rms(song) + 0.35 * rms(eq(cut(load(src, "stream"), 20, 4), 80, 9)), 12)
-
-
-# id: (scene, recordings used, type, subtitle)
-SCENES = {
-    "color-white-air": (wind, ["wind"], "Wind in the trees", "A steady breeze moving through tall trees."),
-    "color-pink-rain": (leaves, ["leaves"], "Light rain", "Light rain falling on leaves in a quiet forest."),
-    "color-blue-glass": (lake, ["lake"], "Lake shore", "Small waves lapping at a lake shore at sunrise."),
-    "color-brown-earth": (cabin, ["garage", "fireplace"], "Rain and fireplace", "Rain on a wooden roof with a fire burning inside."),
-    "scape-steady-rain": (rain, ["forestrain"], "Rain", "Steady rain in the woods, with no thunder."),
-    "scape-ocean-tide": (ocean, ["surf"], "Ocean waves", "Surf rolling in on a wide sandy beach."),
-    "scape-mountain-stream": (stream, ["stream"], "Running water", "Clear running water that covers nearby chatter."),
-    "scape-distant-thunder": (thunder, ["garage"], "Rain and thunder", "Rain on a wooden roof with slow, far-off thunder."),
-    "scape-forest-morning": (birds, ["birds", "stream"], "Birds and stream", "Morning birdsong in the woods beside a stream."),
-    "scape-campfire-glow": (campfire, ["campfire"], "Crackling fire", "A real campfire, recorded up close."),
-    "scape-cricket-night": (crickets, ["crickets"], "Night crickets", "Soft crickets on a summer night in the country."),
-}
-
-
-def credit(names: list) -> str:
-    def one(n):
-        _, title, author, licence, page = SOURCES[n]
-        return f'"{title}" {author} (freesound.org/s/{page.split("/")[-2]}, {licence})'
-    text = " and ".join(one(n) for n in names) + " · edited into a loop"
-    if any(SOURCES[n][3] == BY for n in names):
-        text += " · Licensed under Creative Commons: By Attribution 4.0 License · http://creativecommons.org/licenses/by/4.0/"
-    return text
-
-
 # The Ambience choices in Settings and the player (js/store.js) that play one of these files.
 AMBIENCE = {"rain": "scape-steady-rain", "ocean": "scape-ocean-tide", "forest": "scape-forest-morning"}
 
@@ -184,49 +122,13 @@ def ambience(doc: dict, name: str, file: str, version: str, m: dict) -> None:
 
 
 def main() -> None:
-    src, only = Path(sys.argv[1]), set(sys.argv[2:])
     doc = json.loads(CATALOGUE.read_text(encoding="utf-8"))
-    tracks = {t["id"]: t for t in doc["tunes"]}
+    out = ROOT / "assets" / "sounds" / "amb_cafe.m4a"
     with tempfile.TemporaryDirectory(prefix="pf-soundscapes-") as tmp:
         wav = Path(tmp) / "scene.wav"
-        for track_id, (make, used, kind, subtitle) in SCENES.items():
-            if only and track_id not in only:
-                continue
-            master(wav, make(src))
-            entry = tracks[track_id]
-            out = MUSIC_DIR / entry["file"]
-            m, blob = encode(wav, out)
-            by = any(SOURCES[n][3] == BY for n in used)
-            entry.update({
-                "type": kind, "subtitle": subtitle, "credit": credit(used), "licence": BY if by else CC0,
-                "licenceUrl": f"https://creativecommons.org/{'licenses/by/4.0' if by else 'publicdomain/zero/1.0'}/",
-                "pageUrl": SOURCES[used[0]][4], "sourceUrl": SOURCES[used[0]][4],
-                "transcode": {"from": "field recording",
-                              "cmd": f"scripts/import_soundscapes.py (loop, gentle EQ → ffmpeg AAC-LC {BITRATE_K}k stereo)"},
-                "encoding": f"AAC-LC {BITRATE_K}k stereo", "bitrateKbps": BITRATE_K, "sampleRate": RATE,
-                "bytes": len(blob), "sha256": hashlib.sha256(blob).hexdigest(),
-                "gainDb": round(-16 - m["lufs"], 1), "lufs": m["lufs"], "lra": m["lra"], "truePeakDb": m["peak"],
-                "durationSec": LOOP + 2 * PAD, "outSec": LOOP + 2 * PAD,
-                "loopStartSec": PAD, "loopSec": LOOP,
-            })
-            print(track_id, m, f"{len(blob) / 1000:.0f} kB")
-        if not only or "cafe" in only:
-            out = ROOT / "assets" / "sounds" / "amb_cafe.m4a"
-            master(wav, limit(level(eq(cut(load(src, "cafe"), 81, 5), 80, 5), 3, 0.4), 12))
-            m, blob = encode(wav, out)
-            ambience(doc, "cafe", out.name, hashlib.sha256(blob).hexdigest()[:8], {**m, "truePeakDb": m["peak"]})
-    for name, track_id in AMBIENCE.items():
-        t = tracks[track_id]
-        ambience(doc, name, f"../music/{t['file']}", t["sha256"][:8], t)
-    total = sum(int(t.get("bytes") or 0) for t in doc["tracks"] + doc["tunes"])
-    doc["budget"]["estimatedBytes"] = doc["budget"]["actualBytes"] = total
-    # The homepage mixer plays the same files: keep its loudness and cache version in step.
-    demo = ROOT / "mix-demo.js"
-    text = demo.read_text(encoding="utf-8")
-    for track_id in SCENES:
-        t = tracks[track_id]
-        text = re.sub(rf"(scape\('{track_id}',.*?), [\d.]+(?:, '\w+')?\)(,?)$", rf"\1, {t['gainDb']}, '{t['sha256'][:8]}')\2", text, flags=re.M)
-    demo.write_text(text, encoding="utf-8")
+        master(wav, limit(level(eq(cut(load(Path(sys.argv[1]), "cafe"), 81, 5), 80, 5), 3, 0.4), 12))
+        m, blob = encode(wav, out)
+    ambience(doc, "cafe", out.name, hashlib.sha256(blob).hexdigest()[:8], {**m, "truePeakDb": m["peak"]})
     CATALOGUE.write_text(json.dumps(doc, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
 
 
