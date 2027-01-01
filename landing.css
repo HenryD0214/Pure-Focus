@@ -217,3 +217,33 @@
 :root:root .landing .scene-btn { border: 2px solid rgba(255, 255, 255, .25); background: var(--ink); }
 :root:root .landing .scene-btn[aria-pressed="true"] { border-color: #fff; box-shadow: 0 0 0 3px rgba(255, 255, 255, .35); }
 .landing p { text-wrap: pretty; }
+
+/* ── film: sits across the edge of the opening picture, with its own light around it ── */
+.landing .hero { padding-bottom: clamp(150px, 19vw, 270px); }
+.l-film { position: relative; z-index: 1; margin-top: clamp(-190px, -12vw, -64px); }
+.fm { position: relative; max-width: 1120px; margin: 0 auto; }
+.fm-video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; border-radius: 20px; background: #fff; box-shadow: 0 50px 100px -50px color-mix(in srgb, var(--lift) 60%, transparent), 0 0 0 1px var(--hairline-strong); }
+.fm.is-ready .fm-video { cursor: pointer; }
+.fm-glow { position: absolute; inset: 3% 0 -3%; z-index: -1; width: 100%; height: 100%; filter: blur(44px) saturate(1.5); opacity: .38; pointer-events: none; }
+.fm-controls { position: absolute; right: 14px; bottom: 14px; display: none; gap: 8px; transition: opacity .25s; }
+.fm.is-ready .fm-controls { display: flex; }
+.fm-controls button { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: rgba(20, 20, 20, .72); color: #fff; cursor: pointer; }
+.fm-controls button:hover { background: rgba(20, 20, 20, .92); }
+.fm-controls button:focus-visible { outline: 3px solid #fff; outline-offset: -5px; }
+.fm-controls svg { width: 20px; height: 20px; }
+.fm .is-play, .fm .is-on, .fm.is-paused .is-pause, .fm-sound[aria-pressed="true"] .is-off { display: none; }
+.fm.is-paused .is-play, .fm-sound[aria-pressed="true"] .is-on { display: block; }
+@media (hover: hover) {
+  .fm:not(.is-paused) .fm-controls { opacity: 0; }
+  .fm:hover .fm-controls, .fm .fm-controls:focus-within { opacity: 1; }
+}
+@media (max-width: 640px) {
+  .landing .hero { padding-bottom: 130px; }
+  .l-film { margin-top: -74px; }
+  .l-film .container { padding-left: 10px; padding-right: 10px; }
+  .fm-video { border-radius: 14px; }
+  .fm-controls { right: 6px; bottom: 6px; gap: 4px; }
+  .fm-controls button { background: none; }
+  .fm-controls svg { box-sizing: content-box; padding: 6px; border-radius: 50%; background: rgba(20, 20, 20, .6); width: 17px; height: 17px; }
+}
+
