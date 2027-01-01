@@ -70,6 +70,7 @@ func until(_ s: Double = 8, _ f: () async -> Bool) async -> Bool {
   let ext = try await WKWebExtension(resourceBaseURL: URL(fileURLWithPath: CommandLine.arguments[1], isDirectory: true))
   print("manifest errors:", ext.errors.map { $0.localizedDescription })
   let ctx = WKWebExtensionContext(for: ext); host.context = ctx
+  ctx.hasAccessToPrivateData = true   // temporary storage counts as private browsing
   for p in ext.requestedPermissions { ctx.setPermissionStatus(.grantedExplicitly, for: p) }
   ctx.setPermissionStatus(.grantedExplicitly, for: try WKWebExtension.MatchPattern(string: "https://purefocus.me/*"))
   try host.controller.load(ctx)

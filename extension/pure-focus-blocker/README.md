@@ -9,3 +9,5 @@ Blocks the sites on a person's Focus Guard distraction list while their Pure Foc
 
 To release: raise `version` in `manifest.json`, run `python3 scripts/build_blocker.py`, commit the zips, then upload each one to its store.
 Store links live in `website-blocker.html`; the text there, the homepage FAQ and the "Browser extension" row in `js/guard.js` say which browsers are available.
+
+To test the Safari version on a Mac without opening Safari: `swiftc -swift-version 5 extension/safari-test/main.swift -o blocker-test`, then `./blocker-test <unzipped extension folder>`. It runs the extension in WebKit against the live site.

@@ -18,7 +18,9 @@ function fresh() {
 }
 async function load() {
   const o = await chrome.storage.local.get('pf');
-  return Object.assign(fresh(), o && o.pf && o.pf.v === 2 ? o.pf : {});
+  // Safari hands back every empty object in the saved state as one shared object, so clearing old passes
+  // also wiped the session. A copy gives each its own.
+  return Object.assign(fresh(), o && o.pf && o.pf.v === 2 ? JSON.parse(JSON.stringify(o.pf)) : {});
 }
 let chain = Promise.resolve();
 function update(fn) {
