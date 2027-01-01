@@ -74,6 +74,9 @@
 
 @media (max-width: 960px) { .l-mix-facts { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 640px) { .l-mix-facts { grid-template-columns: 1fr; } }
+/* the fingerprint section has three facts, centered like everything around them */
+.l-insights .l-mix-facts { text-align: center; text-wrap: balance; }
+@media (min-width: 641px) { .l-insights .l-mix-facts { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 
 /* ── insights ── */
 .l-finger { max-width: none; margin: 0 auto; text-align: center; padding: clamp(40px, 6vw, 76px) clamp(24px, 5vw, 72px); border-radius: 32px; background: var(--deep); color: #fff; }
