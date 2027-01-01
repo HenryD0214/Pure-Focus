@@ -736,7 +736,6 @@ const Guard = (() => {
 
   // ── site blocking (needs the browser extension in extension/pure-focus-blocker) ──
 
-  const BLOCKER_PAGE = 'website-blocker.html';
   function blockHint() {
     const n = blockedItems().length;
     if (!settings().blockEnabled) return 'Sites on your list stay closed until the timer ends';
@@ -746,11 +745,10 @@ const Guard = (() => {
   }
   function setBlocking(on) { Store.setSetting('blockEnabled', !!on); }
   function getBlockerLink(cls) {
-    const a = h('a', cls, 'Get the extension');
-    a.href = BLOCKER_PAGE;
-    a.target = '_blank';
-    a.rel = 'noopener';
-    return a;
+    const b = h('button', cls, 'Get the extension');
+    b.type = 'button';
+    b.addEventListener('click', () => openBlockerSheet(b));
+    return b;
   }
 
   /* Plain-language "what it does" (shown while Guard is off, i.e. the first time). */
@@ -982,7 +980,7 @@ const Guard = (() => {
     inner.appendChild(extRow.row);
     syncs.push(() => {
       extLink.hidden = blocker.present;
-      extRow.hint.textContent = blocker.present ? 'Added to this browser' : 'Blocking needs the free Pure Focus Blocker. It works in Chrome and Edge on a computer, with Firefox and Safari coming next';
+      extRow.hint.textContent = blocker.present ? 'Added to this browser' : 'Blocking needs the free Pure Focus Blocker, for Chrome, Edge and Safari on a computer';
     });
 
     card.appendChild(collapse);
@@ -1250,6 +1248,56 @@ const Guard = (() => {
     sh.render = render;
     render();
     setTimeout(() => { try { input.focus({ preventScroll: true }); } catch (_) {} }, 0);
+  }
+
+  // ═════════════════════════  get the blocker  ═════════════════════════
+
+  // Same steps as website-blocker.html; change both together.
+  const BLOCKER_SETUP = {
+    chrome: { name: 'Chrome or Edge', file: 'chrome', steps: [
+      ['Download', ' the blocker and unzip it. Keep the folder, because the browser runs the blocker from there.'],
+      ['Open the extensions page.', ' Type chrome://extensions in the address bar. In Edge, type edge://extensions.'],
+      ['Turn on Developer mode,', ' then click Load unpacked and choose the folder.'],
+    ], note: 'Your browser asks for Developer mode because the blocker is not in the Chrome Web Store yet.' },
+    safari: { name: 'Safari', file: 'safari', steps: [
+      ['Download', ' the blocker.'],
+      ['Open Safari’s Settings.', ' Under Advanced, tick “Show features for web developers”.'],
+      ['Open the Developer tab,', ' click “Add Temporary Extension…”, approve it and choose the file you downloaded.'],
+      ['Open the Extensions tab,', ' switch on Pure Focus Blocker and allow it on purefocus.me.'],
+      ['Click the blocker in the toolbar', ' and choose “Allow on these sites” if it asks.'],
+    ], note: 'Safari calls the blocker unsigned because it is not in the App Store yet. Only use the download from purefocus.me. Safari removes it when you quit Safari or after 24 hours. To bring it back, repeat step 3.' },
+    firefox: { name: 'Firefox', steps: [], note: 'The Firefox version is built, but Firefox only keeps extensions that Mozilla has signed. It is not ready to add yet.' },
+  };
+  function thisBrowser() {
+    const ua = navigator.userAgent;
+    return /firefox/i.test(ua) ? 'firefox' : /safari/i.test(ua) && !/chrom|edg|android/i.test(ua) ? 'safari' : 'chrome';
+  }
+  function openBlockerSheet(opener) {
+    const sh = openSheetShell('Get the website blocker', opener, 'guard-get-sheet');
+    let which = thisBrowser();
+    const state = h('p', 'guard-connected');
+    state.setAttribute('role', 'status');
+    const body = h('div', 'guard-setup');
+    const seg = segmented('Your browser', Object.keys(BLOCKER_SETUP).map((k) => [k, BLOCKER_SETUP[k].name]), () => which, (k) => { which = k; fill(); });
+    seg.el.classList.add('guard-seg-wide');
+    sh.body.append(h('p', 'guard-sheet-lede', 'A small, free extension closes the sites on your list while your timer runs.'), state, seg.el, body);
+    function fill() {
+      const s = BLOCKER_SETUP[which];
+      seg.sync();
+      body.textContent = '';
+      if (s.file) {
+        const dl = h('a', 'btn btn-primary guard-download', 'Download for ' + s.name);
+        dl.href = 'downloads/pure-focus-blocker-' + s.file + '.zip';
+        dl.download = '';
+        const ol = h('ol', 'guard-steps');
+        for (const [lead, rest] of s.steps) { const li = h('li'); li.append(h('b', null, lead), rest); ol.appendChild(li); }
+        body.append(dl, ol);
+      }
+      body.appendChild(h('p', 'guard-sheet-note', s.note));
+    }
+    sh.render = () => { state.hidden = !blocker.present; state.textContent = blocker.present ? 'The blocker is connected in this browser.' : ''; };
+    sh.render();
+    fill();
   }
 
   // ═════════════════════════  focus-factor check-in (v2-guard §6.6)  ═════════════════════════
