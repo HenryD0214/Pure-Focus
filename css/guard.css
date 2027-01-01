@@ -221,8 +221,6 @@ body.timer-running[data-mode="focus"] .guard-chip[aria-expanded="true"] { opacit
 .gp-points li { margin: 0 0 4px; }
 .gp-privacy { margin: 0; font-size: 11.5px; line-height: 1.4; color: var(--text-muted); }
 .gp-turn-on { width: 100%; margin: 0 0 10px; }
-.gp-row.is-unavailable .gp-row-title { color: var(--text-secondary); }
-.gp-row.is-unavailable .guard-switch { opacity: 0.45; }
 .gp-caption { margin: 8px 0 6px; font-size: 12px; line-height: 1.45; color: var(--text-muted); }
 .gp-row { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid var(--hairline, rgba(255, 255, 255, 0.1)); }
 .gp-head + .gp-row { margin-top: 8px; }
@@ -238,6 +236,9 @@ body.timer-running[data-mode="focus"] .guard-chip[aria-expanded="true"] { opacit
   appearance: none; background: none; border: 0; padding: 0; margin: 0;
   font: inherit; font-size: 11.5px; font-weight: 550; color: var(--tint-text, var(--focus-tint)); cursor: pointer; text-align: left;
 }
+.guard-get { flex: none; text-decoration: none; }
+.guard-get[hidden] { display: none; }
+a.gp-link { text-decoration: none; }
 .gp-link:hover { text-decoration: underline; text-underline-offset: 2px; }
 .gp-link:focus-visible, .gp-row--btn:focus-visible { outline: 2px solid var(--tint-text, var(--focus-tint)); outline-offset: 2px; border-radius: 4px; }
 .gp-live { margin: 2px 0 8px; padding: 8px 10px; border-radius: 10px; background: var(--fill-inset, rgba(255, 255, 255, 0.08)); font-size: 12px; color: var(--tint-text, var(--text-secondary)); }

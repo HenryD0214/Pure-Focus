@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+
+<script>
+  /* Same early paint and safe fallback as the homepage. */
+  (function () {
+    var h = location.hash;
+    if (/^#(focus|reports|settings|calendar|signin)$/.test(h)) location.replace('https://purefocus.me/app.html' + h);
+    document.documentElement.classList.add('js');
+    setTimeout(function () { if (typeof Home === 'undefined') document.documentElement.classList.remove('js'); }, 2500);
+  })();
+</script>
+
+<!-- Title, description, indexing -->
+<title>Website Blocker for Focus Sessions | Pure Focus</title>
+<meta name="description" content="Block distracting websites while your focus timer runs. How to add the free Pure Focus Blocker, what it blocks, how passes work and what it stores.">
+<link rel="canonical" href="https://purefocus.me/website-blocker.html">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta name="google-site-verification" content="ejVJGEmU9W2wMa5ySn_UHkmbHn4Gif2k2d47VwXTcLs" />
+
+<!-- Browser UI -->
+<meta name="theme-color" content="#07070a">
+<meta name="color-scheme" content="light dark">
+<meta name="referrer" content="no-referrer-when-downgrade">
+
+<!-- Social sharing (Open Graph and Twitter/X) -->
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Pure Focus">
+<meta property="og:url" content="https://purefocus.me/website-blocker.html">
+<meta property="og:title" content="Website Blocker for Focus Sessions | Pure Focus">
+<meta property="og:description" content="Block distracting websites while your focus timer runs. How to add the free Pure Focus Blocker, what it blocks, how passes work and what it stores.">
+<meta property="og:image" content="https://purefocus.me/assets/og-image.png">
+<meta name="twitter:card" content="summary_large_image">
+
+<!-- Icons (real files so Google can find them) -->
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+
+<!-- Performance: same fonts and shared stylesheet as the homepage -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800&display=swap">
+
+<script>/* Early paint (v2-themes §8.1.3): the visitor's theme before the CSS paints. */
+try{var d=JSON.parse(localStorage.getItem('purefocus.v1')||'{}').settings||{};var a=d.themeID||'ember',p=JSON.parse(localStorage.getItem('purefocus.site.theme')||'null');document.documentElement.dataset.pfTheme=p&&p.app===a&&/^[a-z]+$/.test(p.id)?p.id:a;}catch(e){document.documentElement.dataset.pfTheme='ember';}
+try{var mq=window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)');document.documentElement.dataset.theme=(mq&&mq.matches)?'light':'dark';}catch(e){document.documentElement.dataset.theme='dark';}</script>
+
+<link rel="stylesheet" href="css/themes.css?v=10302145">
+<link rel="stylesheet" href="home.css?v=11291000">
+<link rel="stylesheet" href="site.css?v=01010530">
+
+<!-- Structured data -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Article",
+      "headline": "Block distracting sites while you focus",
+      "description": "Block distracting websites while your focus timer runs. How to add the free Pure Focus Blocker, what it blocks, how passes work and what it stores.",
+      "url": "https://purefocus.me/website-blocker.html",
+      "datePublished": "2027-01-01",
+      "dateModified": "2027-01-01",
+      "author": {
+        "@type": "Organization",
+        "name": "Pure Focus"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "Pure Focus",
+        "url": "https://purefocus.me/"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Pure Focus",
+          "item": "https://purefocus.me/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Website blocker",
+          "item": "https://purefocus.me/website-blocker.html"
+        }
+      ]
+    }
+  ]
+}
+</script>
+<style>
+  .wait { margin: 20px 0 28px; padding: 44px 20px 38px; border: 1px solid var(--hairline); border-radius: 20px; background: var(--surface); text-align: center; }
+  .wait svg { display: block; margin: 0 auto; width: 104px; height: 104px; color: var(--focus-tint); }
+  .wait b { display: block; margin: 16px 0 4px; font-size: 24px; color: var(--text-primary); }
+  .wait span { display: block; color: var(--text-secondary); font-size: 16px; }
+</style>
+</head>
+<body class="guide">
+<a class="skip-link" href="#main">Skip to content</a>
+
+<header class="nav" id="nav">
+  <div class="container nav-inner">
+    <a class="brand" href="https://purefocus.me/" title="Pure Focus home" aria-label="Pure Focus home">
+      <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
+        <circle cx="16" cy="16" r="11" fill="none" stroke="currentColor" stroke-opacity=".28" stroke-width="3.5"/>
+        <circle cx="16" cy="16" r="11" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="52 17.2" transform="rotate(-90 16 16)"/>
+        <circle cx="5" cy="15.8" r="2.7" fill="#fff"/>
+        <circle cx="16" cy="16" r="2.3" fill="currentColor"/>
+      </svg>
+      <span class="brand-name">Pure Focus</span>
+    </a>
+    <nav class="nav-links" aria-label="Main">
+      <a href="/#insights">Insights</a>
+      <a href="/#schedule">Calendar</a>
+      <a href="/#pricing">Pricing</a>
+      <a href="/#guides">Guides</a>
+      <a href="science.html">Science</a>
+      <a href="frequency-lab.html">Frequency Lab</a>
+    </nav>
+    <a class="btn btn-primary btn-sm nav-cta" href="https://purefocus.me/app.html">Open the app</a>
+  </div>
+</header>
+
+<main id="main">
+  <div class="g-head">
+    <div class="container g-head-grid">
+      <div>
+        <p class="crumbs"><a href="https://purefocus.me/">Home</a> / <a href="/#guides">Guides</a> / Website blocker</p>
+        <h1>Block distracting sites while you focus</h1>
+        <p class="lead">Pick the sites that pull you away. When your focus timer starts, they close. When it ends, they open again.</p>
+        <div class="cta-row">
+          <a class="btn btn-primary btn-lg" href="#add">Add the blocker</a>
+        </div>
+        <p id="have" class="lead" hidden>The blocker is already in this browser. <a class="text-link" href="#use">Set up your list</a>.</p>
+      </div>
+      <dl class="facts">
+  <div><dt>You need</dt><dd>A computer and a free Pure Focus account</dd></div>
+  <div><dt>Works now in</dt><dd>Chrome, Edge and other browsers built on Chrome</dd></div>
+  <div><dt>Coming next</dt><dd>Firefox and Safari</dd></div>
+  <div><dt>When it blocks</dt><dd>Only while your timer runs</dd></div>
+  <div><dt>Price</dt><dd>Included in the free plan</dd></div>
+</dl>
+    </div>
+  </div>
+
+  <div class="container g-wrap">
+    <nav class="toc" aria-label="On this page">
+      <b>On this page</b>
+      <ol>
+        <li><a href="#add">Add the blocker</a></li>
+        <li><a href="#use">Choose what to block</a></li>
+        <li><a href="#session">During a session</a></li>
+        <li><a href="#privacy">Privacy</a></li>
+        <li><a href="#faq">Questions</a></li>
+      </ol>
+    </nav>
+    <article class="prose">
+<section id="add" aria-labelledby="add-t">
+<h2 id="add-t">Add the blocker to your browser</h2>
+<p>A website cannot close other websites, so blocking needs a small browser extension called Pure Focus Blocker.</p>
+<h3>Chrome, Edge and similar browsers</h3>
+<p>It is not in the Chrome Web Store yet. Until it is, you can add it by hand:</p>
+<ol class="steps-list">
+  <li><a href="downloads/pure-focus-blocker-chrome.zip" download>Download the blocker</a> and unzip it. Keep the folder somewhere safe, because the browser runs the blocker from there.</li>
+  <li>Type <code>chrome://extensions</code> in the address bar and press Enter. In Edge, type <code>edge://extensions</code>.</li>
+  <li>Turn on <b>Developer mode</b>.</li>
+  <li>Click <b>Load unpacked</b> and choose the folder you unzipped.</li>
+</ol>
+<h3>Firefox</h3>
+<p>The Firefox version is built. Firefox only keeps extensions that Mozilla has signed, so it will be here once that is done.</p>
+<h3>Safari</h3>
+<p>The Safari version has to come from the App Store. It is not there yet.</p>
+</section>
+
+<section id="use" aria-labelledby="use-t">
+<h2 id="use-t">Choose what to block</h2>
+<ol class="steps-list">
+  <li>Open <a href="https://purefocus.me/app.html#settings">Settings</a> in Pure Focus, find <b>Focus Guard</b> and turn it on.</li>
+  <li>Open <b>Distraction list</b>. Add a whole site, like <code>youtube.com</code>, or one part of it, like <code>reddit.com/r/all</code>.</li>
+  <li>Turn on <b>Block listed sites during focus</b>.</li>
+  <li>Start your timer.</li>
+</ol>
+<p>A whole site includes its other addresses, so <code>youtube.com</code> also covers <code>m.youtube.com</code>. Videos your teacher placed inside a Canvas page still play.</p>
+</section>
+
+<section id="session" aria-labelledby="session-t">
+<h2 id="session-t">What happens during a session</h2>
+<p>Open a listed site and you see this instead, with the time you have left:</p>
+<div class="wait" role="img" aria-label="The page shown in place of a blocked site. It says youtube.com can wait, with a countdown.">
+  <svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" fill="none" stroke="currentColor" stroke-opacity=".2" stroke-width="6"/><circle cx="60" cy="60" r="52" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-dasharray="240 327" transform="rotate(-90 60 60)"/><text x="60" y="68" text-anchor="middle" font-size="24" font-weight="700" fill="currentColor">18:20</text></svg>
+  <b>youtube.com can wait</b><span>You’re in a focus session.</span>
+</div>
+<div class="table-wrap"><table class="guide-table is-narrow"><thead><tr><th scope="col">If you</th><th scope="col">Then</th></tr></thead><tbody>
+<tr><td>Already had the site open</td><td>The tab switches to the waiting page. Music in a background tab keeps playing until you open that tab.</td></tr>
+<tr><td>Really need the site</td><td>Press and hold for a 5 minute pass. You get three per session, and you can change that to any number from none to five.</td></tr>
+<tr><td>Pause or finish the timer</td><td>Every site opens again. Tabs that were waiting go back to where they were when you look at them.</td></tr>
+<tr><td>Close Pure Focus</td><td>Sites stay blocked until the session was due to end.</td></tr>
+<tr><td>Take a break</td><td>Sites are open, unless you turn on <b>Also block during breaks</b>.</td></tr>
+</tbody></table></div>
+</section>
+
+<section id="privacy" aria-labelledby="privacy-t">
+<h2 id="privacy-t">Pure Focus Blocker privacy</h2>
+<p>The blocker checks the address of each page you open against your own list. That check happens inside your browser. Addresses are not sent to us or to anyone else, and no record of the pages you visit is kept.</p>
+<p>In your browser it stores your list, your timer’s end time and colors, which Pure Focus tabs are open, which listed site is in front, the passes you have used and how many times a listed site was blocked. The counts are for the current session and are cleared after about a day.</p>
+<p>It tells the Pure Focus page in your browser when a site on your list is in front, and how many times sites were blocked in this session. Pure Focus saves those totals with your session, including which listed site took the most time, and they sync to your account. It never learns about sites that are not on your list.</p>
+<p>The blocker has no ads, no analytics and no code from other companies. Nothing it handles is sold or shared. Removing the extension deletes everything it stored.</p>
+<p>Your browser will list a few permissions when you add it. It needs to see tab addresses to compare them with your list, to block pages, and to talk to purefocus.me so it knows when your timer is running.</p>
+</section>
+
+<section id="faq" aria-labelledby="faq-t">
+<h2 id="faq-t">Questions</h2>
+<div class="faq-list">
+<details class="qa"><summary>Does it work on my phone?</summary><p>No. Phone browsers mostly do not take extensions like this one. Your list does sync, so it is ready on every computer you use.</p></details>
+<details class="qa"><summary>Does it block apps?</summary><p>No, only websites in the browser where you added it. If you use two browsers, add it to both.</p></details>
+<details class="qa"><summary>What about private windows?</summary><p>Browsers keep extensions out of private windows unless you allow them. In Chrome, open the blocker’s details on the extensions page and turn on <b>Allow in Incognito</b>.</p></details>
+<details class="qa"><summary>A site is not being blocked. What should I check?</summary><p>Your timer has to be running, and <b>Browser extension</b> in Focus Guard settings should say it is added to this browser. Then check that the site is on your list with its switch on.</p></details>
+</div>
+</section>
+
+<section aria-labelledby="next-t">
+<h2 id="next-t">More guides</h2>
+<ul class="next">
+<li><a href="focus-fingerprint.html">Focus fingerprint</a><span>See how your best time, place and music are worked out.</span></li>
+<li><a href="custom-focus.html">Custom focus sounds</a><span>Mix music, rain, fire and beats, and place them around you.</span></li>
+<li><a href="canvas-pomodoro-timer.html">Canvas</a><span>Get your assignments and due dates in with one link.</span></li>
+<li><a href="science.html">The science of focus</a><span>What research says about sound, scenery and breaks.</span></li>
+</ul>
+</section>
+    </article>
+  </div>
+
+  <div class="g-end">
+    <div class="container">
+      <div><h2>Give your next session some quiet</h2><p>Free to start. No ads.</p></div>
+      <a class="btn btn-primary btn-lg" href="https://purefocus.me/app.html">Open the app</a>
+    </div>
+  </div>
+</main>
+
+<footer class="footer">
+  <div class="container footer-grid">
+    <div class="footer-brand">
+      <a class="brand" href="https://purefocus.me/">
+        <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
+        <circle cx="16" cy="16" r="11" fill="none" stroke="currentColor" stroke-opacity=".28" stroke-width="3.5"/>
+        <circle cx="16" cy="16" r="11" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="52 17.2" transform="rotate(-90 16 16)"/>
+        <circle cx="5" cy="15.8" r="2.7" fill="#fff"/>
+        <circle cx="16" cy="16" r="2.3" fill="currentColor"/>
+      </svg>
+        <span class="brand-name">Pure Focus</span>
+      </a>
+      <p>A focus timer that shows you how you work best.</p>
+      <p class="copy">© 2026 Pure Focus</p>
+    </div>
+    <nav class="footer-links" aria-label="Footer">
+      <h3>Explore</h3>
+      <a href="https://purefocus.me/app.html">Open the app</a>
+      <a href="/#pricing">Pricing</a>
+      <a href="pomodoro-timer-calendar-sync.html">Calendar sync</a>
+      <a href="canvas-pomodoro-timer.html">Canvas</a>
+      <a href="website-blocker.html">Website blocker</a>
+      <a href="google-calendar-pomodoro.html">Google Calendar</a>
+      <a href="student-assignment-timer.html">Blackbaud, Outlook and Apple</a>
+      <a href="focus-fingerprint.html">Focus fingerprint</a>
+      <a href="custom-focus.html">Custom focus sounds</a>
+      <a href="gamification.html">XP, streaks and quests</a>
+      <a href="science.html">The science</a>
+      <a href="frequency-lab.html">Frequency Lab</a>
+    </nav>
+    <div class="footer-credits">
+      <h3>Credits</h3>
+      <p>Music by <a href="https://incompetech.com" rel="noopener" target="_blank">Kevin MacLeod</a>, licensed under <a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener" target="_blank">CC BY 4.0</a>; <a href="https://freemusicarchive.org/music/holiznacc0" rel="noopener" target="_blank">HoliznaCC0</a> (CC0); Ken Berman (used with permission); Kimiko Ishizaka and Musopen (public domain). <a href="assets/music/CREDITS.txt" target="_blank">Full track credits</a>.</p>
+      <p>Background videos from <a href="https://mixkit.co" rel="noopener" target="_blank">Mixkit (mixkit.co)</a>, <a id="mixkit-license" href="https://mixkit.co/license/#videoFree" rel="noopener" target="_blank">Mixkit Stock Video Free License</a>.</p>
+      <p class="clip-credits" id="clip-credits" hidden></p>
+    </div>
+  </div>
+</footer>
+
+<script src="js/config.js?v=10311900"></script>
+<script src="home.js?v=12311000" defer></script>
+<script src="guides.js?v=12300201" defer></script>
+<script>/* The extension marks every Pure Focus page it runs on. */
+addEventListener('load', function () { document.getElementById('have').hidden = !document.documentElement.dataset.pfBlocker; });</script>
+</body>
+</html>

@@ -84,7 +84,6 @@ const Guard = (() => {
     const sig = ['visibility'];
     if (s.guardIdle) sig.push('input');
     if (s.guardIdle && idleAPIActive()) sig.push('idleAPI');
-    // Site blocking is coming soon; don't record a legacy 'block' signal.
     if (blocker.present) sig.push('ext');
     return sig.sort();
   }
@@ -542,17 +541,18 @@ const Guard = (() => {
   function countLabel(n, one, many) { return n + ' ' + (n === 1 ? one : many); }
 
   function chipState() {
-    // Site blocking is coming soon, so the chip never reports a blocking state.
-    return settings().guardEnabled ? 'on' : 'off';
+    if (!settings().guardEnabled) return 'off';
+    return blocker.present && blockingWanted() && blockedItems().length ? 'block' : 'on';
   }
 
   function chipLabel(state) {
-    return state === 'off' ? 'Focus Guard: off' : 'Focus Guard: on';
+    return state === 'off' ? 'Focus Guard: off' : state === 'block' ? 'Focus Guard: blocking sites' : 'Focus Guard: on';
   }
   /* The visible chip text (H5: no mystery buttons) and the longer hover tooltip. */
-  function chipText(state) { return state === 'off' ? 'Focus Guard: Off' : 'Focus Guard: On'; }
+  function chipText(state) { return state === 'off' ? 'Focus Guard: Off' : state === 'block' ? 'Focus Guard: Blocking' : 'Focus Guard: On'; }
   function chipTip(state) {
     if (state === 'off') return 'Focus Guard is off. Click to see what it does and turn it on.';
+    if (state === 'block') return 'The sites on your list are blocked until this timer ends. Click to change.';
     return 'Focus Guard is on: it gently checks in if you drift away during a focus session. Click to change.';
   }
 
@@ -648,9 +648,23 @@ const Guard = (() => {
     return parts.join(' · ');
   }
 
-  function blockerStatusText() {
-    // The browser blocker is not shipping yet; there is nothing to install.
-    return 'Coming soon';
+  // ── site blocking (needs the browser extension in extension/pure-focus-blocker) ──
+
+  const BLOCKER_PAGE = 'website-blocker.html';
+  function blockHint() {
+    const n = blockedItems().length;
+    if (!settings().blockEnabled) return 'Sites on your list stay closed until the timer ends';
+    if (!blocker.present) return 'Add the free browser extension to start blocking';
+    if (!n) return 'Add a site to your list to start blocking';
+    return 'Blocks ' + countLabel(n, 'site', 'sites') + ' while the timer runs';
+  }
+  function setBlocking(on) { Store.setSetting('blockEnabled', !!on); }
+  function getBlockerLink(cls) {
+    const a = h('a', cls, 'Get the extension');
+    a.href = BLOCKER_PAGE;
+    a.target = '_blank';
+    a.rel = 'noopener';
+    return a;
   }
 
   /* Plain-language "what it does" (shown while Guard is off, i.e. the first time). */
@@ -661,7 +675,7 @@ const Guard = (() => {
     for (const line of [
       'If this page sees no activity for a few minutes, it asks “Still with it?”',
       'It can pause the timer while you’re away, so away time doesn’t count.',
-      'Site blocking is coming soon.',
+      'With the free browser extension, it can block the sites on your list.',
     ]) ul.appendChild(h('li', null, line));
     box.appendChild(ul);
     box.appendChild(h('p', 'gp-privacy', 'Off outside focus sessions. It keeps only totals — never what you look at.'));
@@ -709,18 +723,16 @@ const Guard = (() => {
       drift.addEventListener('click', () => { closePopover(); Settings.open('guard'); });
       el.appendChild(drift);
 
-      const blk = h('div', 'gp-row is-unavailable');
+      const blk = h('div', 'gp-row');
       const bt = h('span', 'gp-row-text');
       bt.appendChild(h('span', 'gp-row-title', 'Block sites during focus'));
-      bt.appendChild(h('span', 'gp-row-sub', 'Coming soon'));
+      bt.appendChild(h('span', 'gp-row-sub', blockHint()));
+      if (s.blockEnabled && !blocker.present) bt.appendChild(getBlockerLink('gp-link'));
       const edit = h('button', 'gp-link', countLabel(webItems(s.guardList).length, 'site', 'sites') + ' · Edit list…');
       edit.type = 'button';
       edit.addEventListener('click', () => { closePopover(); openListSheet(chipEl); });
       bt.appendChild(edit);
-      const sw = switchInput(false, 'Block sites during focus', () => {});
-      sw.input.disabled = true;
-      sw.el.title = 'Coming soon';
-      blk.append(bt, sw.el);
+      blk.append(bt, switchInput(s.blockEnabled, 'Block sites during focus', setBlocking).el);
       el.appendChild(blk);
 
       const ratio = liveRatio();
@@ -793,7 +805,7 @@ const Guard = (() => {
     heroIcon.appendChild(svg('0 0 24 24', CHIP_ICONS.on));
     const heroText = h('div', 'pref-text');
     heroText.append(h('span', 'guard-hero-title', 'Focus Guard'),
-      h('span', 'pref-hint', 'While a focus session runs, it gently checks in if you stop using this page and can pause the timer. Site blocking is coming soon. Off the rest of the time.'));
+      h('span', 'pref-hint', 'While a focus session runs, it gently checks in if you stop using this page and can pause the timer. It can also block distracting sites. Off the rest of the time.'));
     hero.append(heroIcon, heroText, heroSw.el);
     card.appendChild(hero);
     syncs.push(() => { heroSw.input.checked = !!settings().guardEnabled; });
@@ -816,11 +828,11 @@ const Guard = (() => {
     inner.appendChild(prefRow("Pause the timer if I'm away", "Away minutes won't count toward the session.", apSw.el).row);
     syncs.push(() => { apSw.input.checked = !!settings().guardAutoPause; });
 
-    const blkSw = switchInput(false, 'Block listed sites during focus', () => {});
-    blkSw.input.disabled = true;
-    blkSw.el.title = 'Coming soon';
-    const r4 = prefRow('Block listed sites during focus', 'Coming soon', blkSw.el);
+    const blkSw = switchInput(s0.blockEnabled, 'Block listed sites during focus', setBlocking);
+    blkSw.input.id = 'gs-block';
+    const r4 = prefRow('Block listed sites during focus', '', blkSw.el);
     inner.appendChild(r4.row);
+    syncs.push(() => { blkSw.input.checked = !!settings().blockEnabled; r4.hint.textContent = blockHint(); });
 
     const listBtn = h('button', 'pref-row guard-link-row');
     listBtn.type = 'button';
@@ -838,8 +850,13 @@ const Guard = (() => {
       listCount.textContent = n ? countLabel(n, 'site or link', 'sites and links') : 'Add the sites that pull you away';
     });
 
-    const extRow = prefRow('Browser blocker', blockerStatusText(), null);
+    const extLink = getBlockerLink('btn btn-glass btn-sm guard-get');
+    const extRow = prefRow('Browser extension', '', extLink);
     inner.appendChild(extRow.row);
+    syncs.push(() => {
+      extLink.hidden = blocker.present;
+      extRow.hint.textContent = blocker.present ? 'Added to this browser' : 'Blocking needs the free Pure Focus Blocker. It works in Chrome and Edge on a computer, with Firefox and Safari coming next';
+    });
 
     card.appendChild(collapse);
 
@@ -864,23 +881,23 @@ const Guard = (() => {
     refs.moreBody = mb;
 
     const stepper = h('div', 'guard-stepper');
-    const minus = h('button', 'icon-btn small', '−');
-    minus.type = 'button';
-    minus.disabled = true;
-    minus.setAttribute('aria-label', 'Fewer passes (coming soon)');
+    const stepBtn = (text, label, by) => {
+      const b = h('button', 'icon-btn small', text);
+      b.type = 'button';
+      b.setAttribute('aria-label', label);
+      b.addEventListener('click', () => Store.setSetting('blockPasses', Math.max(0, Math.min(5, settings().blockPasses + by))));
+      return b;
+    };
+    const minus = stepBtn('−', 'Fewer passes', -1);
     const out = h('output', 'guard-stepper-value');
-    const plus = h('button', 'icon-btn small', '+');
-    plus.type = 'button';
-    plus.disabled = true;
-    plus.setAttribute('aria-label', 'More passes (coming soon)');
+    const plus = stepBtn('+', 'More passes', 1);
     stepper.append(minus, out, plus);
-    mb.appendChild(prefRow('Passes per session', 'Coming soon', stepper).row);
-    syncs.push(() => { out.textContent = String(settings().blockPasses); });
+    mb.appendChild(prefRow('Passes per session', 'Each one opens a blocked site for 5 minutes', stepper).row);
+    syncs.push(() => { const n = settings().blockPasses; out.textContent = String(n); minus.disabled = n <= 0; plus.disabled = n >= 5; });
 
-    const brkSw = switchInput(false, 'Also during breaks', () => {});
-    brkSw.input.disabled = true;
-    brkSw.el.title = 'Coming soon';
-    mb.appendChild(prefRow('Also block during breaks', 'Coming soon', brkSw.el).row);
+    const brkSw = switchInput(s0.blockDuringBreaks, 'Also block during breaks', (on) => Store.setSetting('blockDuringBreaks', on));
+    mb.appendChild(prefRow('Also block during breaks', 'Keeps your list closed while the break timer runs', brkSw.el).row);
+    syncs.push(() => { brkSw.input.checked = !!settings().blockDuringBreaks; });
 
     const segAsk = segmented('Ask what helped after a session', [['every', 'Every'], ['daily', 'Daily'], ['off', 'Off']],
       () => settings().factorsPrompt, (v) => Store.setSetting('factorsPrompt', v));
@@ -889,10 +906,6 @@ const Guard = (() => {
     mb.appendChild(askRow.row);
     syncs.push(segAsk.sync);
 
-    const how = h('details', 'guard-how');
-    how.appendChild(h('summary', null, 'Site blocking'));
-    how.appendChild(h('p', 'guard-sheet-note', 'Coming soon. Focus Guard check-ins work today; blocking sites is not available yet.'));
-    mb.appendChild(how);
     more.appendChild(mb);
     card.appendChild(more);
 
@@ -991,7 +1004,7 @@ const Guard = (() => {
   function openListSheet(opener) {
     const sh = openSheetShell('Distraction list', opener, 'guard-list-sheet');
     const body = sh.body;
-    body.appendChild(h('p', 'guard-sheet-lede', 'Sites and links that pull you away. Pure Focus notices them during focus. Site blocking is coming soon.'));
+    body.appendChild(h('p', 'guard-sheet-lede', 'Sites and links that pull you away. Turn on blocking in Focus Guard and they stay closed while your timer runs.'));
 
     const form = h('form', 'guard-add');
     form.setAttribute('novalidate', '');
@@ -1073,10 +1086,10 @@ const Guard = (() => {
         ic.appendChild(svg('0 0 16 16', it.kind === 'url' ? LINK : GLOBE));
         const text = h('span', 'guard-item-text');
         text.append(h('span', 'guard-item-name', it.name || it.value), h('span', 'guard-item-kind', it.kind === 'url' ? 'Link' : 'Website'));
-        const sw = switchInput(false, 'Block ' + (it.name || it.value), () => {});
-        sw.input.disabled = true;
+        const sw = switchInput(it.block !== false, 'Block ' + (it.name || it.value),
+          (on) => updateItems((list) => { const y = list.find((z) => z.id === it.id); if (y) y.block = !!on; }));
         sw.el.classList.add('guard-item-block');
-        sw.el.title = 'Coming soon';
+        sw.el.title = 'Block this site during focus';
         const rm = h('button', 'icon-btn small guard-item-remove');
         rm.type = 'button';
         rm.setAttribute('aria-label', 'Remove ' + (it.name || it.value));
@@ -1087,7 +1100,8 @@ const Guard = (() => {
         listEl.appendChild(li);
       }
       if (items.length) {
-        const cap = h('li', 'guard-items-cap', 'Site blocking is coming soon — for now these are just reminders.');
+        const cap = h('li', 'guard-items-cap', blockHint() + '. ');
+        if (settings().blockEnabled && !blocker.present) cap.appendChild(getBlockerLink('link-btn'));
         listEl.appendChild(cap);
       }
       sugWrap.textContent = '';
@@ -1110,9 +1124,6 @@ const Guard = (() => {
     render();
     setTimeout(() => { try { input.focus({ preventScroll: true }); } catch (_) {} }, 0);
   }
-
-  /* The old browser-extension setup guide is intentionally removed while site
-     blocking is coming soon. There is nothing for the user to install. */
 
   // ═════════════════════════  focus-factor check-in (v2-guard §6.6)  ═════════════════════════
 
@@ -1441,31 +1452,31 @@ const Guard = (() => {
      Only our own window/origin is trusted; the app never sends anything but the list and the clock. */
   const BEAT_MS = 60000;
   let beat = null;
+  let sentEnd = 0;             // the timer end the extension was last told about
   let extRunStats = null;      // {runID, hits, escapes} from the extension's 'state' messages
   function postExt(msg) {
     try { window.postMessage(Object.assign({ pf: 'app', v: 1 }, msg), location.origin); } catch (_) {}
   }
   function blockingWanted() {
-    // Site blocking is coming soon; never activate the extension bridge yet.
-    return false;
-    // const s = settings(), st = env.timer();
-    // return !!(s.guardEnabled && s.blockEnabled && st.mode === 'focus' && st.running);
+    const s = settings(), st = env.timer();
+    return !!(s.guardEnabled && s.blockEnabled && st.running && (st.mode === 'focus' || s.blockDuringBreaks));
   }
   function themeColors() {
     const cs = getComputedStyle(document.documentElement);
     const v = (n, d) => (cs.getPropertyValue(n) || '').trim() || d;
     return { accent: v('--accent', '#FF6B35'), focus: v('--focus-tint', '#E8482B') };
   }
+  function blockList() { return blockedItems().slice(0, 500).map((it) => ({ kind: it.kind, value: String(it.value).slice(0, 253) })); }
   function sendFocus() {
     if (!blocker.present || !blockingWanted()) return;
     const st = Timer.state();
-    const list = blockedItems().slice(0, 500).map((it) => ({ kind: it.kind, value: String(it.value).slice(0, 253) }));
-    postExt({ type: 'focus', runID: st.runID || null, endsAt: new Date(Date.now() + Math.max(0, st.remaining || 0) * 1000).toISOString(),
-      list, passes: settings().blockPasses, theme: themeColors() });
+    sentEnd = st.endAt || 0;
+    postExt({ type: 'focus', phase: st.mode === 'focus' ? 'focus' : 'break', runID: st.runID || null, endsAt: new Date(Date.now() + Math.max(0, st.remaining || 0) * 1000).toISOString(),
+      list: blockList(), passes: settings().blockPasses, theme: themeColors() });
   }
   function sendStop() {
     if (!blocker.present) return;
-    postExt({ type: 'stop', runID: (Timer.state() || {}).runID || null });
+    postExt({ type: 'stop', runID: (Timer.state() || {}).runID || null, list: blockList() });   // the list is for its popup
   }
   function sendBlockerState() {
     if (!blocker.present) return;
@@ -1491,11 +1502,13 @@ const Guard = (() => {
       blocker.present = true;
       blocker.version = typeof d.version === 'string' ? d.version.slice(0, 20) : blocker.version;
       if (blocker.state === 'absent') blocker.state = 'idle';
-      if (!was) { renderChip(); if (section) safe(section.sync, 'section sync'); sendBlockerState(); }
+      if (!was) { if (section) safe(section.sync, 'section sync'); if (pop) renderPopover(); if (sheet && sheet.render) sheet.render(); }
+      sendBlockerState();
     } else if (d.type === 'state') {
       blocker.state = d.active ? 'active' : 'idle';
       if (typeof d.runID === 'string') extRunStats = { runID: d.runID, hits: Number(d.hits) || 0, escapes: Number(d.escapes) || 0 };
       mergeExtStats();
+      renderChip();
       if (pop) renderPopover();
     } else if (d.type === 'front') {
       const key = typeof d.key === 'string' && /^(domain|url):[\x21-\x7e]{1,260}$/.test(d.key) ? d.key : null;
@@ -1523,6 +1536,9 @@ const Guard = (() => {
       Timer.on(type, (p) => safe(() => onTimer({ ...(p || {}), type }), type));
     }
     Timer.on('rated', (p) => onRated(p));
+    Timer.on('tick', () => {                // a minute added mid-run moves the end
+      if (beat && Math.abs((Timer.state().endAt || 0) - sentEnd) > 2000) safe(sendFocus, 'new end');
+    });
     // a break starting on its own (Start breaks automatically) must not sweep the chips away
     Timer.on('start', (p) => { if (!p || p.mode === 'focus') closeCheckIn(); });
     Timer.addSessionExtra((ctx) => {
