@@ -11,7 +11,7 @@
    visible and focused), Page Visibility + window blur ("away": the student may be
    writing in Google Docs or scrolling, and the page can't tell, so it asks when they
    come back and again when the session ends; settings.guardAway can skip the question)
-   and — P1 — the Idle
+   and — only if the student turns it on (guardIdleAPI) and the browser agrees — the Idle
    Detection API and the "Pure Focus Blocker" extension.
 
    Public API (v2-guard §8.2; SPEC-V2 §4.8):
@@ -62,7 +62,7 @@ const Guard = (() => {
   let awaySince = null;        // env.now() when the current away episode began
   let awayCounted = false;     // the episode already counted as a switch (≥ 5 s)
   let extFront = { key: null, name: null };   // the extension's "front" message (P1)
-  let sysIdleSince = null;     // Idle Detection API (P1)
+  let sysIdleSince = null;     // Idle Detection API: env.now() of the last input anywhere, while idle
   let screenLocked = false;
 
   // ── UI state ──
@@ -99,7 +99,7 @@ const Guard = (() => {
     if (s.guardIdle) {
       if (idleAPIActive()) idleSec = sysIdleSince != null && at >= sysIdleSince ? (at - sysIdleSince) / 1000 : 0;
       else if (!away) idleSec = Math.max(0, (at - lastInputAt) / 1000);
-      else if (s.guardAway === 'drift' && awaySince != null) idleSec = Math.max(0, (at - awaySince) / 1000);
+      if (away && s.guardAway === 'drift' && awaySince != null) idleSec = Math.max(idleSec || 0, (at - awaySince) / 1000);
     }
     let switched = false;
     if (away && awaySince != null && !awayCounted && at - awaySince >= IC().C.SWITCH_MIN_SEC * 1000) {
@@ -259,6 +259,8 @@ const Guard = (() => {
     } else if (sampling) {
       stopSampling();
     }
+    if (sampling && settings().guardIdleAPI) sysIdle.start();
+    else if (sysIdle.ctl) { safe(tick, 'flush'); sysIdle.stop(); }
     renderChip();
     sendBlockerState();
   }
@@ -436,7 +438,7 @@ const Guard = (() => {
       const b = nudge.el.querySelector('.nudge-body');
       if (b) b.textContent = gapText();
       nudge.kind = 'return';
-      armNudgeHide();
+      if (!env.hidden()) armNudgeHide();
       return;
     }
     mountNudge({ kind: 'return', title: 'Welcome back', el: buildNudge('return', 'Welcome back', gapText(), gapButtons()) });
@@ -929,6 +931,24 @@ const Guard = (() => {
       noteSw.input.checked = canNotify && !!settings().guardNotify && Notification.permission === 'granted';
       noteSw.input.disabled = !canNotify || denied;
       rNote.hint.textContent = !canNotify ? 'This browser can’t show them' : denied ? 'Your browser is blocking notifications for this site' : 'So you see them while you’re in another tab or app';
+    });
+
+    const pcSw = switchInput(false, 'Notice when I leave my computer', (on) => {
+      if (!on || !sysIdle.supported()) { Store.setSetting('guardIdleAPI', false); return; }
+      Promise.resolve(IdleDetector.requestPermission()).catch(() => 'denied').then((p) => {
+        sysIdle.permission = p;
+        Store.setSetting('guardIdleAPI', p === 'granted');
+      });
+    });
+    const rPc = prefRow('Notice when I leave my computer', '', pcSw.el);
+    rPc.row.id = 'gs-computer';
+    inner.appendChild(rPc.row);
+    syncs.push(() => {
+      const ok = sysIdle.supported(), denied = ok && sysIdle.permission === 'denied';
+      pcSw.input.checked = ok && !!settings().guardIdleAPI && sysIdle.permission === 'granted';
+      pcSw.input.disabled = !ok || denied;
+      rPc.hint.textContent = !ok ? 'Works in Chrome and Edge on a computer' : denied ? 'Your browser is blocking this for this site'
+        : 'Sees only if your keyboard and mouse are in use and if your screen is locked, never what you type or open. Your browser asks you first';
     });
 
     const apSw = switchInput(s0.guardAutoPause, "Pause the timer if I go quiet", (on) => Store.setSetting('guardAutoPause', on));
@@ -1631,7 +1651,55 @@ const Guard = (() => {
 
   // ═════════════════════════  Idle Detection API (P1)  ═════════════════════════
 
-  const sysIdle = { active: false, start() {}, stop() {} };
+  /* Opt-in, Chrome and Edge only. The browser says just two things: whether the keyboard and mouse have been
+     used in the last minute anywhere on the computer, and whether the screen is locked. Runs only while sampling. */
+  const IDLE_MS = 60000;                     // the shortest wait the browser allows
+  const sysIdle = {
+    active: false,
+    ctl: null,
+    permission: 'prompt',                    // 'granted' | 'denied' | 'prompt'
+    supported: () => typeof IdleDetector !== 'undefined',
+    async check() {
+      if (!this.supported()) return;
+      try {
+        const p = await navigator.permissions.query({ name: 'idle-detection' });
+        const read = () => { this.permission = p.state; if (section) safe(section.sync, 'section sync'); };
+        p.onchange = read;
+        read();
+      } catch (_) {}
+    },
+    async start() {
+      if (this.ctl || !this.supported() || !settings().guardIdleAPI) return;
+      const ctl = this.ctl = new AbortController();
+      try {
+        const det = new IdleDetector();
+        const read = () => {
+          if (this.ctl !== ctl) return;
+          safe(tick, 'flush');               // the time so far belongs to the previous state
+          const idle = det.userState === 'idle';
+          if (idle && sysIdleSince == null) sysIdleSince = env.now() - IDLE_MS;
+          if (!idle) sysIdleSince = null;
+          screenLocked = det.screenState === 'locked';
+        };
+        det.addEventListener('change', read);
+        await det.start({ threshold: IDLE_MS, signal: ctl.signal });
+        if (this.ctl !== ctl) return;
+        read();
+        this.active = true;
+        if (acc && !acc.signals.includes('idleAPI')) acc.signals.push('idleAPI');
+      } catch (_) {                          // not allowed on this device: the page's own signals carry on
+        if (this.ctl === ctl) this.stop();
+      }
+    },
+    stop() {
+      if (this.ctl) this.ctl.abort();
+      this.ctl = null;
+      this.active = false;
+      sysIdleSince = null;
+      screenLocked = false;
+      lastInputAt = env.now();               // the page's own idle clock starts again from here
+    },
+  };
 
   // ═════════════════════════  init  ═════════════════════════
 
@@ -1670,6 +1738,7 @@ const Guard = (() => {
     if (typeof Settings !== 'undefined' && Settings.registerSection) {
       Settings.registerSection({ id: 'guard', title: 'Focus Guard', order: 5, render: (el) => safe(() => renderSection(el), 'section') });
     }
+    safe(() => { sysIdle.check(); }, 'idle permission');
     safe(initBridge, 'extension bridge');
     renderChip();
     setTimeout(() => safe(maybeOfferCoach, 'coach mark'), 4000);
