@@ -106,9 +106,12 @@ const Guard = (() => {
       switched = true;
       awayCounted = true;
     }
-    const distractKey = blocker.present && extFront.key ? extFront.key : null;
+    const listed = blocker.present && extFront.key ? extFront.key : null;
+    const pass = listed ? extPasses[extFront.name.split('/')[0]] : null;
+    const task = !!(pass && pass.task && pass.until > at);     // on a pass they said was necessary for the task
+    const distractKey = task ? null : listed;
     return { t, dt: 1, remaining, idleSec, locked: idleAPIActive() && screenLocked, distractKey,
-      distractName: distractKey ? extFront.name : null, away, switched };
+      distractName: distractKey ? extFront.name : null, task, away, switched };
   }
 
   /* Classifies the time since the last tick. Throttled hidden tabs tick late, so a
@@ -809,7 +812,7 @@ const Guard = (() => {
 
       const blk = h('div', 'gp-row');
       const bt = h('span', 'gp-row-text');
-      bt.appendChild(h('span', 'gp-row-title', 'Block sites during focus'));
+      bt.appendChild(withBeta(h('span', 'gp-row-title', 'Block sites during focus')));
       bt.appendChild(h('span', 'gp-row-sub', blockHint()));
       if (s.blockEnabled && !blocker.present) bt.appendChild(getBlockerLink('gp-link'));
       const edit = h('button', 'gp-link', countLabel(webItems(s.guardList).length, 'site', 'sites') + ' · Edit list…');
@@ -840,6 +843,8 @@ const Guard = (() => {
 
   let section = null;          // {el, refs, sync}
 
+  /* Site blocking is in beta; the badge follows its name. */
+  function withBeta(el) { el.append(' ', h('span', 'guard-beta', 'BETA')); return el; }
   function prefRow(title, hint, control, cls) {
     const row = h('div', 'pref-row guard-pref' + (cls ? ' ' + cls : ''));
     const text = h('div', 'pref-text');
@@ -956,6 +961,7 @@ const Guard = (() => {
     const blkSw = switchInput(s0.blockEnabled, 'Block listed sites during focus', setBlocking);
     blkSw.input.id = 'gs-block';
     const r4 = prefRow('Block listed sites during focus', '', blkSw.el);
+    withBeta(r4.title);
     inner.appendChild(r4.row);
     syncs.push(() => { blkSw.input.checked = !!settings().blockEnabled; r4.hint.textContent = blockHint(); });
 
@@ -979,8 +985,8 @@ const Guard = (() => {
     const extRow = prefRow('Browser extension', '', extLink);
     inner.appendChild(extRow.row);
     syncs.push(() => {
-      extLink.hidden = blocker.present;
-      extRow.hint.textContent = blocker.present ? 'Added to this browser' : 'Blocking needs the free Pure Focus Blocker, for Chrome, Edge and Safari on a computer';
+      extLink.hidden = blocker.present && !blockerOld();
+      extRow.hint.textContent = blockerOld() ? 'There is a newer version. It asks why you use a pass' : blocker.present ? 'Added to this browser' : 'Blocking needs the free Pure Focus Blocker, for Chrome, Edge and Safari on a computer';
     });
 
     card.appendChild(collapse);
@@ -1010,15 +1016,26 @@ const Guard = (() => {
       const b = h('button', 'icon-btn small', text);
       b.type = 'button';
       b.setAttribute('aria-label', label);
-      b.addEventListener('click', () => Store.setSetting('blockPasses', Math.max(0, Math.min(5, settings().blockPasses + by))));
+      b.addEventListener('click', () => {
+        const n = passes() + by;
+        if (n <= maxPasses()) { Store.setSetting('blockPasses', Math.max(0, n)); return; }
+        if (typeof Demo !== 'undefined' && Demo.on()) Demo.ask('pro');
+        else if (typeof PremiumGate !== 'undefined') PremiumGate.openPro();
+      });
       return b;
     };
     const minus = stepBtn('−', 'Fewer passes', -1);
     const out = h('output', 'guard-stepper-value');
     const plus = stepBtn('+', 'More passes', 1);
     stepper.append(minus, out, plus);
-    mb.appendChild(prefRow('Passes per session', 'Each one opens a blocked site for 5 minutes', stepper).row);
-    syncs.push(() => { const n = settings().blockPasses; out.textContent = String(n); minus.disabled = n <= 0; plus.disabled = n >= 5; });
+    const passRow = prefRow('Passes per session', '', stepper);
+    mb.appendChild(passRow.row);
+    syncs.push(() => {
+      const n = passes(), free = maxPasses() === FREE_PASSES;
+      out.textContent = String(n); minus.disabled = n <= 0; plus.disabled = n >= MAX_PASSES;
+      plus.setAttribute('aria-label', free && n >= FREE_PASSES ? 'More passes with Focus Pro' : 'More passes');
+      passRow.hint.textContent = 'Each one opens a blocked site for 5 minutes.' + (free ? ' Focus Pro can have up to 5.' : '');
+    });
 
     const brkSw = switchInput(s0.blockDuringBreaks, 'Also block during breaks', (on) => Store.setSetting('blockDuringBreaks', on));
     mb.appendChild(prefRow('Also block during breaks', 'Keeps your list closed while the break timer runs', brkSw.el).row);
@@ -1272,8 +1289,17 @@ const Guard = (() => {
     const ua = navigator.userAgent;
     return /firefox/i.test(ua) ? 'firefox' : /safari/i.test(ua) && !/chrom|edg|android/i.test(ua) ? 'safari' : 'chrome';
   }
+  /* Added by hand, the blocker doesn't update itself. Keep in step with extension/pure-focus-blocker/manifest.json. */
+  const BLOCKER_VERSION = '1.0.2';
+  function blockerOld() {
+    if (!blocker.present || !blocker.version) return false;
+    const a = blocker.version.split('.').map(Number), b = BLOCKER_VERSION.split('.').map(Number);
+    for (let i = 0; i < 3; i++) if ((a[i] || 0) !== b[i]) return (a[i] || 0) < b[i];
+    return false;
+  }
   function openBlockerSheet(opener) {
     const sh = openSheetShell('Get the website blocker', opener, 'guard-get-sheet');
+    withBeta(sh.el.querySelector('h2'));
     let which = thisBrowser();
     const state = h('p', 'guard-connected');
     state.setAttribute('role', 'status');
@@ -1295,7 +1321,7 @@ const Guard = (() => {
       }
       body.appendChild(h('p', 'guard-sheet-note', s.note));
     }
-    sh.render = () => { state.hidden = !blocker.present; state.textContent = blocker.present ? 'The blocker is connected in this browser.' : ''; };
+    sh.render = () => { state.hidden = !blocker.present; state.textContent = !blocker.present ? '' : blockerOld() ? 'You have an older version. Remove it from your extensions, then add this one.' : 'The blocker is connected in this browser.'; };
     sh.render();
     fill();
   }
@@ -1628,7 +1654,8 @@ const Guard = (() => {
   const BEAT_MS = 60000;
   let beat = null;
   let sentEnd = 0;             // the timer end the extension was last told about
-  let extRunStats = null;      // {runID, hits, escapes} from the extension's 'state' messages
+  let extPasses = {};          // running passes: {domain: {until, task}}
+  let extRunStats = null;      // {runID, hits, escapes, task, drift} from the extension's 'state' messages
   function postExt(msg) {
     try { window.postMessage(Object.assign({ pf: 'app', v: 1 }, msg), location.origin); } catch (_) {}
   }
@@ -1642,12 +1669,16 @@ const Guard = (() => {
     return { accent: v('--accent', '#FF6B35'), focus: v('--focus-tint', '#E8482B') };
   }
   function blockList() { return blockedItems().slice(0, 500).map((it) => ({ kind: it.kind, value: String(it.value).slice(0, 253) })); }
+  /* Everyone gets 1 pass per session; Focus Pro can set up to 5. A higher saved number comes back with Pro. */
+  const FREE_PASSES = 1, MAX_PASSES = 5;
+  const maxPasses = () => (typeof Plan !== 'undefined' && Plan.isPremium ? MAX_PASSES : FREE_PASSES);
+  const passes = () => Math.min(settings().blockPasses, maxPasses());
   function sendFocus() {
     if (!blocker.present || !blockingWanted()) return;
     const st = Timer.state();
     sentEnd = st.endAt || 0;
     postExt({ type: 'focus', phase: st.mode === 'focus' ? 'focus' : 'break', runID: st.runID || null, endsAt: new Date(Date.now() + Math.max(0, st.remaining || 0) * 1000).toISOString(),
-      list: blockList(), passes: settings().blockPasses, theme: themeColors(), on: true });
+      list: blockList(), passes: passes(), theme: themeColors(), on: true });
   }
   function sendStop() {
     if (!blocker.present) return;
@@ -1667,6 +1698,8 @@ const Guard = (() => {
     if (!acc || !extRunStats || !accRunID || extRunStats.runID !== accRunID) return;
     acc.blockedHits = Math.max(acc.blockedHits || 0, extRunStats.hits || 0);
     acc.escapes = Math.max(acc.escapes || 0, extRunStats.escapes || 0);
+    acc.taskPasses = Math.max(acc.taskPasses || 0, extRunStats.task);
+    acc.driftPasses = Math.max(acc.driftPasses || 0, extRunStats.drift);
   }
   function turnOnBlocking() {
     if (!settings().guardEnabled) setEnabled(true);
@@ -1695,7 +1728,13 @@ const Guard = (() => {
       sendBlockerState();
     } else if (d.type === 'state') {
       blocker.state = d.active ? 'active' : 'idle';
-      if (typeof d.runID === 'string') extRunStats = { runID: d.runID, hits: Number(d.hits) || 0, escapes: Number(d.escapes) || 0 };
+      if (typeof d.runID === 'string') extRunStats = { runID: d.runID, hits: Number(d.hits) || 0, escapes: Number(d.escapes) || 0,
+        task: Number(d.taskPasses) || 0, drift: Number(d.driftPasses) || 0 };
+      safe(tick, 'flush');                     // the time so far belongs to the site's previous state
+      extPasses = {};
+      for (const [k, p] of Object.entries(d.passes && typeof d.passes === 'object' ? d.passes : {}).slice(0, 50)) {
+        if (p && Number(p.until) > 0) extPasses[k] = { until: Number(p.until), task: p.task === true };
+      }
       mergeExtStats();
       renderChip();
       if (pop) renderPopover();
@@ -1705,6 +1744,7 @@ const Guard = (() => {
       openListSheet(null);
     } else if (d.type === 'front') {
       const key = typeof d.key === 'string' && /^(domain|url):[\x21-\x7e]{1,260}$/.test(d.key) ? d.key : null;
+      safe(tick, 'flush');
       extFront = { key, name: key ? key.replace(/^(domain|url):/, '') : null };
     }
   }
@@ -1712,6 +1752,7 @@ const Guard = (() => {
     const mark = document.documentElement.dataset.pfBlocker;
     if (mark) { blocker.present = true; blocker.version = String(mark).slice(0, 20); blocker.state = 'idle'; }
     window.addEventListener('message', (e) => safe(() => onExtMessage(e), 'extension message'));
+    if (typeof Plan !== 'undefined' && Plan.onChange) Plan.onChange(() => { if (section) safe(section.sync, 'section sync'); safe(sendBlockerState, 'plan change'); });
     postExt({ type: 'hello' });
   }
 

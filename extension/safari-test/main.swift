@@ -107,6 +107,18 @@ func until(_ s: Double = 8, _ f: () async -> Bool) async -> Bool {
     let free = host.open("https://example.com/"); await pause(3)
     ok("unlisted opens" + when, free.web.title == "Example Domain", free.at)
   }
+  // the one free pass, used as necessary for the task: the site opens and its time stays in the zone
+  let p = host.open("https://www.youtube.com/"); await pause(4)
+  print("passes:", await js(p.web, "return document.getElementById('passCap').textContent"))
+  let drift = "const s = Guard.snapshot(); return s ? [s.taskSec, s.distractSec, s.taskPasses, s.driftPasses].join(' ') : 'none'"
+  _ = await js(p.web, "document.getElementById('holdTask').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true }))")
+  ok("pass opens the site", await until(10) { p.web.url?.host?.hasSuffix("youtube.com") == true }, p.at)
+  await pause(2); let d1 = await js(app.web, drift).split(separator: " ").map { Int($0) ?? -1 }
+  await pause(5); let d2 = await js(app.web, drift).split(separator: " ").map { Int($0) ?? -1 }
+  print("   task, distracted, task passes, distracted passes:", d1, d2)
+  ok("necessary pass stays in the zone", d1.count == 4 && d2.count == 4 && d2[0] > d1[0] && d2[1] == d1[1] && d2[2] == 1 && d2[3] == 0)
+  let q = host.open("https://example.org/"); await pause(4)
+  ok("no second pass on the free plan", await js(q.web, "return String(getComputedStyle(document.getElementById('passWrap')).display === 'none' && !document.getElementById('noPass').hidden)") == "true", q.at)
   host.select(app)
   _ = await js(app.web, "Timer.pause()"); await pause(2)
   let after = host.open("https://example.org/"); await pause(3)

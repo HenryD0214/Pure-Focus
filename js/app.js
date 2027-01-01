@@ -374,6 +374,9 @@ const App = (() => {
     try { Store.migrate('2026-10-29-session-accuracy', () => Store.repairSessionData()); } catch (err) { console.error(err); }
     try { Store.migrate('2026-11-28-factors-every-session', () => Store.setSetting('factorsPrompt', 'every')); } catch (err) { console.error(err); }
 
+    // Passes used to start at 3; now everyone starts at 1.
+    try { Store.migrate('2027-01-01-one-pass', () => { if (Store.settings().blockPasses === 3) Store.setSetting('blockPasses', 1); }); } catch (err) { console.error(err); }
+
     document.querySelectorAll('.tab').forEach((tab) => {
       tab.addEventListener('click', () => {
         if (!tab.dataset.view) return;   // e.g. the Focus Pro button opens a popup, not a view

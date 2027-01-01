@@ -133,7 +133,7 @@ try{var mq=window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)')
     <div class="container g-head-grid">
       <div>
         <p class="crumbs"><a href="https://purefocus.me/">Home</a> / <a href="/#guides">Guides</a> / Website blocker</p>
-        <h1>Block distracting sites while you focus</h1>
+        <h1>Block distracting sites while you focus <span class="beta">BETA</span></h1>
         <p class="lead">Pick the sites that pull you away. When your focus timer starts, they close. When it ends, they open again.</p>
         <div class="cta-row">
           <a class="btn btn-primary btn-lg" href="#add">Add the blocker</a>
@@ -206,7 +206,9 @@ try{var mq=window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)')
 </div>
 <div class="table-wrap"><table class="guide-table is-narrow"><thead><tr><th scope="col">If you</th><th scope="col">Then</th></tr></thead><tbody>
 <tr><td>Already had the site open</td><td>The tab switches to the waiting page. Music in a background tab keeps playing until you open that tab.</td></tr>
-<tr><td>Really need the site</td><td>Press and hold for a 5 minute pass. You get three per session, and you can change that to any number from none to five.</td></tr>
+<tr><td>Really need the site</td><td>Use a pass: say whether it is necessary for your task or you are getting distracted, and hold to open the site for 5 minutes. You get 1 pass per session. With <a href="/#pricing">Focus Pro</a> you can set up to 5.</td></tr>
+<tr><td>Said it was necessary</td><td>With Focus Guard on, your time on that site during the pass stays in the zone.</td></tr>
+<tr><td>Said you were distracted</td><td>That time counts as drifted, so your time in the zone stays honest.</td></tr>
 <tr><td>Pause or finish the timer</td><td>Every site opens again. Tabs that were waiting go back to where they were when you look at them.</td></tr>
 <tr><td>Close Pure Focus</td><td>Sites stay blocked until the session was due to end.</td></tr>
 <tr><td>Take a break</td><td>Sites are open, unless you turn on <b>Also block during breaks</b>.</td></tr>
@@ -216,8 +218,8 @@ try{var mq=window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)')
 <section id="privacy" aria-labelledby="privacy-t">
 <h2 id="privacy-t">Pure Focus Blocker privacy</h2>
 <p>The blocker checks the address of each page you open against your own list. That check happens inside your browser. Addresses are not sent to us or to anyone else, and no record of the pages you visit is kept.</p>
-<p>In your browser it stores your list, your timer’s end time and colors, which Pure Focus tabs are open, which listed site is in front, the passes you have used and how many times a listed site was blocked. The counts are for the current session and are cleared after about a day.</p>
-<p>It tells the Pure Focus page in your browser when a site on your list is in front, and how many times sites were blocked in this session. Pure Focus saves those totals with your session, including which listed site took the most time, and they sync to your account. It never learns about sites that are not on your list.</p>
+<p>In your browser it stores your list, your timer’s end time and colors, which Pure Focus tabs are open, which listed site is in front, the passes you have used, whether each was necessary for your task or a distraction, and how many times a listed site was blocked. The counts are for the current session and are cleared after about a day.</p>
+<p>It tells the Pure Focus page in your browser when a site on your list is in front, and how many times sites were blocked in this session and which passes you used. Pure Focus saves those totals with your session, including which listed site took the most time, and they sync to your account. It never learns about sites that are not on your list.</p>
 <p>The blocker has no ads, no analytics and no code from other companies. Nothing it handles is sold or shared. Removing the extension deletes everything it stored.</p>
 <p>Your browser will list a few permissions when you add it. It needs to see tab addresses to compare them with your list, to block pages, and to talk to purefocus.me so it knows when your timer is running.</p>
 </section>

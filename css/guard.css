@@ -359,3 +359,9 @@ body.reduce-motion .nudge.is-leaving { animation-name: pf-fade-out; }
   .fc-chips { flex: none; width: 100%; flex-wrap: wrap; justify-content: center; overflow: visible; mask-image: none; -webkit-mask-image: none; }
   .fc-chips > :first-child, .fc-chips > :last-child { margin-left: 0; margin-right: 0; }
 }
+
+.guard-beta {
+  display: inline-block; margin-left: 4px; padding: 2px 7px; border-radius: 999px; vertical-align: middle;
+  background: color-mix(in srgb, var(--focus-tint) 14%, transparent); color: var(--tint-text, var(--focus-tint));
+  font-size: 10px; font-weight: 700; line-height: 1.4; letter-spacing: 0.06em;
+}
