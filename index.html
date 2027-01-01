@@ -57,7 +57,7 @@ try{var mq=window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)')
 <link rel="stylesheet" href="css/themes.css?v=10302145">
 <link rel="stylesheet" href="home.css?v=11291000">
 <link rel="stylesheet" href="site.css?v=01011710">
-<link rel="stylesheet" href="landing.css?v=01011710">
+<link rel="stylesheet" href="landing.css?v=01011900">
 
 <!-- Structured data -->
 <script type="application/ld+json">
@@ -181,6 +181,25 @@ try{var mq=window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)')
           <div class="scene-dots" id="scene-dots" role="group" aria-label="Hero background scene"></div>
         </div>
       </div>
+    </div>
+  </section>
+
+  <!-- FILM -->
+  <section class="l-film" id="film" aria-label="Pure Focus in 35 seconds">
+    <div class="container">
+      <div class="fm" data-film>
+        <canvas class="fm-glow" width="32" height="18" aria-hidden="true"></canvas>
+        <video class="fm-video" src="assets/film/pure-focus-small.mp4" data-wide="assets/film/pure-focus.mp4" poster="assets/film/poster.webp" width="1920" height="1080" preload="none" muted loop playsinline controls disablepictureinpicture aria-describedby="film-text"></video>
+        <div class="fm-controls">
+          <button type="button" class="fm-sound" aria-label="Sound" aria-pressed="false">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 8v4h2.8L10 15.2V4.8L6.3 8Z" fill="currentColor"/><path class="is-on" d="M12.8 7.4a3.8 3.8 0 0 1 0 5.2M15 5.2a6.8 6.8 0 0 1 0 9.6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path class="is-off" d="m13 8 4 4m0-4-4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+          </button>
+          <button type="button" class="fm-play" aria-label="Pause the film">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path class="is-play" d="M6.5 4.6v10.8a.8.8 0 0 0 1.2.7l8.6-5.4a.8.8 0 0 0 0-1.4L7.7 3.9a.8.8 0 0 0-1.2.7Z" fill="currentColor"/><path class="is-pause" d="M5.5 4.5h3v11h-3zM11.5 4.5h3v11h-3z" fill="currentColor"/></svg>
+          </button>
+        </div>
+      </div>
+      <p class="sr-only" id="film-text">A short film of Pure Focus. It learns when, where and with what music you focus best. It puts every deadline from Canvas and Google Calendar on one calendar. It closes distracting sites while your timer runs, places sounds around you, and shows where your focus goes. Some features shown are part of Focus Pro.</p>
     </div>
   </section>
 
@@ -552,6 +571,7 @@ try{var mq=window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)')
 <script src="js/config.js?v=10311900"></script>
 <script src="js/tune-art.js?v=12312400" defer></script>
 <script src="js/spatial.js?v=12312400" defer></script>
+<script src="film.js?v=01011900" defer></script>
 <script src="guard-demo.js?v=01011710" defer></script>
 <script src="mix-demo.js?v=12312400" defer></script>
 <script src="home.js?v=12311000" defer></script>
