@@ -1078,6 +1078,25 @@ html.pf-dock-on #player-pill-root { display: none !important; }
 .pf-mine-act svg { width: 16px; height: 16px; }
 .pf-mine-undo { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 10px; padding: 6px 12px; border-radius: 10px; background: rgba(127,127,127,.13); font-size: 12px; }
 
+/* Focus Pro locks: the mixer behind its card, presets, and beats waiting for the plan */
+.pf-lock-mini { display: inline-grid; place-items: center; flex: none; }
+.pf-lock-mini svg { width: 12px; height: 12px; display: block; }
+.pf-tune-tab .pf-lock-mini { margin-left: 5px; vertical-align: -1px; }
+.pf-preset { position: relative; }
+.pf-preset.is-locked { padding-right: 26px; }
+.pf-preset.is-locked strong, .pf-preset.is-locked > span:not(.pf-lock-mini) { opacity: .72; }
+.pf-preset .pf-lock-mini { position: absolute; top: 10px; right: 9px; }
+.pf-mix-locked { position: relative; flex: 1 1 auto; min-height: 320px; margin-bottom: 14px; border-radius: 13px; overflow: hidden; display: flex; flex-direction: column; }
+.pf-mix-view { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+.pf-mix-locked .pf-lock-overlay { background: color-mix(in srgb, var(--page) 58%, transparent); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); }
+.pf-mix-locked .pf-lock-inner { max-width: 360px; padding: 22px 26px; border-radius: 18px; background: color-mix(in srgb, var(--page) 88%, transparent); }
+.pf-mix-locked .pf-lock-title { font-size: 16px; }
+.pf-mix-locked .pf-lock-desc { font-size: 13px; }
+.pf-mine-pro { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px 14px; padding: 12px 14px; border-radius: 13px; background: rgba(127,127,127,.12); }
+.pf-mine-pro strong { display: block; font-size: 13px; }
+.pf-mine-pro span { font-size: 12px; color: var(--text-secondary, rgba(255,255,255,.72)); }
+.pf-mine .is-locked { opacity: .6; }
+
 /* ── the spatial mixer (js/spatial-ui.js) ───────────── */
 .is-space .pf-tune-tabs { display: none; }
 .pf-sp-top { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 14px; padding-bottom: 10px; border-bottom: 1px solid rgba(127,127,127,.12); }
@@ -1148,6 +1167,7 @@ html.pf-dock-on #player-pill-root { display: none !important; }
 
 @media (max-width: 700px) {
   .is-mixer .pf-tune-content { display: block; overflow-y: auto; }
+  .pf-mix-locked { height: 420px; }
   .pf-mix { display: block; }
   .pf-mix-pal { padding-right: 0; border-right: 0; }
   .pf-mix-main { padding-left: 0; margin-top: 6px; border-top: 1px solid rgba(127,127,127,.14); }

@@ -195,9 +195,21 @@ const Audio = (() => {
     return file ? Object.assign({}, t, { src: `${FREE_DIR}${encodePath(file)}` }) : t;
   }
 
+  // Custom beats, the spatial mixer, soundscape presets and the full library are part of Focus Pro.
+  // The plan is checked again each time the window gets focus: until that answer is in, the last one counts.
+  let planSeen = { uid: null, locked: false };
+  function needsPro() {
+    if (typeof Demo !== 'undefined' && Demo.on()) return true;
+    if (typeof Plan === 'undefined') return false;
+    let uid = null;
+    try { uid = (Cloud.user() || {}).uid || null; } catch (_) {}
+    if (!Plan.loading) planSeen = { uid, locked: !Plan.isPremium };
+    return planSeen.locked && planSeen.uid === uid;
+  }
+
   function applyPlanFilter() {
     if (!allTracks.length) { catalogue = []; return; }
-    const locked = (typeof Demo !== 'undefined' && Demo.on()) || (typeof Plan !== 'undefined' && !Plan.loading && !Plan.isPremium);
+    const locked = needsPro();
     // The demo (js/demo.js) has one of the free tracks per genre.
     const free = FREE_TRACKS.filter((id) => typeof Demo === 'undefined' || Demo.allows('track', id));
     catalogue = locked
@@ -306,10 +318,11 @@ const Audio = (() => {
      `soundPresets` setting; in a mix it belongs to the layer, like its volume, as `fx`. Neither
      changes the tune's id or title, so it stays one category in Reports. */
   function presetOn(t, id) { return (t && Array.isArray(t.presets) && t.presets.find((p) => p.id === id)) || null; }
-  function presetOf(id) { const t = tuneById(id), p = presetOn(t, (settings().soundPresets || {})[t && t.id]); return p ? p.id : ''; }
+  // Without Focus Pro a soundscape plays as Natural; the choice itself stays saved.
+  function presetOf(id) { if (needsPro()) return ''; const t = tuneById(id), p = presetOn(t, (settings().soundPresets || {})[t && t.id]); return p ? p.id : ''; }
   function setPreset(id, preset) {
     const t = tuneById(id);
-    if (!t || !t.presets) return;
+    if (!t || !t.presets || needsPro()) return;
     const all = Object.assign({}, settings().soundPresets);
     const p = presetOn(t, preset);
     all[t.id] = p ? p.id : 'natural';           // kept, so that going back to it reaches your other devices
@@ -512,7 +525,7 @@ const Audio = (() => {
 
   // ⏮ / ⏭ step through the Tune Library in the order its tabs show it.
   function tuneNeighbour(step) {
-    const all = TUNE_KINDS.flatMap((k) => tuneList.filter((t) => t.toneKind === k)).concat(customTunes());
+    const all = TUNE_KINDS.flatMap((k) => tuneList.filter((t) => t.toneKind === k)).concat(needsPro() ? [] : customTunes());
     const i = all.findIndex((t) => M.track && t.id === M.track.id);
     for (let n = 1; n <= all.length; n++) {
       const t = all[((i < 0 ? (step > 0 ? -1 : 0) : i) + step * n + all.length * 2) % all.length];
@@ -1215,14 +1228,70 @@ const Audio = (() => {
     // Generated soundscapes retired when the others became real recordings.
     'tune:scape-night-train': 'tune:scape-steady-rain', 'tune:scape-whispering-pines': 'tune:scape-forest-morning', 'tune:scape-starship-hum': 'tune:color-brown-earth',
   };
-  function source() {
+  function chosenSource() {
     const s = settings();
     const v = typeof s.selectedMusic === 'string' ? s.selectedMusic : '';
     return MOVED_SOURCES[v] || v;
   }
 
+  /* A custom beat needs Focus Pro. Without it the setting stays as it was chosen, so that the beat
+     is back with the plan, and a free sound out of that beat plays in its place. A beat that is
+     playing when the plan ends plays on until the music next stops (`grace`). */
+  let grace = '';
+  let hadPro = false;
+  let standIn = { of: '', src: '' };
+  let standInTold = false;
+  let standInAt = 0;              // when it last took over from a beat
+  const isCustomSource = (s) => lc(s).startsWith('tune:custom-');
+  function source() {
+    const v = chosenSource();
+    if (!isCustomSource(v) || !loaded || !needsPro() || lc(v) === grace) return v;
+    if (standIn.of !== v) standIn = { of: v, src: freeSourceOf(tuneById(v.slice(5))) };
+    return standIn.src;
+  }
+  function freeSourceOf(t) {
+    const layers = t ? t.layers : [];
+    const scape = layers.find((l) => l.type === 'scape');
+    if (scape) return `tune:${scape.id}`;
+    const m = layers.find((l) => l.type === 'music');
+    if (m) {
+      const song = m.roll ? null : allTracks.find((x) => x.id === m.id);
+      const src = m.genre || (m.roll ? m.id : song ? song.genre : '');
+      if (src && poolFor(src).length) return src;
+    }
+    const beat = layers.find((l) => l.beat > 0);
+    const near = beat ? tuneList.filter((x) => x.toneKind === beat.type).sort((a, b) => Math.abs(a.beatHz - beat.beat) - Math.abs(b.beatHz - beat.beat))[0] : null;
+    const pick = near || tuneList.find((x) => x.toneKind === 'color');
+    return pick ? `tune:${pick.id}` : '';
+  }
+  function tellStandIn() {
+    const v = chosenSource();
+    if (source() === v) return;
+    standInAt = Date.now();
+    if (standInTold) return;
+    standInTold = true;
+    const t = tuneById(v.slice(5));
+    try { App.toast(`“${t.name || 'Your custom beat'}” is saved and plays with Focus Pro. For now you’ll hear ${sourceInfo().title}.`); } catch (_) {}
+  }
+  // The plan arrived or changed.
+  function planChanged() {
+    if (typeof Plan !== 'undefined' && Plan.isPremium) { hadPro = true; grace = ''; }
+    else if (needsPro()) {
+      if (hadPro && M.playing && M.track && M.track.custom) grace = lc(`tune:${M.track.id}`);
+      hadPro = false;
+    }
+    if (!loaded) return;
+    applyPlanFilter();
+    const src = source();
+    if (M.track && isCustomSource(chosenSource()) && !inPool(M.track, src) && (needsPro() || !M.playing || Date.now() - standInAt < 60000)) {
+      applySourceChange(true);
+      if (M.playing) tellStandIn();
+    } else emit('music', musicPayload());
+  }
+
   function setSource(s) {
     const v = typeof s === 'string' ? s : '';
+    if (lc(v) !== grace) grace = '';
     unlock();
     try { Store.setSetting('selectedMusic', v); } catch (_) { return; }
     applySourceChange(true);
@@ -1714,6 +1783,7 @@ const Audio = (() => {
   function playCustom(spec, fadeSec) {
     const t = customTune(spec);
     if (!t) return null;
+    if (needsPro()) { askForPro(); return null; }
     P.mix = draftOf(t);
     if (M.track && M.track.id === t.id && voice && voice.mix) {     // the same sounds at other levels or places
       M.track.layers = t.layers.map((l) => Object.assign({}, l));
@@ -1810,10 +1880,16 @@ const Audio = (() => {
     startPlayback(sec);
   }
 
+  function askForPro() {
+    if (typeof Demo !== 'undefined' && Demo.on()) Demo.ask('mixer');
+    else if (typeof PremiumGate !== 'undefined') PremiumGate.openPro();
+  }
+
   function playTune(id, fadeSec) {
     const t = tuneById(id);
     if (!t) return;
-    if (typeof Demo !== 'undefined' && !Demo.allows('tune', t.id)) { Demo.ask('tunes'); return; }
+    if (typeof Demo !== 'undefined' && !Demo.allows('tune', t.id)) { Demo.ask(t.custom ? 'mixer' : 'tunes'); return; }
+    if (t.custom && needsPro()) { askForPro(); return; }
     M.tuneFade = fadeSec > 0 ? fadeSec : 0;
     setSource(`tune:${t.id}`);
     M.tuneFade = 0;
@@ -2084,6 +2160,8 @@ const Audio = (() => {
     if (!catalogue.length) { setStatus('error', 'The music library couldn’t load.'); return; }
     if (hasActivation()) { ensureGraph(); resumeCtx(); }
     M.sourceId = src;
+    if (trackId && lc(trackId).startsWith('custom-') && needsPro()) trackId = null;     // its stand-in plays
+    tellStandIn();
     const audible = M.playing && !M.deferred && !!M.track;
     if (trackId) {
       M.lastExplicit = Date.now();
@@ -2150,6 +2228,7 @@ const Audio = (() => {
   }
 
   function pauseMusic() {
+    grace = '';
     M.pendingResume = null;
     M.seeking = false; M.seekToken += 1;
     if (!M.track) { M.playing = false; stopWatch(); setStatus('idle'); emit('music', musicPayload()); return; }
@@ -2181,6 +2260,7 @@ const Audio = (() => {
   }
 
   function stopMusic() {
+    grace = '';
     accrueLog();
     M.seeking = false; M.seekToken += 1;
     const had = !!M.track;
@@ -3040,7 +3120,8 @@ const Audio = (() => {
 
   // Re-filter when the plan arrives or changes, without reloading music.json.
   if (typeof Plan !== 'undefined' && Plan.onChange) {
-    Plan.onChange(() => { if (!loaded) return; applyPlanFilter(); emit('music', musicPayload()); });
+    hadPro = !!Plan.isPremium;
+    Plan.onChange(planChanged);
   }
   if (typeof Demo !== 'undefined') Demo.onChange(() => { if (loaded) { applyPlanFilter(); emit('music', musicPayload()); } });
 
@@ -3058,7 +3139,7 @@ const Audio = (() => {
     setMusicVolume, setAmbienceVolume,
     setEnabled, isEnabled,
     // extras for the player UI
-    tunes: () => tuneList, soundscapes, presetOf, setPreset, customTune, customTunes, playTune, playCustom, setMixVolume, setMixPlace, setMixPreset, mixPlace, musicPlaceState, mixState, saveCustom, renameCustom, madeOf, removeCustom, restoreCustom,
+    tunes: () => tuneList, soundscapes, needsPro, askForPro, presetOf, setPreset, customTune, customTunes, playTune, playCustom, setMixVolume, setMixPlace, setMixPreset, mixPlace, musicPlaceState, mixState, saveCustom, renameCustom, madeOf, removeCustom, restoreCustom,
     isSavedCustom: (id) => { const r = savedRec(id); return !!r && !r.gone; }, lastMix: () => (P.mix ? customTuneById(P.mix.id) : null), isTuneKey, musicTitle,
     libraryCount: (genre) => allTracks.filter((t) => t.genre === genre).length,
     genreInfo, stationInfo, sourceInfo, clearHistory, stopPreview,

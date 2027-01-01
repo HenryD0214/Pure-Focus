@@ -32,7 +32,10 @@ const Tunes = (() => {
   function icon(name) {
     const s = svgEl('svg', { viewBox: '0 0 24 24', width: '20', height: '20', fill: 'none', stroke: 'currentColor', 'stroke-width': '1.8', 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true' });
     const add = (tag, a) => s.appendChild(svgEl(tag, a));
-    if (name === 'headphones') {
+    if (name === 'lock') {
+      add('rect', { x: '5', y: '10', width: '14', height: '10', rx: '2.6' });
+      add('path', { d: 'M8.4 10V7.6a3.6 3.6 0 0 1 7.2 0V10' });
+    } else if (name === 'headphones') {
       add('path', { d: 'M4 13.5a8 8 0 0 1 16 0' });
       add('rect', { x: '3', y: '13', width: '4', height: '7', rx: '1.5' });
       add('rect', { x: '17', y: '13', width: '4', height: '7', rx: '1.5' });
@@ -112,6 +115,15 @@ const Tunes = (() => {
     close();
   }
 
+  /* The mixers, My custom focus beats and the presets need Focus Pro (Audio.needsPro). Beats made
+     before stay in the list, to rename, delete or wait for the plan. */
+  const locked = () => Audio.needsPro();
+  const inDemo = () => typeof Demo !== 'undefined' && Demo.on();
+  function lockCard(title, desc) {
+    return PremiumGate.overlay({ title, desc, cta: inDemo() ? 'Create my free account' : 'Unlock with Focus Pro', click: () => Audio.askForPro() });
+  }
+  function lockIcon() { const s = el('span', 'pf-lock-mini'); s.append(icon('lock')); return s; }
+
   const presetName = (t) => { const p = (t.presets || []).find((x) => x.id === Audio.presetOf(t.id)); return p ? `, ${p.title}` : ''; };
 
   // ---------- UI ----------
@@ -167,6 +179,7 @@ const Tunes = (() => {
       const b = el('button', 'pf-tune-tab', { type: 'button', role: 'tab', 'aria-selected': String(c.id === category) });
       b.classList.toggle('is-active', c.id === category);
       b.append(el('span', 'pf-tune-tab-label', { text: c.label }));
+      if (c.id === 'custom' && locked()) { b.append(lockIcon()); b.setAttribute('aria-label', `${c.label}, Focus Pro`); }
       b.addEventListener('click', () => { category = c.id; place = ''; undo = null; naming = ''; leaveSpace(); renderBody(); });
       tabs.appendChild(b);
     }
@@ -197,7 +210,7 @@ const Tunes = (() => {
     content.textContent = '';
     const bar = panel.querySelector('.pf-mix-bar');
     bar.textContent = '';
-    bar.hidden = category !== 'custom' && !space;
+    bar.hidden = (category !== 'custom' && !space) || locked();
     Mixer.unmount();
     SpatialMixer.unmount();
     panel.classList.toggle('is-scapes', category === 'ambient' && !space);
@@ -217,12 +230,23 @@ const Tunes = (() => {
       return;
     }
     renderSettings(content);
-    if (category === 'custom') Mixer.mount(content, bar, { el, icon, onSaved, openSpace: (t) => openSpace(t, 'custom') });
+    if (category === 'custom' && locked()) renderLockedMixer(content, bar);
+    else if (category === 'custom') Mixer.mount(content, bar, { el, icon, onSaved, openSpace: (t) => openSpace(t, 'custom') });
     else if (category === 'mine') renderMine(content);
     else if (category === 'ambient') renderScapes(content);
     else renderCards(content, demoFirst('tune', presetsFor(category)));
     content.scrollTop = scroll;
     syncUI();
+  }
+
+  // The mixer behind its lock: there to see, not to press.
+  function renderLockedMixer(content, bar) {
+    content.textContent = '';
+    const view = el('div', 'pf-mix-view', { inert: '', 'aria-hidden': 'true' });
+    const box = el('div', 'pf-mix-locked');
+    Mixer.mount(view, bar, { el, icon, onSaved, openSpace: () => {} });
+    box.append(view, lockCard('Mix your own focus sound', 'Layer rain, music and beats, then place each one around you in 3D. The mixers are part of Focus Pro.'));
+    content.append(box);
   }
 
   function renderCards(content, items) {
@@ -284,7 +308,10 @@ const Tunes = (() => {
     for (const p of [NATURAL].concat(t.presets || [])) {
       const b = el('button', 'pf-preset', { type: 'button', 'data-preset': p.id });
       b.append(el('strong', '', { text: p.title }), el('span', '', { text: p.note }));
+      const pro = !!p.id && locked();
+      if (pro) { b.classList.add('is-locked'); b.append(lockIcon()); b.setAttribute('aria-label', `${p.title}, ${p.note}, Focus Pro`); }
       b.addEventListener('click', () => {
+        if (pro) { Audio.askForPro(); return; }
         Audio.setPreset(t.id, p.id);
         if (!isOn(t.id)) Audio.playTune(t.id);
         syncUI();
@@ -447,6 +474,16 @@ const Tunes = (() => {
       content.appendChild(note);
     }
     const mine = Audio.customTunes();
+    const pro = locked();
+    if (!mine.length && pro) {
+      const empty = el('div', 'pf-mix-empty');
+      const b = el('button', 'pf-tune-btn pf-tune-btn-primary', { type: 'button', text: inDemo() ? 'Create my free account' : 'Unlock with Focus Pro' });
+      b.addEventListener('click', () => Audio.askForPro());
+      empty.append(el('strong', '', { text: 'Your custom focus beats will live here' }),
+        el('p', '', { text: 'With Focus Pro you can mix music, soundscapes, beats and pulses into a sound of your own, and save as many as you like.' }), b);
+      content.appendChild(empty);
+      return;
+    }
     if (!mine.length) {
       const empty = el('div', 'pf-mix-empty');
       empty.append(el('strong', '', { text: 'Your custom focus beats will live here' }),
@@ -457,7 +494,15 @@ const Tunes = (() => {
       content.appendChild(empty);
       return;
     }
-    content.appendChild(el('p', 'pf-tune-custom-intro', { text: 'Each one you focus with for more than a minute has its own category in your focus reports.' }));
+    if (pro) {
+      const note = el('div', 'pf-mine-pro');
+      const words = el('div', '');
+      words.append(el('strong', '', { text: 'Your beats are safe here' }), el('span', '', { text: 'Playing and editing them is part of Focus Pro.' }));
+      const b = el('button', 'pf-tune-btn pf-tune-btn-primary', { type: 'button', text: 'Unlock with Focus Pro' });
+      b.addEventListener('click', () => Audio.askForPro());
+      note.append(words, b);
+      content.appendChild(note);
+    } else content.appendChild(el('p', 'pf-tune-custom-intro', { text: 'Each one you focus with for more than a minute has its own category in your focus reports.' }));
     const list = el('div', 'pf-tune-list pf-mine-list');
     let input = null;
     for (const t of mine) {
@@ -500,7 +545,8 @@ const Tunes = (() => {
 
       const edit = el('button', 'pf-mine-act', { type: 'button', 'aria-label': `Open ${shown} in the mixer`, title: 'Open in the mixer' });
       edit.append(icon('edit'));
-      edit.addEventListener('click', () => { endSample(); design(t); });
+      const act = (run) => () => { if (pro) Audio.askForPro(); else run(); };
+      edit.addEventListener('click', act(() => { endSample(); design(t); }));
       const del = el('button', 'pf-mine-act', { type: 'button', 'aria-label': `Delete ${shown}`, title: 'Delete' });
       del.append(icon('trash'));
       del.addEventListener('click', () => {
@@ -513,12 +559,13 @@ const Tunes = (() => {
 
       const acts = el('div', 'pf-mine-buttons');
       const hear = el('button', 'pf-tune-btn pf-mine-sample', { type: 'button', title: `Hear ${SAMPLE_SEC} seconds of it` });
-      hear.addEventListener('click', () => toggleSample(t));
+      hear.addEventListener('click', () => { if (isOn(t.id)) toggleSample(t); else act(() => toggleSample(t))(); });
       const use = el('button', 'pf-tune-btn pf-tune-btn-primary', { type: 'button', text: 'Use in focus session' });
-      use.addEventListener('click', () => useInSession(t));
+      use.addEventListener('click', act(() => useInSession(t)));
       const around = el('button', 'pf-tune-btn pf-mine-space', { type: 'button', title: 'Choose where around you each sound comes from' });
       around.append(icon('around'), document.createTextNode('Spatial mixer'));
-      around.addEventListener('click', () => openSpace(t, 'mine'));
+      around.addEventListener('click', act(() => openSpace(t, 'mine')));
+      if (pro) for (const b of isOn(t.id) ? [edit, use, around] : [edit, hear, use, around]) { b.classList.add('is-locked'); b.title = 'Part of Focus Pro'; }
       acts.append(hear, around, use);
       row.append(head, acts);
       list.appendChild(row);
@@ -622,10 +669,13 @@ const Tunes = (() => {
     parent.appendChild(panel);
 
     if (typeof Demo !== 'undefined') Demo.onChange(() => { if (panelOpen) renderBody(); });
-    let count = -1;
+    let count = -1, was = null;
     Store.on('music', () => {
       if (!panelOpen) return;
       const n = Audio.tunes().length + Audio.tracks().length;
+      const lock = locked();
+      if (was !== null && was !== lock) { was = lock; count = n; if (space && lock) leaveSpace(); renderBody(); return; }
+      was = lock;
       if (count !== n && !space) { count = n; renderBody(); } else syncUI();   // the catalogue arrived, or the plan changed
     });
   }
