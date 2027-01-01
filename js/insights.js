@@ -897,6 +897,12 @@ const Insights = (() => {
     add(fmtMin(t.driftSec / 60), t.distractSec >= 30 ? `drifted · ${fmtMin(t.distractSec / 60)} on listed sites` : 'drifted');
     if (t.uncheckedSec >= 30) add(fmtMin(t.uncheckedSec / 60), 'not checked · away, no answer');
     k.body.appendChild(stats);
+    if (t.taskPasses + t.driftPasses > 0) {
+      const parts = [];
+      if (t.taskPasses) parts.push(`${t.taskPasses} necessary for the task` + (t.taskSec >= 30 ? ` (${fmtMin(t.taskSec / 60)}, counted in the zone)` : ''));
+      if (t.driftPasses) parts.push(`${t.driftPasses} distracted`);
+      k.body.appendChild(h('p', 'ins-caption', 'Passes used on blocked sites: ' + parts.join(', ') + '.'));
+    }
     const data = c.drift.days.map((d) => ({ label: keyToDate(d.key).toLocaleDateString([], { month: 'short', day: 'numeric' }),
       value: d.focusRatio == null ? null : d.focusRatio * 100, tipLabel: 'in the zone' }));
     chartBox(k.body, (box) => Charts.line(box, { data, color: 'var(--chart-1)', min: 0, max: 100, area: true, height: 160, ticks: [0, 50, 100], tickFormat: (v) => v + '%',

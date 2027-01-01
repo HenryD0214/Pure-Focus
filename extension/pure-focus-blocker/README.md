@@ -3,7 +3,7 @@
 Blocks the sites on a person's Focus Guard distraction list while their Pure Focus timer runs.
 
 - `bridge.js` runs on purefocus.me and relays messages between the page (`js/guard.js`, "extension bridge") and the background script.
-- `sw.js` sets the blocking rules, moves open tabs to `blocked.html`, counts passes, and tells the page when a listed site is in front (`{type:'front', key}`).
+- `sw.js` sets the blocking rules, moves open tabs to `blocked.html`, counts passes and why each was used (`state` message: `passes`, `taskPasses`, `driftPasses`), and tells the page when a listed site is in front (`{type:'front', key}`).
 - `rules.js` is a copy of `js/guard-rules.js` plus an `export` line. Change both together.
 - `manifest.json` is the Chrome manifest. `scripts/build_blocker.py` derives the Firefox and Safari ones and writes the three zips to `downloads/`.
 

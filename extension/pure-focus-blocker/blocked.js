@@ -43,7 +43,9 @@
     const left = st.passesLeft || 0;
     $('passWrap').hidden = left <= 0;
     $('noPass').hidden = left > 0;
-    $('passCap').textContent = 'Press and hold. ' + left + (left === 1 ? ' pass' : ' passes') + ' left this session.';
+    $('passCap').textContent = 'Press and hold one to open it for 5 minutes. ' + left + (left === 1 ? ' pass' : ' passes') + ' left this session.';
+    $('noPass').textContent = (!st.passes ? 'Passes are turned off.' : st.passes === 1 ? 'You’ve used your pass for this session.' : 'You’ve used your passes for this session.') +
+      ' This tab opens the site again when the timer ends.';
     tick();
   }
   function tick() {
@@ -60,28 +62,30 @@
 
   // press-and-hold 1.2 s (pointer, Space or Enter); releasing early cancels
   const HOLD = 1200, RING = 2 * Math.PI * 9;
-  let holdStart = null, raf = null;
-  const fill = $('holdFill');
-  function step() {
-    if (holdStart == null) return;
-    const p = Math.min(1, (performance.now() - holdStart) / HOLD);
-    fill.style.strokeDashoffset = String(RING * (1 - p));
-    if (p >= 1) { holdStart = null; spend(); return; }
-    raf = requestAnimationFrame(step);
+  function holdButton(btn) {
+    const fill = btn.querySelector('.fill');
+    let start = null, raf = null;
+    function step() {
+      if (start == null) return;
+      const p = Math.min(1, (performance.now() - start) / HOLD);
+      fill.style.strokeDashoffset = String(RING * (1 - p));
+      if (p >= 1) { start = null; spend(); return; }
+      raf = requestAnimationFrame(step);
+    }
+    function begin(e) { if (e) e.preventDefault(); if (start != null || done) return; start = performance.now(); raf = requestAnimationFrame(step); }
+    function cancel() { start = null; cancelAnimationFrame(raf); fill.style.strokeDashoffset = String(RING); }
+    async function spend() {
+      const r = await send({ type: 'pass', why: btn.dataset.why }).catch(() => null);
+      if (r && r.ok && u) { done = true; location.replace(u); } else { cancel(); refresh(); }
+    }
+    btn.addEventListener('pointerdown', begin);
+    ['pointerup', 'pointerleave', 'pointercancel', 'blur'].forEach((t) => btn.addEventListener(t, cancel));
+    btn.addEventListener('keydown', (e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); if (!e.repeat) begin(); } });
+    btn.addEventListener('keyup', (e) => { if (e.key === ' ' || e.key === 'Enter') cancel(); });
+    btn.addEventListener('click', (e) => e.preventDefault());
+    btn.addEventListener('contextmenu', (e) => e.preventDefault());
   }
-  function begin(e) { if (e) e.preventDefault(); if (holdStart != null || done) return; holdStart = performance.now(); raf = requestAnimationFrame(step); }
-  function cancel() { holdStart = null; cancelAnimationFrame(raf); fill.style.strokeDashoffset = String(RING); }
-  async function spend() {
-    const r = await send({ type: 'pass' }).catch(() => null);
-    if (r && r.ok && u) { done = true; location.replace(u); } else { cancel(); refresh(); }
-  }
-  const hold = $('hold');
-  hold.addEventListener('pointerdown', begin);
-  ['pointerup', 'pointerleave', 'pointercancel'].forEach((t) => hold.addEventListener(t, cancel));
-  hold.addEventListener('keydown', (e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); if (!e.repeat) begin(); } });
-  hold.addEventListener('keyup', (e) => { if (e.key === ' ' || e.key === 'Enter') cancel(); });
-  hold.addEventListener('click', (e) => e.preventDefault());
-  hold.addEventListener('contextmenu', (e) => e.preventDefault());
+  document.querySelectorAll('.hold').forEach(holdButton);
 
   chrome.storage.onChanged.addListener((changes, area) => { if (area === 'local' && changes.pf) refresh(); });
   refresh();

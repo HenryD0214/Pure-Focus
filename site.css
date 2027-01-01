@@ -468,3 +468,10 @@ body.science .sum-row, body.science .uses, body.science .uses .tag, body.science
 }
 :root[data-theme="light"] .footer { background: color-mix(in srgb, var(--accent) 7%, white); }
 :root[data-theme="dark"] .footer { background: color-mix(in srgb, var(--accent) 2%, #070707); }
+
+/* Follows the name of a feature that is in beta (the site blocker). */
+.beta {
+  display: inline-block; margin-left: 8px; padding: 2px 7px; border-radius: 999px; vertical-align: middle;
+  background: color-mix(in srgb, var(--focus-tint) 14%, transparent); color: var(--tint-text, var(--focus-tint));
+  font-size: 11px; font-weight: 700; line-height: 1.4; letter-spacing: .06em;
+}
