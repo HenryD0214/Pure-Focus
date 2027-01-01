@@ -56,8 +56,8 @@ try{var mq=window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)')
 
 <link rel="stylesheet" href="css/themes.css?v=10302145">
 <link rel="stylesheet" href="home.css?v=11291000">
-<link rel="stylesheet" href="site.css?v=01010530">
-<link rel="stylesheet" href="landing.css?v=01010035">
+<link rel="stylesheet" href="site.css?v=01011700">
+<link rel="stylesheet" href="landing.css?v=01011700">
 
 <!-- Structured data -->
 <script type="application/ld+json">
@@ -257,6 +257,61 @@ try{var mq=window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)')
     </div>
   </section>
 
+  <!-- FOCUS GUARD -->
+  <section class="l-sec l-guard" id="guard" aria-labelledby="guard-title">
+    <div class="container">
+      <header class="l-head">
+        <h2 id="guard-title">It keeps you in the zone</h2>
+        <p>Turn on Focus Guard. It closes the sites that pull you away, checks in when you wander off, and shows how much of your session was real focus.</p>
+      </header>
+      <div class="gd" data-guard>
+        <div class="gd-steps" role="tablist" aria-label="What Focus Guard does" aria-orientation="vertical">
+          <button type="button" role="tab" id="gd-t1" aria-controls="gd-p1" aria-selected="true"><b>Distracting sites close <span class="beta">BETA</span></b><span>List the sites that always get you. Start the timer and they shut. When it ends, they open again.</span></button>
+          <button type="button" role="tab" id="gd-t2" aria-controls="gd-p2" aria-selected="false"><b>A nudge when you drift</b><span>Leave the page or go quiet for a few minutes, and it asks if you were working. It never scolds.</span></button>
+          <button type="button" role="tab" id="gd-t3" aria-controls="gd-p3" aria-selected="false"><b>Your real time in the zone</b><span>Your answer decides what counts, so the number is honest. Insights show it day by day.</span></button>
+        </div>
+        <div class="gd-window">
+          <div class="gd-chrome"><i></i><i></i><i></i><span class="gd-address">youtube.com</span></div>
+          <div class="gd-body">
+            <div class="gd-panel gd-block" role="tabpanel" id="gd-p1" aria-labelledby="gd-t1">
+              <div class="gd-ring"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="54"/><circle class="is-arc" cx="60" cy="60" r="54" pathLength="100"/></svg><span>18:20</span></div>
+              <h3>youtube.com can wait</h3>
+              <p>You’re in a focus session.</p>
+              <button type="button" class="gd-btn is-main gd-back">Back to focus</button>
+              <p class="gd-pass">Really need it? You get a 5 minute pass.<br>Say if it is for your task, and it still counts as focus.</p>
+            </div>
+            <div class="gd-panel gd-ask" role="tabpanel" id="gd-p2" aria-labelledby="gd-t2" hidden>
+              <div class="gd-nudge">
+                <h3>Welcome back</h3>
+                <p>You’ve been off this page for 5 min. Were you working on your task?</p>
+                <div class="gd-row"><button type="button" class="gd-btn is-main" data-answer="work">I was working</button><button type="button" class="gd-btn" data-answer="drift">I drifted</button></div>
+              </div>
+              <p class="gd-clock" aria-hidden="true">07:00</p>
+              <p class="gd-task">History essay</p>
+            </div>
+            <div class="gd-panel gd-result" role="tabpanel" id="gd-p3" aria-labelledby="gd-t3" hidden>
+              <h3>In the zone</h3>
+              <p class="gd-percent" aria-live="polite">95%</p>
+              <div class="gd-bar" aria-hidden="true"></div>
+              <ul class="gd-key">
+                <li class="is-zone">In the zone <b data-min="zone">19 min</b></li>
+                <li class="is-drift">Drifted <b data-min="drift">1 min</b></li>
+                <li class="is-unchecked gd-unchecked">Not checked <b data-min="unchecked">5 min</b></li>
+              </ul>
+              <p class="gd-why"></p>
+              <div class="gd-row gd-flip" role="group" aria-label="Were you working?"><button type="button" class="gd-btn" data-answer="work">I was working</button><button type="button" class="gd-btn" data-answer="drift">I drifted</button></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="l-mix-end">
+        <a class="btn btn-primary btn-lg" href="https://purefocus.me/app.html">Try it on your next session</a>
+        <a class="text-link" href="website-blocker.html">Add the website blocker to Chrome or Safari</a>
+      </div>
+      <p class="l-finger-pro">Nudges and website blocking are free with an account. Blocking needs our small browser extension on a computer, for Chrome, Edge or Safari. Focus Guard runs only during a focus session and keeps totals, never what you type. Insights are part of <a class="text-link" href="#pricing">Focus Pro</a>.</p>
+    </div>
+  </section>
+
   <!-- FOCUS FINGERPRINT -->
   <section class="l-sec l-insights" id="insights" aria-labelledby="insights-title">
     <div class="container">
@@ -339,8 +394,8 @@ try{var mq=window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)')
           <p>Start with 25 minutes on and 5 off. Change it to whatever suits you.</p>
         </div>
         <div class="l-tile">
-          <h3>A gentle nudge</h3>
-          <p>Drift away in the middle of a session and Focus Guard asks if you are still there.</p>
+          <h3>As strict as you like</h3>
+          <p>Choose when Focus Guard checks in and which sites it closes, or leave it off.</p>
         </div>
         <div class="l-tile">
           <h3>On every device</h3>
@@ -373,7 +428,7 @@ try{var mq=window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)')
         <li><a href="student-assignment-timer.html"><b>Blackbaud, Outlook and Apple</b><span>Find your school’s calendar link and plan big assignments.</span></a></li>
         <li><a href="google-calendar-pomodoro.html"><b>Google Calendar</b><span>Turn a time block into a task by adding one word.</span></a></li>
         <li><a href="pomodoro-timer-calendar-sync.html"><b>Calendar sync</b><span>See which calendars connect and what each one brings in.</span></a></li>
-        <li><a href="website-blocker.html"><b>Website blocker</b><span>Close distracting sites while your timer runs.</span></a></li>
+        <li><a href="website-blocker.html"><b>Website blocker <span class="beta">BETA</span></b><span>Close distracting sites while your timer runs.</span></a></li>
         <li><a href="gamification.html"><b>XP, streaks and quests</b><span>Every rule and number, plus how to switch it all off.</span></a></li>
         <li><a href="science.html"><b>The science of focus</b><span>What research says about sound, scenery and breaks.</span></a></li>
         <li><a href="frequency-lab.html"><b>Frequency Lab</b><span>Play tones, beats and noise colors, and see their shapes.</span></a></li>
@@ -398,6 +453,7 @@ try{var mq=window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)')
             <li>Every scene and 28 music tracks</li>
             <li>Every soundscape, beat and pulse</li>
             <li>Streaks, levels, quests and friends</li>
+            <li>Focus Guard nudges, and site blocking with 1 pass per session</li>
             <li>Sync on every device, with no ads</li>
           </ul>
           <a class="btn btn-primary btn-lg" href="https://purefocus.me/app.html" data-returning="Continue to your timer">Start free</a>
@@ -411,6 +467,7 @@ try{var mq=window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)')
             <li>Your <a class="text-link" href="focus-fingerprint.html">focus fingerprint</a>: your best hours, places and music</li>
             <li>Every chart in Insights</li>
             <li>The custom focus mixer and 3D spatial mixer</li>
+            <li>Up to 5 passes per session for blocked sites</li>
             <li>Presets that change how each soundscape sounds</li>
             <li>The full music library</li>
             <li>A detailed breakdown of every session</li>
@@ -434,7 +491,8 @@ try{var mq=window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)')
         <details class="qa"><summary>Do I need an account?</summary><p>No, you can start focusing right away. The demo has the timer, your tasks, the calendar and some music, saved in your browser. A free account adds reports, more music, every scene, calendar connections and sync on every device, and it keeps what you already did.</p></details>
         <details class="qa"><summary>Which browsers does it work in?</summary><p>Current versions of Safari, Chrome, Edge and Firefox, on computers and phones. There is nothing to install.</p></details>
         <details class="qa"><summary>Where is my data stored?</summary><p>In the demo, only in your browser. With an account, in your Pure Focus account, with a copy in your browser so the app is fast and keeps working offline. You can export your sessions to a CSV file at any time.</p></details>
-        <details class="qa"><summary>Can it block distracting websites?</summary><p>Yes, on a computer. Add the free Pure Focus Blocker to Chrome, Edge or Safari, list the sites that pull you away, and they stay closed while your timer runs. The <a class="text-link" href="website-blocker.html">website blocker guide</a> has the steps.</p></details>
+        <details class="qa"><summary>How does it know I was in the zone?</summary><p>With Focus Guard on, Pure Focus notices when you leave its page or go quiet. It can’t see where you went, so it asks if you were working. What you call work counts, drifting doesn’t, and time you never answer for is left out of the score.</p></details>
+        <details class="qa"><summary>Can it block distracting websites? <span class="beta">BETA</span></summary><p>Yes, on a computer. Add the free Pure Focus Blocker to Chrome, Edge or Safari, list the sites that pull you away, and they stay closed while your timer runs. The <a class="text-link" href="website-blocker.html">website blocker guide</a> has the steps.</p></details>
         <details class="qa"><summary>Who made the music and scenes?</summary><p>Kevin MacLeod, HoliznaCC0, Ken Berman, Kimiko Ishizaka and Musopen made the music. The full list is in <a class="text-link" href="assets/music/CREDITS.txt" target="_blank">the credits</a>. The videos come from <a class="text-link" href="https://mixkit.co" rel="noopener" target="_blank">Mixkit</a>.</p></details>
       </div>
     </div>
@@ -494,6 +552,7 @@ try{var mq=window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)')
 <script src="js/config.js?v=10311900"></script>
 <script src="js/tune-art.js?v=12312400" defer></script>
 <script src="js/spatial.js?v=12312400" defer></script>
+<script src="guard-demo.js?v=01011700" defer></script>
 <script src="mix-demo.js?v=12312400" defer></script>
 <script src="home.js?v=12311000" defer></script>
 </body>

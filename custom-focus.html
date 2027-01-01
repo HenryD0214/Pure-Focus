@@ -51,7 +51,7 @@ try{var mq=window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)')
 
 <link rel="stylesheet" href="css/themes.css?v=10302145">
 <link rel="stylesheet" href="home.css?v=11291000">
-<link rel="stylesheet" href="site.css?v=01010530">
+<link rel="stylesheet" href="site.css?v=01011700">
 
 <!-- Structured data -->
 <script type="application/ld+json">
@@ -159,6 +159,7 @@ try{var mq=window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)')
         <li><a href="#place">Place sounds around you</a></li>
         <li><a href="#keep">Save, name and use it</a></li>
         <li><a href="#reports">See if it works</a></li>
+        <li><a href="#guard">Stay in the zone</a></li>
         <li><a href="#ideas">Mixes to start from</a></li>
         <li><a href="#faq">Questions</a></li>
       </ol>
@@ -256,6 +257,40 @@ try{var mq=window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)')
 <p>One thing to know: the same sounds at different volumes count as the same mix.</p>
 </section>
 
+<section id="guard" aria-labelledby="guard-t">
+<h2 id="guard-t">Stay in the zone while it plays</h2>
+<p>The right sound gets you started. <b>Focus Guard</b> helps you stay there. Turn it on once, and it works during every focus session, whatever you are listening to.</p>
+<h3>Distracting sites stay closed <span class="beta">BETA</span></h3>
+<p>List the sites that pull you away. While your timer runs, they show a waiting page with the time you have left. This needs our free browser extension, for Chrome, Edge and Safari on a computer. The <a href="website-blocker.html">website blocker guide</a> has the download and the steps.</p>
+<p>If you really need a site, you get one 5 minute pass per session. You say why: it is necessary for your task, or you are getting distracted. Focus Pro can raise that to five passes.</p>
+<h3>A nudge when you drift</h3>
+<p>Leave Pure Focus or go quiet for about four minutes, and it checks in. When you come back after a while, it asks if you were working. Writing your essay in another tab is fine, just say so.</p>
+<figure class="app-shot">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/screens/app-guard-nudge-dark.webp">
+    <img src="assets/screens/app-guard-nudge-light.webp" width="NW" height="NH" alt="The Pure Focus timer with a check-in that asks: You’ve been off this page for 5 min. Were you working on your task?" loading="lazy" decoding="async">
+  </picture>
+  <figcaption>The question, in the app. Your answer sets what counts.</figcaption>
+</figure>
+<h3>What counts as in the zone</h3>
+<div class="table-wrap"><table class="guide-table"><thead><tr><th scope="col">What happened</th><th scope="col">How it counts</th></tr></thead><tbody>
+<tr><td>You were working, here or somewhere else</td><td><b>In the zone</b></td></tr>
+<tr><td>You used a pass because the site was necessary for your task</td><td><b>In the zone</b></td></tr>
+<tr><td>You went quiet, or said you drifted</td><td><b>Drifted</b></td></tr>
+<tr><td>You used a pass because you were getting distracted</td><td><b>Drifted</b></td></tr>
+<tr><td>You were away and never answered</td><td><b>Not checked</b>, so it is left out of the score</td></tr>
+</tbody></table></div>
+<p>After a good session you see your score next to the rating. With Focus Pro, Insights add it up day by day, so you can see whether your focus is getting steadier.</p>
+<figure class="app-shot">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/screens/app-zone-dark.webp">
+    <img src="assets/screens/app-zone-light.webp" width="ZW" height="ZH" alt="The In the zone chart in Pure Focus Insights, with time in the zone, drifted and not checked" loading="lazy" decoding="async">
+  </picture>
+  <figcaption>Sample data. Time nobody checked is shown, not guessed.</figcaption>
+</figure>
+<p>Focus Guard only runs during a focus session. It keeps totals, like three quiet minutes, and never what you type or which pages you read. <a href="/#guard">Try a made-up session on the homepage</a>.</p>
+</section>
+
 <section id="ideas" aria-labelledby="ideas-t">
 <h2 id="ideas-t">Mixes to start from</h2>
 <div class="table-wrap"><table class="guide-table"><thead><tr><th scope="col">Mix</th><th scope="col">What is in it</th><th scope="col">Good for</th></tr></thead><tbody>
@@ -286,6 +321,8 @@ try{var mq=window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)')
 <section aria-labelledby="next-t">
 <h2 id="next-t">More guides</h2>
 <ul class="next">
+<li><a href="focus-fingerprint.html">Focus fingerprint</a><span>See how your best time, place and music are worked out.</span></li>
+<li><a href="website-blocker.html">Website blocker <span class="beta">BETA</span></a><span>Close distracting sites while your timer runs.</span></li>
 <li><a href="frequency-lab.html">Frequency Lab</a><span>Play binaural beats, pulses and noise colors in your browser.</span></li>
 <li><a href="science.html">The science of focus</a><span>What research says about sound, scenery and breaks.</span></li>
 <li><a href="gamification.html">XP, streaks and quests</a><span>Every rule and number, plus how to switch it all off.</span></li>
