@@ -76,11 +76,14 @@
 @media (max-width: 640px) { .l-mix-facts { grid-template-columns: 1fr; } }
 
 /* ── insights ── */
-.l-finger { max-width: 980px; margin: 0 auto; text-align: center; padding: clamp(40px, 6vw, 76px) clamp(24px, 5vw, 72px); border-radius: 32px; background: var(--deep); color: #fff; }
-.l-finger-big { font-size: clamp(30px, 4.5vw, 56px); line-height: 1.18; letter-spacing: -.03em; font-weight: 800; text-wrap: balance; }
+.l-finger { max-width: none; margin: 0 auto; text-align: center; padding: clamp(40px, 6vw, 76px) clamp(24px, 5vw, 72px); border-radius: 32px; background: var(--deep); color: #fff; }
+.l-finger-big { max-width: 18em; margin: 0 auto; font-size: clamp(30px, 4.5vw, 56px); line-height: 1.18; letter-spacing: -.03em; font-weight: 800; text-wrap: balance; }
 .l-finger-big em { font-style: normal; color: var(--glow); }
 .l-finger-big em:last-child { white-space: nowrap; }
 .l-finger-note { margin-top: 24px; font-size: 15px; color: rgba(255, 255, 255, .66); }
+.l-finger-shot { max-width: 1000px; margin: clamp(32px, 4vw, 52px) auto 0; }
+.l-finger-shot img { display: block; width: 100%; height: auto; border-radius: 20px; border: 1px solid rgba(255, 255, 255, .16); }
+.l-finger-pro { margin-top: 24px; text-align: center; font-size: 16px; color: var(--text-secondary); }
 .l-after { margin: 36px auto 0; max-width: 34em; text-align: center; font-size: 18px; color: var(--text-secondary); }
 
 .l-streak { padding-top: 0; }
@@ -108,7 +111,7 @@
 .l-lab-wave path + path { stroke: rgba(255, 255, 255, .45); }
 .l-learn-head { margin: clamp(56px, 6vw, 84px) 0 26px; }
 .landing .l-learn-head h2 { font-size: clamp(28px, 3.2vw, 40px); }
-.l-guide-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); column-gap: 32px; }
+.l-guide-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 40px; }
 .l-guide-list a { display: block; height: 100%; padding: 22px 0 26px; border-top: 1px solid var(--hairline-strong); color: var(--text-secondary); font-size: 16.5px; line-height: 1.5; text-decoration: none; }
 .l-guide-list b { display: block; margin-bottom: 6px; font-size: 20px; letter-spacing: -.015em; color: var(--text-primary); }
 .l-guide-list a:hover b { color: var(--link); text-decoration: underline; text-underline-offset: 4px; }
@@ -142,6 +145,8 @@
   .l-guide-list, .l-mix-facts { grid-template-columns: 1fr; }
   .l-mix-end .btn { width: 100%; justify-content: center; }
   .l-lab .btn { width: 100%; justify-content: center; }
+  .l-finger { padding: 36px 16px 24px; border-radius: 26px; }
+  .l-finger-shot img { border-radius: 14px; }
   .l-window { border-radius: 14px; }
   .l-window img { width: 100%; aspect-ratio: 1 / 1.02; object-fit: cover; object-position: 47% 50%; }
   .landing .scene-card { flex-basis: 140px; }
