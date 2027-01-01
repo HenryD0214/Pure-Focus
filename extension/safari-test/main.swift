@@ -28,6 +28,13 @@ final class Tab: NSObject, WKWebExtensionTab, WKNavigationDelegate {
     }
     web.load(URLRequest(url: url))
   }
+  // An extension page can't move on to a website in the same view here, so swap views as Safari does.
+  func webView(_ w: WKWebView, decidePolicyFor a: WKNavigationAction, decisionHandler: @escaping @MainActor (WKNavigationActionPolicy) -> Void) {
+    if let u = a.request.url, a.targetFrame?.isMainFrame == true, u.scheme == "https", w.url?.scheme == host.context.baseURL.scheme {
+      decisionHandler(.cancel); DispatchQueue.main.async { self.go(u) }; return
+    }
+    decisionHandler(.allow)
+  }
   func webView(_ w: WKWebView, didFailProvisionalNavigation n: WKNavigation!, withError e: any Error) { failure = e.localizedDescription }
   func webView(_ w: WKWebView, didCommit n: WKNavigation!) { host.controller.didChangeTabProperties([.URL, .title], for: self) }
   func webView(_ w: WKWebView, didFinish n: WKNavigation!) { host.controller.didChangeTabProperties([.URL, .title, .loading], for: self) }
